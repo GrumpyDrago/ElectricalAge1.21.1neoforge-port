@@ -173,7 +173,8 @@ class BatteryManagementLogic {
 class BatteryManagementDescriptor(name: String, obj: Obj3D) : PartsDescriptor(
     name, BatteryManagementElement::class.java, BatteryManagementRender::class.java, obj,
     listOf("case", "seg0", "seg1", "seg2", "seg3", "seg4", "ledok", "ledlow", "ledfault")
-) {
+), mods.eln.misc.PortLayout {
+    override fun portSpots() = listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.BATTERY), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, mods.eln.misc.PortLabels.Kind.LOADS), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SIGNAL_OUT))
     fun draw(state: BatteryManagementLogic.State, charge: Float) {
         val lit = HashSet<String>()
         when (state) {
@@ -198,6 +199,8 @@ class BatteryManagementDescriptor(name: String, obj: Obj3D) : PartsDescriptor(
 
 class BatteryManagementElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDescriptor) :
     SwitchgearElement(sixNode, side, descriptor), mods.eln.node.ComputerControllable {
+    override val switchSound = "eln:bms_switch"
+
 
     override fun computerValues(): Map<String, Any?> = linkedMapOf(
         "state" to logic.state.name.lowercase(),
@@ -462,7 +465,8 @@ class TransferSwitchLogic {
 class TransferSwitchDescriptor(name: String, obj: Obj3D) : PartsDescriptor(
     name, TransferSwitchElement::class.java, TransferSwitchRender::class.java, obj,
     listOf("case", "handle", "ledprimary", "ledbackup")
-) {
+), mods.eln.misc.PortLayout {
+    override fun portSpots() = listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.LOADS), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, mods.eln.misc.PortLabels.Kind.GRID), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SUPPLY), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.RIGHT, mods.eln.misc.PortLabels.Kind.SIGNAL_OUT))
     private val handle = parts["handle"]
     val speed = handle?.getFloat("speed") ?: 0.06f
     private val alphaPrimary = handle?.getFloat("alphaPrimary") ?: -45f
@@ -492,6 +496,8 @@ class TransferSwitchDescriptor(name: String, obj: Obj3D) : PartsDescriptor(
 
 class TransferSwitchElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDescriptor) :
     SwitchgearElement(sixNode, side, descriptor), mods.eln.node.ComputerControllable {
+    override val switchSound = "eln:transfer_switch"
+
 
     override fun computerValues(): Map<String, Any?> = linkedMapOf(
         "source" to applied.name.lowercase(),

@@ -1,0 +1,25 @@
+{
+  "parent": "eln:wired_house",
+  "display": {
+    "icon": {
+      "id": "eln:cable_router"
+    },
+    "title": {
+      "translate": "eln.advancement.electrician.title",
+      "fallback": "Electrician"
+    },
+    "description": {
+      "translate": "eln.advancement.electrician.description",
+      "fallback": "Lay a run of 32 cables or more with the cable router."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

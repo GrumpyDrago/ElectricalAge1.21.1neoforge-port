@@ -40,6 +40,10 @@ import java.io.IOException
 import java.util.*
 
 abstract class TransparentNodeElement(@JvmField var node: TransparentNode?, @JvmField var transparentNodeDescriptor: TransparentNodeDescriptor) : GhostObserver, IPlayer, INodeElement {
+    /** A name a player gave it with a name tag, shown in Jade, SCADA and the grid map; empty for none. */
+    @JvmField
+    var label = ""
+
     @JvmField
     var slowProcessList = ArrayList<IProcess>(4)
     var slowPreProcessList = ArrayList<IProcess>(4)

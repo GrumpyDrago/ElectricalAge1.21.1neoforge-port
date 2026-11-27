@@ -166,7 +166,7 @@ object ClientSmokeTest {
         for (name in listOf(
             "50V Macerator", "200V Macerator", "50V Plate Machine", "Rolling Shaft Machine", "50V Compressor", "50V Magnetizer",
             "Old 800V Arc Furnace", "Fabricator", "Electrical Furnace",
-            "Stone Heat Furnace", "50V Egg Incubator"
+            "Stone Heat Furnace", "50V Egg Incubator", "Label Gun", "200V Wall Hybrid Inverter"
         )) look(name, Eln.findItemStack(name, 1), true)
         look("Sand", ItemStack(Items.SAND), true)
         // Not in the creative tabs.
@@ -381,7 +381,8 @@ object ClientSmokeTest {
         val x0 = 60
         val parts = listOf(
             "Overcurrent Protection Relay", "Battery Management System", "Automatic Transfer Switch",
-            "MPPT Charge Controller", "Oscilloscope", "200V Breaker Box", "50V Breaker Box", "800V Breaker Box", "SCADA Monitor"
+            "MPPT Charge Controller", "Oscilloscope", "200V Breaker Box", "50V Breaker Box", "800V Breaker Box", "SCADA Monitor",
+            "Panel Voltmeter", "Panel Ammeter"
         )
         later(20) { onServer { level, player -> buildShowcase(level, player, parts, x0, z) } }
         later(40) { look(x0 + 8.0, GROUND + 3.5, z - 3.5, 0f, 40f) }
@@ -402,6 +403,29 @@ object ClientSmokeTest {
             val x = x0 + k * 4
             later(20) { look(x + 0.5, GROUND + 1.6, z - 0.9, 0f, 50f) }
             later { shot("exp_" + name.lowercase().replace(Regex("[^a-z0-9]+"), "_")) }
+        }
+        // The 200 V breaker box with its door open, as while its screen is open; shot as the screen closes.
+        later(10) { look(x0 + 20.5, GROUND + 1.6, z - 0.9, 0f, 50f) }
+        later(5) {
+            val entity = mc.level?.getBlockEntity(BlockPos(x0 + 20, GROUND, z)) as? mods.eln.node.six.SixNodeEntity
+            val render = entity?.elementRenderList?.get(Direction.YN.int) as? mods.eln.sixnode.breakerbox.BreakerBoxRender
+            if (render != null) mc.setScreen(mods.eln.sixnode.breakerbox.BreakerBoxGui(render))
+        }
+        later(30) { mc.setScreen(null) }
+        later(40) { shot("exp_breaker_box_door") }
+        // Holding a generator set: the outline of where it will go.
+        later(5) {
+            onServer { _, player ->
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, Eln.findItemStack("Large Diesel Generator", 1))
+            }
+        }
+        later(10) { look(x0 + 30.5, GROUND + 0.6, z - 6.0, 0f, 40f) }
+        later(20) { shot("exp_placement_preview") }
+        later(5) { mc.setScreen(mods.eln.client.LabelGunScreen("Kitchen lights")) }
+        later(10) { shot("exp_label_gun") }
+        later(2) { mc.setScreen(null) }
+        later(5) {
+            onServer { _, player -> player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY) }
         }
         // The bundle out of the breaker box, with cables of three colors leaving it.
         later(20) { look(x0 + 19.5, GROUND + 2.2, z - 1.5, 0f, 45f) }
@@ -425,6 +449,16 @@ object ClientSmokeTest {
         later(20) { shot("exp_new_parts") }
         later(30) { look(x0 + 31.0, GROUND + 3.0, z + 15.5, 0f, 25f) }
         later(20) { shot("exp_inverters") }
+        // With a cable in hand: the ports light up in their colours.
+        later(5) {
+            onServer { _, player ->
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, Eln.findItemStack("Low Voltage Cable", 1))
+            }
+        }
+        later(30) { shot("exp_wiring_overlay") }
+        later(5) {
+            onServer { _, player -> player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY) }
+        }
         later(30) { look(x0 + 22.0, GROUND + 9.0, z + 18.0, 0f, 35f) }
         later(30) { shot("exp_grid_chain") }
         later(5) { onServer { _, player -> mods.eln.item.GridMap.send(player) } }
@@ -512,6 +546,10 @@ object ClientSmokeTest {
                     six("Low Voltage Cable", x - 1, z)
                     element.logic.close()
                 }
+                is mods.eln.sixnode.panelmeter.PanelMeterElement -> {
+                    // 160 V on the 200 V range: the needle at four fifths.
+                    if (name == "Panel Voltmeter") source(x + 1, z, 160.0)
+                }
                 is mods.eln.sixnode.protection.BatteryManagementElement -> {
                     source(x + 1, z, 49.0)
                     six("Low Voltage Cable", x - 1, z)
@@ -580,6 +618,9 @@ object ClientSmokeTest {
             if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 20, 1)) {
                 Eln.logger.error("SMOKE could not place {}", name)
             }
+        }
+        if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("String Combiner Box", 1), player, level, x0 + 33, GROUND, z + 17, 1)) {
+            Eln.logger.error("SMOKE could not place {}", "String Combiner Box")
         }
         for ((x, name) in listOf(x0 + 29 to "200V Hybrid Inverter", x0 + 31 to "800V Hybrid Inverter", x0 + 33 to "Central Solar Inverter")) {
             if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 20, 1)) {

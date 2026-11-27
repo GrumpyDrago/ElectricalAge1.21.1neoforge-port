@@ -1066,6 +1066,18 @@ object ItemRegistration {
             Eln.sharedItem.addElement(completId, element)
         }
         run {
+            subId = 11
+            completId = subId + (id shl 6)
+            element = mods.eln.item.WireCutterDescriptor(I18N.TR_NAME(I18N.Type.NONE, "Wire Cutter"))
+            Eln.sharedItem.addElement(completId, element)
+        }
+        run {
+            subId = 12
+            completId = subId + (id shl 6)
+            element = mods.eln.item.LabelGunDescriptor(I18N.TR_NAME(I18N.Type.NONE, "Label Gun"))
+            Eln.sharedItem.addElement(completId, element)
+        }
+        run {
             subId = 8
             completId = subId + (id shl 6)
             element = WirelessSignalAnalyserItemDescriptor(

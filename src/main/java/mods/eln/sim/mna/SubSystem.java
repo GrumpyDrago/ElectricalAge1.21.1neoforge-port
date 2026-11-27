@@ -99,7 +99,12 @@ public class SubSystem {
         processI.add(p);
     }
 
+    /** Matrix rebuilds since the last performance report, and the time they took: a rebuild is its costly part. */
+    public int rebuilds = 0;
+    public long rebuildNs = 0;
+
     public void generateMatrix() {
+        long rebuildStart = System.nanoTime();
         stateCount = states.size();
 
         Profiler p = new Profiler();
@@ -136,6 +141,8 @@ public class SubSystem {
         statesTab = states.toArray(statesTab);
 
         matrixValid = true;
+        rebuilds++;
+        rebuildNs += System.nanoTime() - rebuildStart;
 
         p.stop();
         Utils.println(p);

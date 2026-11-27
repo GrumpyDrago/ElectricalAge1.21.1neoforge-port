@@ -28,6 +28,8 @@ class PacketHandler {
                 Eln.packetPublishForNode -> packetForNode(stream, player)
                 Eln.packetClientToServerConnection -> packetNewClient(player)
                 Eln.packetThermalScanRequest -> mods.eln.item.ThermalCamera.answer(player)
+                Eln.packetLabelGunText -> mods.eln.item.LabelGunDescriptor.receive(stream, player)
+                Eln.packetCableColour -> mods.eln.item.CableColour.receive(stream, player)
             }
         } catch (e: IOException) {
             e.printStackTrace()
@@ -46,6 +48,7 @@ class PacketHandler {
                 Eln.packetServerToClientInfo -> packetServerInfo(stream)
                 Eln.packetThermalImage -> mods.eln.item.ThermalCamera.receive(stream)
                 Eln.packetGridMap -> mods.eln.item.GridMap.receive(stream)
+                Eln.packetHighlight -> mods.eln.client.CircuitHighlightRender.receive(stream)
             }
         } catch (e: IOException) {
             e.printStackTrace()

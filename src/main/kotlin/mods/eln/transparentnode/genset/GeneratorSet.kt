@@ -77,7 +77,9 @@ class GeneratorSetDescriptor(
     /** Litres... millibuckets it holds. */
     val tankCapacity: Int,
     private val cableOf: () -> ElectricalCableDescriptor
-) : TransparentNodeDescriptor(name, GeneratorSetElement::class.java, GeneratorSetRender::class.java, EntityMetaTag.Fluid) {
+) : TransparentNodeDescriptor(name, GeneratorSetElement::class.java, GeneratorSetRender::class.java, EntityMetaTag.Fluid),
+    mods.eln.misc.PortLayout {
+    override fun portSpots() = listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.LOADS), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SIGNAL_IN), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.RIGHT, mods.eln.misc.PortLabels.Kind.SIGNAL_OUT))
     val cable get() = cableOf()
     private val main = obj.getPart("main")
     private val lamp = obj.getPart("lamp")
@@ -136,6 +138,8 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
     private var timer = 0.0
     private var overload = 0.0
     private var smokeTimer = 0.0
+    private var deadStart = false
+
     /** Whether the start signal was high, to start on its rising edge. */
     private var signalWasHigh = false
     /** Started by a signal: it stops when the signal goes low again. */
@@ -161,6 +165,7 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         electricalComponentList.add(runningProcess)
         electricalProcessList.add(IProcess { dt -> step(dt) })
         slowProcessList.add(NodePeriodicPublishProcess(node, 1.0, 0.5))
+        slowProcessList.add(IProcess { dt -> history.step(dt, power) })
     }
 
     val running get() = state == State.RUNNING
@@ -184,6 +189,7 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
                 burn(desc.ratedPower * IDLE_FRACTION, dt)
                 if (timer >= CRANK_TIME) {
                     state = State.RUNNING
+                    if (deadStart) mods.eln.misc.Achievements.award(node?.placedBy, mods.eln.misc.Achievements.BLACK_START)
                     emf = desc.nominalVoltage * 0.8
                     needPublish()
                 }
@@ -233,6 +239,8 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
             return false
         }
         state = State.CRANKING
+        // Started on a dead line: a black start.
+        deadStart = Math.abs(outLoad.voltage) < desc.nominalVoltage * 0.05
         fault = ""
         timer = 0.0
         overload = 0.0
@@ -386,9 +394,12 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         State.FAULT -> tr("Tripped: %1$", fault)
     }
 
+    private val history = mods.eln.misc.PowerHistory()
+
     override fun getWaila(): Map<String, String> {
         val info = LinkedHashMap<String, String>()
         info[tr("State")] = stateName()
+        history.addTo(info, tr("Last minute"))
         info[tr("Output")] = Utils.plotVolt("", outLoad.voltage) + Utils.plotPower(" ", power)
         info[tr("Fuel")] = if (fuelHeat > 0) Utils.plotPercent("", fuelHeat / fuelCapacity).trim() +
             (if (fuel !== Fluids.EMPTY) " " + FuelRegistry.nameOf(fuel) else "") else tr("Empty")

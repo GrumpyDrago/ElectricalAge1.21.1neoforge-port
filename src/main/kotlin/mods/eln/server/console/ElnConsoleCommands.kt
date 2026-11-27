@@ -1564,3 +1564,66 @@ class ElnPoleMapCommand: IConsoleCommand {
         private val defaultEdgeStyle = EdgeStyle("#475569", 0.8, 0.65)
     }
 }
+
+/** Turns the messages of trips and alarms of what a player placed on or off, for that player. */
+class ElnNotifyCommand : IConsoleCommand {
+    override val name = "notify"
+
+    override fun runCommand(ics: CommandSourceStack, args: List<String>) {
+        val player = ics.player ?: run {
+            cprint(ics, "Only players get notifications.")
+            return
+        }
+        val off = when (args.getOrNull(0)?.lowercase()) {
+            "on" -> false
+            "off" -> true
+            else -> !player.persistentData.getBoolean(mods.eln.node.AlarmNotifications.OFF_KEY)
+        }
+        player.persistentData.putBoolean(mods.eln.node.AlarmNotifications.OFF_KEY, off)
+        cprint(ics, "Notifications of your devices' trips and alarms: ${if (off) "off" else "on"}", indent = 1)
+    }
+
+    override fun getManPage(ics: CommandSourceStack, args: List<String>) {
+        cprint(ics, "Tells you when something you placed trips, vents or runs out of fuel.", indent = 1)
+        cprint(ics, "@0:string : on or off (toggles without it).", indent = 2)
+    }
+
+    override fun requiredPermission() = emptyList<UserPermission>()
+
+    override fun getTabCompletion(args: List<String>): List<String> = listOf("on", "off")
+}
+
+/** Looks for broken machines in the loaded world (missing or lost ghost blocks, bad inventories), and fixes them. */
+class ElnCheckCommand : IConsoleCommand {
+    override val name = "check"
+
+    override fun runCommand(ics: CommandSourceStack, args: List<String>) {
+        val fix = args.getOrNull(0).equals("fix", ignoreCase = true)
+        val report = mods.eln.server.SelfCheck.run(fix)
+        for (line in report.lines.take(40)) cprint(ics, line, indent = 1)
+        cprint(ics, if (report.problems == 0) "No problems found." else
+            "${report.problems} problems, ${report.fixed} fixed." + if (!fix) " Use /eln check fix to fix them." else "")
+    }
+
+    override fun getManPage(ics: CommandSourceStack, args: List<String>) {
+        cprint(ics, "Checks the machines of the loaded world: ghost blocks, inventories.", indent = 1)
+        cprint(ics, "@0:string : fix, to fix what it finds.", indent = 2)
+    }
+
+    override fun getTabCompletion(args: List<String>): List<String> = listOf("fix")
+}
+
+/** What the mod costs the server: tick times, the heaviest circuits, the most common machines, the busiest chunks. */
+class ElnPerfCommand : IConsoleCommand {
+    override val name = "perf"
+
+    override fun runCommand(ics: CommandSourceStack, args: List<String>) {
+        for (line in mods.eln.server.PerfReport.lines()) cprint(ics, line, indent = 1)
+    }
+
+    override fun getManPage(ics: CommandSourceStack, args: List<String>) {
+        cprint(ics, "Shows what the mod's simulation costs, and where: for pack admins looking for lag.", indent = 1)
+        cprint(ics, "Matrix rebuilds are counted since the last report.", indent = 1)
+    }
+}
+

@@ -920,11 +920,23 @@ def breaker_box(folder='breakerbox', icon_name='breakerbox', body=(190, 192, 196
         m.box('case', 'main', (0.23, cy - 0.03, cz - 0.03), (0.235, cy + 0.03, cz + 0.03), s['dark'], faces='X')
         m.box('case', 'main', (0.16, cy - 0.215, cz - 0.04), (0.17, cy - 0.175, cz + 0.04), s['dye%d' % LINE_DYES[line]],
               faces='XyYzZ')
-        m.box('up%d' % line, 'main', (0.23, cy + 0.01, cz - 0.022), (0.29, cy + 0.08, cz + 0.022), s['handle'])
-        m.box('down%d' % line, 'main', (0.23, cy - 0.08, cz - 0.022), (0.29, cy - 0.01, cz + 0.022), s['handle'])
+        # The handle pivots at its base: up (+35 degrees) on, down off, in the middle when tripped.
+        m.box('handle%d' % line, 'main', (0.23, cy - 0.022, cz - 0.022), (0.30, cy + 0.022, cz + 0.022), s['handle'])
+        m.float('handle%d' % line, 'originX', 0.23)
+        m.float('handle%d' % line, 'originY', cy)
+        m.float('handle%d' % line, 'originZ', cz)
         m.box('led%d' % line, 'main', (0.23, cy + 0.105, cz - 0.016), (0.24, cy + 0.135, cz + 0.016), s['red'])
     # A label strip above the breakers.
     m.box('case', 'main', (0.16, 0.2, -0.4), (0.162, 0.26, 0.4), s['label'], faces='X')
+    # The door, hinged on its -z edge, with a window over the trip lamps; it swings open while the box is used.
+    for y0, y1 in ((-0.34, 0.07), (0.13, 0.34)):
+        m.box('door', 'main', (0.30, y0, -0.45), (0.315, y1, 0.45), s['body'])
+    for z0, z1 in ((-0.45, -0.42), (0.42, 0.45)):
+        m.box('door', 'main', (0.30, 0.07, z0), (0.315, 0.13, z1), s['body'])
+    m.box('door', 'main', (0.315, -0.06, 0.36), (0.33, 0.02, 0.4), s['dark'])
+    m.float('door', 'originX', 0.30)
+    m.float('door', 'originY', 0.0)
+    m.float('door', 'originZ', -0.45)
     # The supply comes in at the front, the circuits leave at the back.
     t = port_swatches(c)
     m.box('case', 'main', (0.0, -0.06, -0.5), (0.1, 0.06, -0.45), t['supply'])
@@ -990,6 +1002,65 @@ def power_conduits():
     c.rect(0, 0, 32, 1, (255, 255, 255))
     c.rect(0, 15, 32, 16, (190, 190, 190))
     c.save(os.path.join(ROOT, 'sprites', 'conduitplug.png'))
+
+
+def panel_meters():
+    """Panel meters: a black bezel with a white dial (a scale over 96 degrees, red at the top end, V or A), the needle
+    pivoting at the bottom of the dial (part needle, turning about x). The cable comes in at the front (-z), below the
+    dial, whose top is +z (the +u of its texture, whose +y is the dial's right); for the ammeter it goes out at the
+    back, over the dial."""
+    letters = {'V': ['X...X', 'X...X', '.X.X.', '.X.X.', '..X..'],
+               'A': ['..X..', '.X.X.', 'X...X', 'XXXXX', 'X...X']}
+    for folder, icon_name, letter, ammeter in (('panelvoltmeter', 'panelvoltmeter', 'V', False),
+                                               ('panelammeter', 'panelammeter', 'A', True)):
+        c = Canvas(64, 64)
+        s = swatches(c, [('bezel', (34, 36, 40), 3), ('needle', BLACK, 0), ('red', RED, 0), ('screw', STEEL, 4)])
+
+        def dial(i, x0, y0, size, upright=False):
+            # In the model texture the dial's top is +x and its right is -y; an icon is drawn upright.
+            def put(right, up, colour):
+                if upright:
+                    i.set(int(x0 + size / 2 + right), int(y0 + size * 0.85 - up), colour)
+                else:
+                    i.set(int(x0 + size * 0.15 + up), int(y0 + size / 2 - right), colour)
+            i.rect(x0, y0, x0 + size, y0 + size, (238, 236, 228))
+            for k in range(11):
+                a = math.radians(-48 + 9.6 * k)
+                r0 = size * (0.55 if k % 5 == 0 else 0.6)
+                for t in range(int(r0), int(size * 0.66)):
+                    put(t * math.sin(a), t * math.cos(a), (30, 30, 30))
+            for k in range(30):
+                a = math.radians(30 + 18 * k / 29)
+                for t in range(int(size * 0.62), int(size * 0.68)):
+                    put(t * math.sin(a), t * math.cos(a), RED)
+            for dy, row in enumerate(letters[letter]):
+                for dx, ch in enumerate(row):
+                    if ch == 'X':
+                        put(dx - 2, size * 0.32 - dy, (30, 30, 30))
+        dial(c, 32, 32, 32)
+        face = (32, 32, 64, 64)
+        m = Model(folder, 64, 64)
+        m.box('case', 'main', (0.0, -0.32, -0.32), (0.04, 0.32, 0.32), s['bezel'])
+        tex = dict.fromkeys('xyYzZ', s['bezel'])
+        tex['X'] = face
+        m.box('case', 'main', (0.04, -0.28, -0.28), (0.045, 0.28, 0.28), tex)
+        for y, z in ((-0.29, -0.29), (-0.29, 0.29), (0.29, -0.29), (0.29, 0.29)):
+            m.box('case', 'main', (0.04, y - 0.015, z - 0.015), (0.05, y + 0.015, z + 0.015), s['screw'])
+        m.box('needle', 'main', (0.046, -0.006, -0.2), (0.052, 0.006, 0.17), s['needle'])
+        m.box('needle', 'main', (0.046, -0.02, -0.215), (0.054, 0.02, -0.185), s['needle'])
+        m.float('needle', 'originX', 0.05)
+        m.float('needle', 'originY', 0.0)
+        m.float('needle', 'originZ', -0.2)
+        ports = {'front': 'supply', 'back': 'loads'} if ammeter else {'front': 'supply'}
+        six_port_tabs(m, c, ports, 0.32)
+        m.write(folder, {'main': folder + '.png'})
+        c.save(os.path.join(MODEL, folder, folder + '.png'))
+
+        def draw(i):
+            i.rect(2, 2, 30, 30, (34, 36, 40))
+            dial(i, 4, 4, 24, upright=True)
+            i.line(16, 24, 11, 11, BLACK)
+        icon(icon_name, draw)
 
 
 def supply_cable_icon(name, band):
@@ -1507,6 +1578,48 @@ def power_inverters():
     icon('centralsolarinverter', draw)
 
 
+def string_combiner():
+    """A string combiner box: a grey enclosure on the floor, three breaker lamps at its front, port tabs: the strings at
+    the left, back and right, the output at the front."""
+    c = Canvas(64, 64)
+    s = swatches(c, [('body', (196, 200, 204), 4), ('dark', BLACK, 3), ('green', GREEN, 0), ('label', (235, 205, 40), 0)])
+    m = Model('stringcombiner', 64, 64)
+    m.box('main', 'main', (-0.32, -0.5, -0.36), (0.32, 0.2, 0.36), s['body'])
+    m.box('main', 'main', (-0.33, 0.08, -0.3), (-0.32, 0.14, 0.3), s['label'], faces='x')
+    for i, z in enumerate((-0.2, 0.0, 0.2)):
+        m.box('lamp%d' % i, 'main', (-0.34, -0.05, z - 0.05), (-0.32, 0.03, z + 0.05), s['green'])
+    block_port_tab(m, c, 'front', 'loads', inner=0.32)
+    block_port_tab(m, c, 'back', 'solar', inner=0.32)
+    block_port_tab(m, c, 'left', 'solar', inner=0.36)
+    block_port_tab(m, c, 'right', 'solar', inner=0.36)
+    m.write('stringcombiner', {'main': 'stringcombiner.png'})
+    c.save(os.path.join(MODEL, 'stringcombiner', 'stringcombiner.png'))
+
+    def draw(i):
+        i.rect(5, 8, 27, 28, (196, 200, 204))
+        i.frame(5, 8, 27, 28, (230, 232, 236), (120, 124, 128))
+        i.rect(7, 11, 25, 13, (235, 205, 40))
+        for x in (9, 15, 21):
+            i.rect(x, 17, x + 3, 20, GREEN)
+        for x, y in ((1, 18), (28, 18), (15, 3)):
+            i.rect(x, y, x + 3, y + 3, (235, 205, 40))
+        i.rect(15, 28, 18, 31, (60, 200, 70))
+    icon('stringcombinerbox', draw)
+
+
+def label_gun_icon():
+    """A label gun: a yellow body with a grip, a tape of white labels coming out of its nose."""
+    def draw(i):
+        i.rect(4, 8, 24, 18, (235, 190, 40))
+        i.frame(4, 8, 24, 18, (250, 220, 110), (160, 120, 20))
+        i.rect(12, 18, 19, 29, (60, 62, 66))
+        i.rect(7, 10, 15, 14, (40, 70, 50))
+        i.rect(24, 11, 30, 15, (245, 245, 240))
+        i.rect(26, 12, 28, 14, (40, 40, 40))
+        i.rect(19, 18, 21, 22, (40, 40, 44))
+    icon('labelgun', draw)
+
+
 def cell_packs():
     """Cell packs: six cells strapped together, in the colour of their chemistry, with a mark for the variants."""
     def drawer(cell, mark=None):
@@ -1563,7 +1676,10 @@ if __name__ == '__main__':
     battery_container()
     power_inverters()
     power_conduits()
+    panel_meters()
     cell_packs()
+    label_gun_icon()
+    string_combiner()
     # Solar inverters: the MPPT controller's model, in white with an orange band.
     copy_model('mpptcontroller', 'mpptcontroller', 'solarinverter', 'solarinverter', {'mpptcontroller.png': 'solarinverter.png'})
     recolour(os.path.join(MODEL, 'mpptcontroller', 'mpptcontroller.png'), os.path.join(MODEL, 'solarinverter', 'solarinverter.png'),

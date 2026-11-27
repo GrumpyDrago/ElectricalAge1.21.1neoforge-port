@@ -1,0 +1,25 @@
+{
+  "parent": "eln:root",
+  "display": {
+    "icon": {
+      "id": "eln:200v_breaker_box"
+    },
+    "title": {
+      "translate": "eln.advancement.wired_house.title",
+      "fallback": "Wired house"
+    },
+    "description": {
+      "translate": "eln.advancement.wired_house.description",
+      "fallback": "Place a breaker box."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

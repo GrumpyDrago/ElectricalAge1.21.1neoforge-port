@@ -143,8 +143,11 @@ abstract class SwitchgearElement(sixNode: SixNode, side: Direction, descriptor: 
     /** A setting from the GUI. */
     protected abstract fun command(id: Int, stream: DataInputStream)
 
+    /** The sound of its contacts, its own for each kind of device. */
+    protected open val switchSound = "eln:relay_switch"
+
     protected fun clickSound() {
-        play(mods.eln.sound.SoundCommand("minecraft:block.lever.click").mulVolume(0.3f, 0.6f).smallRange())
+        play(mods.eln.sound.SoundCommand(switchSound).smallRange())
     }
 }
 

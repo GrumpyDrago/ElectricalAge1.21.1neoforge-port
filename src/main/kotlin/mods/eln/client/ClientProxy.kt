@@ -60,6 +60,10 @@ object ClientProxy {
     private fun setup(event: FMLClientSetupEvent) {
         NeoForge.EVENT_BUS.register(TutorialSignOverlay())
         NeoForge.EVENT_BUS.register(ThermalCameraOverlay())
+        NeoForge.EVENT_BUS.register(PlacementPreview())
+        NeoForge.EVENT_BUS.register(CircuitHighlightRender())
+        NeoForge.EVENT_BUS.register(WiringOverlay())
+        NeoForge.EVENT_BUS.register(CableColourScroll())
         if (Eln.versionCheckEnabled) {
             VersionCheckerHandler.start()
         }

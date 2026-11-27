@@ -136,6 +136,7 @@ class GridTransformerElement(node: TransparentNode, descriptor: TransparentNodeD
     override fun networkSerialize(stream: DataOutputStream) {
         super.networkSerialize(stream)
         stream.writeFloat((secondaryLoad.current / maxCurrent).toFloat())
+        stream.writeBoolean(Math.abs(primaryLoad.voltage) > 10 || Math.abs(secondaryLoad.voltage) > 10)
     }
 
     companion object {

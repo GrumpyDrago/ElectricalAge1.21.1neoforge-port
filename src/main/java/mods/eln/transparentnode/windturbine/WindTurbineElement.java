@@ -117,6 +117,9 @@ public class WindTurbineElement extends TransparentNodeElement {
                 stream.writeFloat((float) (powerSource.getPower() / descriptor.nominalPower));
             }
             node.lrduCubeMask.getTranslate(Direction.YN).serialize(stream);
+            // Where the rotor faces, from the turbine's front.
+            double yaw = Double.isNaN(slowProcess.yaw) ? frontAngle() : slowProcess.yaw;
+            stream.writeFloat((float) WindFarm.INSTANCE.turn(frontAngle(), yaw));
         } catch (IOException e) {
 
             e.printStackTrace();
@@ -137,12 +140,38 @@ public class WindTurbineElement extends TransparentNodeElement {
         Utils.println(cableFront);
     }
 
+    /** The compass angle of the turbine's front, as WindFarm.heading: 0 towards +x, 90 towards +z. */
+    double frontAngle() {
+        switch (front) {
+            case XP: return 0;
+            case ZP: return 90;
+            case XN: return 180;
+            default: return 270;
+        }
+    }
+
+    @Override
+    public void connectJob() {
+        super.connectJob();
+        WindFarm.INSTANCE.getLive().add(this);
+    }
+
+    @Override
+    public void disconnectJob() {
+        super.disconnectJob();
+        WindFarm.INSTANCE.getLive().remove(this);
+    }
+
     @NotNull
     @Override
     public Map<String, String> getWaila() {
-        Map<String, String> wailaList = new HashMap<String, String>();
+        Map<String, String> wailaList = new java.util.LinkedHashMap<String, String>();
         wailaList.put(I18N.tr("Generating"), slowProcess.getWind() > 0 ? I18N.tr("Yes") : I18N.tr("No"));
         wailaList.put(I18N.tr("Produced power"), Utils.plotPower("", powerSource.getEffectivePower()));
+        wailaList.put(I18N.tr("Wind from"), WindFarm.INSTANCE.fromName());
+        wailaList.put(I18N.tr("Facing the wind"), Utils.plotPercent("", WindFarm.INSTANCE.alignment(slowProcess.yaw)).trim());
+        if (slowProcess.shadedBy > 0) wailaList.put(I18N.tr("Wake"), I18N.tr("%1$ less wind, behind %2$ turbines",
+            Utils.plotPercent("", 1 - slowProcess.wake).trim(), slowProcess.shadedBy));
         if (powerSource instanceof PmgWindSource) {
             PmgWindSource pmg = (PmgWindSource) powerSource;
             wailaList.put(I18N.tr("Produced power"), Utils.plotPower("", pmg.getElectricalPower()));

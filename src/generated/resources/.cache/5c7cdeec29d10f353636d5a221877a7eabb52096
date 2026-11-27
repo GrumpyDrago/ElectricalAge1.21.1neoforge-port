@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-27T08:22:17.3250099	Electrical Age assets and data
+// 1.21.1	2026-11-27T13:11:54.1224541	Electrical Age assets and data
 f9e1fbf3c707c65831b94091f76012c25d9274d4 assets/eln/blockstates/arc_clay_block.json
 728a176cb7d6580d79a788dad0cb2a8c02782b5a assets/eln/blockstates/arc_metal_block.json
 3f3711dc8a63efa9eac0ed4942886027c0f1f674 assets/eln/blockstates/cinnabar_ore.json
@@ -265,6 +265,7 @@ ab50d75a3d544e107bae1d5e59c71b1a5dec3d0d assets/eln/models/item/iron_clutch_plat
 84dcde41bc6336dcbd820c8d16fb4bcf48249cbe assets/eln/models/item/jk_flip_flop_chip.json
 b13c6a87247791f69b098fd2500bfc7bd278c544 assets/eln/models/item/joint.json
 b57a4f1dd804f97cd7e65659de910559ee0aaffe assets/eln/models/item/joint_hub.json
+8e9589ea54de017a75969398fb1bf38365f638cc assets/eln/models/item/label_gun.json
 1be35d73124c51bca964cb1757c49812c4a58ef2 assets/eln/models/item/lamp_socket_a.json
 a7d9333ddab10a1b9f6e470a617981eb3301a060 assets/eln/models/item/lamp_socket_b_projector.json
 3e9ae85f4a455339a507149d3cee1c3d0bf05026 assets/eln/models/item/lamp_supply.json
@@ -364,6 +365,8 @@ ea6c854f4189206038df071e144d3a47f3951385 assets/eln/models/item/overhead_lines.j
 4cfbc32481fd14adf64ff28d14bef27ed23ccc82 assets/eln/models/item/overheating_protection.json
 5c997ac15b70a4b6ac6580b8225831a2b4c6266c assets/eln/models/item/overvoltage_protection.json
 354f41b49642e2f96e8744ca0dad19b7e6d3f97c assets/eln/models/item/pal_chip.json
+64da43f2037d895f14143f1ff739272bfcbf722f assets/eln/models/item/panel_ammeter.json
+7b3dddd586814be00cb9c359474b9e0093986530 assets/eln/models/item/panel_voltmeter.json
 82211ac00f9646ff2febc8c986e1fa14c3cd9ba7 assets/eln/models/item/permanent_magnet_wind_turbine.json
 6301b67e1b80d0b4ad6eeb08fd2c79263b5b8f70 assets/eln/models/item/pid_regulator.json
 4cc606583e95e67b82015cb7eb4c4f8cbced59c2 assets/eln/models/item/pink_brush.json
@@ -446,6 +449,7 @@ ac1de828539a916dbf950edf14148152ed48ac10 assets/eln/models/item/steam_turbine.js
 bcd4b16ebfc62529e79f110f8df378ca4b9820b5 assets/eln/models/item/step_up_substation.json
 b9a75311c06e9401ad155d4c515755f4d4ad22ff assets/eln/models/item/stone_heat_furnace.json
 c6a7b8303732908a4ff0c669dc616e6e74837e5e assets/eln/models/item/street_light.json
+2030e5c261af6c881508a40187014b80d169faaa assets/eln/models/item/string_combiner_box.json
 de2dca22af1d780922c1b815a959f41a38b13108 assets/eln/models/item/string_lights.json
 d1d234e3d7304b0eec76ec0e44fe8966ca68c894 assets/eln/models/item/suspended_lamp_socket.json
 a8c28e8e4385ba07c7ebc3e2597609dd2dbff4f6 assets/eln/models/item/suspended_lamp_socket_no_swing.json
@@ -501,6 +505,7 @@ d12407a2267926b0657fbf9802470a8507095512 assets/eln/models/item/wireless_signal_
 ff56d4b48b5a5bfb9fcea5cdda552c49622161b5 assets/eln/models/item/wireless_signal_repeater.json
 b2a0fe0010854bf4854603ad0c659b886bf5f975 assets/eln/models/item/wireless_signal_transmitter.json
 d71029a335dd792879b3ed012d3c308f8baef46b assets/eln/models/item/wireless_switch.json
+65c1d03dfa1df874200d3ed6e7d8b984496a8187 assets/eln/models/item/wire_cutter.json
 5e5a8a45bb38425a5aaf868a74b2cd7abd53c119 assets/eln/models/item/wrench.json
 0eb16d069160251b5ba1e45094f252c202f77b6d assets/eln/models/item/xnor_chip.json
 5333ee5beb44f02800888cc4410c4ee91e45898f assets/eln/models/item/xor_chip.json

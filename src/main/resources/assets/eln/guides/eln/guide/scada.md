@@ -38,3 +38,6 @@ Two ways, which can be mixed:
   breaker box, and they appear on the monitor by themselves.
 
 Both start on the channel `SCADA`; set another in their screens to keep sites apart.
+
+A device whose chunk is not loaded stays on the monitor, greyed out as **offline** (and one reported by a transmitter
+stays for five minutes after it went quiet); one that was broken shows as **missing**.

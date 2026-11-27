@@ -60,12 +60,14 @@ class TransparentNode : Node() {
             e.printStackTrace()
         }
         element!!.readFromNBT(nbt.getCompound("element"))
+        element!!.label = nbt.getString("elnLabel")
     }
 
     override fun writeToNBT(nbt: CompoundTag) {
         super.writeToNBT(newNbtTagCompund(nbt, "node"))
         nbt.putShort("eid", elementId.toShort())
         element!!.writeToNBT(newNbtTagCompund(nbt, "element"))
+        if (element!!.label.isNotEmpty()) nbt.putString("elnLabel", element!!.label)
     }
 
     override fun onBreakBlock() {
@@ -133,6 +135,7 @@ class TransparentNode : Node() {
             elementId = metadata
             element = descriptor!!.ElementClass.getConstructor(TransparentNode::class.java, TransparentNodeDescriptor::class.java).newInstance(this, descriptor) as TransparentNodeElement
             element!!.initializeFromThat(front, entityLiving, itemStack.tagCompound)
+            mods.eln.misc.Achievements.placed(entityLiving as? net.minecraft.world.entity.player.Player, descriptor.name)
         } catch (e: InstantiationException) {
             e.printStackTrace()
         } catch (e: IllegalAccessException) {
@@ -156,6 +159,7 @@ class TransparentNode : Node() {
     override fun onBlockActivated(entityPlayer: Player, side: Direction, vx: Float, vy: Float, vz: Float): Boolean {
         // A padlock or a SCADA linker acts before the machine does anything with the click.
         if (mods.eln.item.Lockout.tryUse(element, entityPlayer, entityPlayer.currentEquippedItem)) return true
+        if (mods.eln.item.WorldTools.use(element, entityPlayer, entityPlayer.currentEquippedItem)) return true
         if (mods.eln.sixnode.scada.ScadaLinkerDescriptor.use(element, entityPlayer, entityPlayer.currentEquippedItem)) return true
         return if (element!!.onBlockActivated(entityPlayer, side, vx, vy, vz)) true else super.onBlockActivated(entityPlayer, side, vx, vy, vz)
     }

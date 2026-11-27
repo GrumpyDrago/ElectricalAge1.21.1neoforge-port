@@ -11,13 +11,13 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 object ElnAlarms {
     /** An alarm: [kind] is a short word for programs ("tripped", "vented", ...), [detail] text for people. */
-    class Alarm(val coordinate: Coordinate, val face: String?, val kind: String, val detail: String)
+    class Alarm(val coordinate: Coordinate, val face: String?, val kind: String, val detail: String, val source: Any? = null)
 
     fun interface Listener {
         fun alarm(alarm: Alarm)
     }
 
-    val listeners = CopyOnWriteArrayList<Listener>()
+    val listeners = CopyOnWriteArrayList<Listener>(listOf(AlarmNotifications, mods.eln.misc.Achievements.alarms))
 
     /** The face names the eln peripheral uses for parts on faces. */
     private val faces = mapOf(
@@ -25,12 +25,21 @@ object ElnAlarms {
         mods.eln.misc.Direction.ZP to "south", mods.eln.misc.Direction.XN to "west", mods.eln.misc.Direction.XP to "east"
     )
 
+    /** A machine's first seconds after it loads: alarms then come of its chunk loading, not of anything happening. */
+    const val SETTLE_MS = 5000L
+
     @JvmStatic
     fun raise(element: Any, kind: String, detail: String) {
         if (listeners.isEmpty()) return
+        val node = when (element) {
+            is SixNodeElement -> element.sixNode
+            is TransparentNodeElement -> element.node
+            else -> null
+        }
+        if (node != null && System.currentTimeMillis() - node.loadedAt < SETTLE_MS) return
         val alarm = when (element) {
-            is SixNodeElement -> element.sixNode?.coordinate?.let { Alarm(it, faces[element.side], kind, detail) }
-            is TransparentNodeElement -> element.node?.coordinate?.let { Alarm(it, null, kind, detail) }
+            is SixNodeElement -> element.sixNode?.coordinate?.let { Alarm(it, faces[element.side], kind, detail, element) }
+            is TransparentNodeElement -> element.node?.coordinate?.let { Alarm(it, null, kind, detail, element) }
             else -> null
         } ?: return
         for (l in listeners) {

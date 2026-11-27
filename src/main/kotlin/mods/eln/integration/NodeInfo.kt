@@ -33,15 +33,18 @@ class NodeInfo(
                 is SixNode -> {
                     val element = side?.let { node.getElement(it) } ?: return NONE
                     val lines = element.getWaila()?.flatMap { (label, value) -> format(label, value.split('\n')) }
-                    NodeInfo(element.sixNodeElementDescriptor.newItemStack(1), lines ?: emptyList())
+                    NodeInfo(element.sixNodeElementDescriptor.newItemStack(1), labelLine(element.label) + (lines ?: emptyList()))
                 }
                 is TransparentNode -> {
                     val element = node.element ?: return NONE
-                    NodeInfo(element.transparentNodeDescriptor.newItemStack(1), element.getWaila().flatMap { (label, value) -> format(label, value.split('\n')) })
+                    NodeInfo(element.transparentNodeDescriptor.newItemStack(1),
+                        labelLine(element.label) + element.getWaila().flatMap { (label, value) -> format(label, value.split('\n')) })
                 }
                 else -> NONE
             }
         }
+
+        private fun labelLine(label: String) = if (label.isEmpty()) emptyList() else listOf("§e\u270e $label")
 
         /** Some things have nothing to say, and some labels come with a colon. */
         fun format(label: String, values: List<String>): List<String> {

@@ -183,7 +183,17 @@ class MpptControllerDescriptor(
     val inverterVoltage: Double = 0.0,
     val gridTie: Boolean = false
 ) : PartsDescriptor(name, MpptControllerElement::class.java, MpptControllerRender::class.java, obj,
-    listOf("case", "ledsun", "ledcharge", "ledfull")) {
+    listOf("case", "ledsun", "ledcharge", "ledfull")), mods.eln.misc.PortLayout {
+    override fun portSpots() = listOf(
+        mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.SOLAR),
+        mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, when {
+            inverterVoltage <= 0 -> mods.eln.misc.PortLabels.Kind.BATTERY
+            gridTie -> mods.eln.misc.PortLabels.Kind.GRID
+            else -> mods.eln.misc.PortLabels.Kind.LOADS
+        }),
+        mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SIGNAL_OUT),
+        mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.RIGHT, mods.eln.misc.PortLabels.Kind.NEGATIVE)
+    )
     val isInverter get() = inverterVoltage > 0
 
     /** Efficiency at high load, and what it uses to run. */
@@ -220,7 +230,21 @@ class MpptControllerDescriptor(
 }
 
 class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDescriptor) :
-    SixNodeElement(sixNode, side, descriptor), mods.eln.node.ComputerControllable {
+    SixNodeElement(sixNode, side, descriptor), mods.eln.node.ComputerControllable, mods.eln.item.IConfigurable {
+
+    override fun readConfigTool(compound: CompoundTag, invoker: Player?) {
+        if (!compound.contains("mpptVoltage")) return
+        chargeVoltage = compound.getDouble("mpptVoltage")
+        currentLimit = compound.getDouble("mpptCurrent").coerceIn(0.1, desc.maxOutputCurrent)
+        exporting = compound.getBoolean("mpptExporting")
+        needPublish()
+    }
+
+    override fun writeConfigTool(compound: CompoundTag, invoker: Player?) {
+        compound.putDouble("mpptVoltage", chargeVoltage)
+        compound.putDouble("mpptCurrent", currentLimit)
+        compound.putBoolean("mpptExporting", exporting)
+    }
 
     override fun computerValues(): Map<String, Any?> = linkedMapOf(
         "mode" to logic.mode.name.lowercase(),
@@ -311,7 +335,10 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
         electricalComponentList.add(Resistor(outLoad, null).pullDown())
         electricalComponentList.add(powerProcess)
         electricalProcessList.add(IProcess { dt -> step(dt) })
+        slowProcessList.add(IProcess { dt -> history.step(dt, outputPower) })
     }
+
+    private val history = mods.eln.misc.PowerHistory()
 
     val inputPower get() = inLoad.voltage * inLoad.voltage / inResistor.resistance
     val outputPower get() = abs(outSource.voltage * outSource.current)
@@ -374,6 +401,7 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
 
     override fun getWaila(): Map<String, String> {
         val info = LinkedHashMap<String, String>()
+        history.addTo(info, tr("Last minute"))
         info[tr("Mode")] = when (logic.mode) {
             MpptLogic.Mode.IDLE -> tr("Waiting for input")
             MpptLogic.Mode.OVERVOLTAGE -> tr("Input voltage too high")

@@ -1,5 +1,6 @@
 package mods.eln.gametest
 
+import mods.eln.compat.tagCompound
 import mods.eln.Eln
 import mods.eln.item.ThermalCamera
 import mods.eln.misc.Coordinate
@@ -933,6 +934,193 @@ object ElnExpansionTests {
             .thenSucceed()
     }
 
+    /** A wind turbine downwind of another gets less wind in its wake; the one upwind gets all of it. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    @JvmStatic
+    fun windTurbinesShadeEachOtherDownwind(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val wind = Eln.wind
+        val before = wind.heading
+        // The wind blows towards +x.
+        wind.heading = 0.0
+        val up = placeTransparent(helper, player, "Wind Turbine", BlockPos(2, 1, 5)).element
+            as mods.eln.transparentnode.windturbine.WindTurbineElement
+        val down = placeTransparent(helper, player, "Wind Turbine", BlockPos(8, 1, 5)).element
+            as mods.eln.transparentnode.windturbine.WindTurbineElement
+        val (upWake, upCount) = mods.eln.transparentnode.windturbine.WindFarm.wake(up)
+        val (downWake, downCount) = mods.eln.transparentnode.windturbine.WindFarm.wake(down)
+        wind.heading = before
+        helper.assertTrue(upWake == 1.0 && upCount == 0, "the upwind one is shaded: $upWake, $upCount")
+        helper.assertTrue(downWake < 0.95 && downCount == 1, "the downwind one is not: $downWake, $downCount")
+        helper.succeed()
+    }
+
+    /** A string fed from a higher one has current flowing back into it: its breaker trips, the others stay on. */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @JvmStatic
+    fun combinerBoxTripsAStringOnReverseCurrent(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val box = placeTransparent(helper, player, "String Combiner Box", pos).element
+            as mods.eln.transparentnode.combiner.StringCombinerElement
+        source(helper, player, pos.relative(box.front.left().toForge()), 100.0)
+        source(helper, player, pos.relative(box.front.inverse.toForge()), 98.0)
+        box.node!!.reconnect()
+        helper.succeedWhen {
+            helper.assertTrue(box.tripped[1], "string 2 not tripped: ${box.current(1)} A")
+            helper.assertTrue(!box.tripped[0], "string 1 tripped too")
+        }
+    }
+
+    /** The label gun prints its label on a part, for a sheet of paper; with no label it takes one off. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun labelGunLabelsParts(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        player.abilities.instabuild = false
+        val relay = part<OvercurrentRelayElement>(helper, player, "Overcurrent Protection Relay", BlockPos(5, 1, 5), McDirection.EAST)
+        val gun = Eln.findItemStack("Label Gun", 1)
+        val tool = mods.eln.generic.GenericItemUsingDamageDescriptor.getDescriptor(gun) as mods.eln.item.LabelGunDescriptor
+        gun.tagCompound = net.minecraft.nbt.CompoundTag().apply { putString("label", "Kitchen") }
+        // No paper: nothing printed.
+        tool.apply(relay, player, gun)
+        helper.assertTrue(relay.label.isEmpty(), "printed without paper")
+        player.inventory.add(net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER, 2))
+        tool.apply(relay, player, gun)
+        helper.assertTrue(relay.label == "Kitchen", "labelled \"${relay.label}\"")
+        helper.assertTrue(player.inventory.countItem(net.minecraft.world.item.Items.PAPER) == 1, "paper left: ${player.inventory.countItem(net.minecraft.world.item.Items.PAPER)}")
+        helper.assertTrue(mods.eln.sixnode.scada.ScadaDevices.name(relay).startsWith("Kitchen"), "SCADA calls it ${mods.eln.sixnode.scada.ScadaDevices.name(relay)}")
+        gun.tagCompound = net.minecraft.nbt.CompoundTag()
+        tool.apply(relay, player, gun)
+        helper.assertTrue(relay.label.isEmpty(), "still labelled \"${relay.label}\"")
+        helper.assertTrue(player.inventory.countItem(net.minecraft.world.item.Items.PAPER) == 1, "taking a label off cost paper")
+        helper.succeed()
+    }
+
+    /** The wire cutter cuts the line between two poles and gives the cable back, the poles stay. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun wireCutterCutsALine(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val a = placeTransparent(helper, player, "Direct Utility Pole", BlockPos(2, 1, 2)).element as mods.eln.gridnode.GridElement
+        val b = placeTransparent(helper, player, "Direct Utility Pole", BlockPos(8, 1, 2)).element as mods.eln.gridnode.GridElement
+        val sides = mods.eln.gridnode.GridElement.chooseSides(a, Direction.YP, b, Direction.YP)!!
+        mods.eln.gridnode.GridLink.addLink(a, b, sides.first, sides.second, Eln.instance.highVoltageCableDescriptor, 6)
+        helper.assertTrue(a.gridLinkList.size == 1, "not linked")
+        val cutter = Eln.findItemStack("Wire Cutter", 1)
+        val tool = mods.eln.generic.GenericItemUsingDamageDescriptor.getDescriptor(cutter) as mods.eln.item.WireCutterDescriptor
+        val before = player.inventory.countItem(Eln.instance.highVoltageCableDescriptor.newItemStack(1).item)
+        tool.cut(a, player, cutter)
+        tool.cut(b, player, cutter)
+        helper.assertTrue(a.gridLinkList.isEmpty() && b.gridLinkList.isEmpty(), "still linked")
+        helper.assertTrue(player.isCreative || player.inventory.countItem(Eln.instance.highVoltageCableDescriptor.newItemStack(1).item) > before,
+            "no cable back (creative ${player.isCreative}, ${player.inventory.countItem(Eln.instance.highVoltageCableDescriptor.newItemStack(1).item)} of $before)")
+        helper.succeed()
+    }
+
+    /** The circuit of a cable takes in what it is joined to, and nothing it is not. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun circuitHighlightFollowsTheCables(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val first = placeSix(helper, player, "Low Voltage Cable", BlockPos(2, 1, 5))
+        placeSix(helper, player, "Low Voltage Cable", BlockPos(3, 1, 5))
+        placeSix(helper, player, "Low Voltage Cable", BlockPos(4, 1, 5))
+        placeSix(helper, player, "Low Voltage Cable", BlockPos(8, 1, 5))
+        val circuit = mods.eln.item.CircuitHighlight.circuit(first)
+        helper.assertTrue(circuit.size == 3, "a circuit of ${circuit.size} blocks")
+        helper.succeed()
+    }
+
+    /** A machine that lost a ghost block gets it back from the self-check. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun selfCheckPutsBackAGhostBlock(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val inverter = placeTransparent(helper, player, "200V Hybrid Inverter", BlockPos(5, 1, 5)).element!!
+        val top = inverter.node!!.coordinate.newWithOffset(0, 1, 0)
+        Eln.ghostManager.removeGhost(top)
+        helper.level.setBlockAndUpdate(BlockPos(top.x, top.y, top.z), Blocks.AIR.defaultBlockState())
+        val report = mods.eln.server.SelfCheck.run(true)
+        helper.assertTrue(report.fixed >= 1, "fixed ${report.fixed}: ${report.lines}")
+        helper.assertTrue(Eln.ghostManager.getGhost(top)?.observatorCoordonate == inverter.node!!.coordinate, "no ghost block back")
+        helper.succeed()
+    }
+
+    /** The cable router takes back its last run. */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    @JvmStatic
+    fun cableRouterTakesBackItsLastRun(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        player.inventory.add(Eln.findItemStack("Low Voltage Cable", 64))
+        val router = Eln.findItemStack("Cable Router", 1)
+        val tool = mods.eln.generic.GenericItemUsingDamageDescriptor.getDescriptor(router) as mods.eln.item.CableRouterDescriptor
+        val a = helper.absolutePos(BlockPos(2, 0, 3))
+        val b = helper.absolutePos(BlockPos(7, 0, 3))
+        tool.onItemUse(router, player, helper.level, a.x, a.y, a.z, 1, 0f, 0f, 0f)
+        tool.onItemUse(router, player, helper.level, b.x, b.y, b.z, 1, 0f, 0f, 0f)
+        val mid = helper.absolutePos(BlockPos(4, 1, 3))
+        helper.assertTrue(NodeManager.instance!!.getNodeFromCoordonate(Coordinate(mid.x, mid.y, mid.z, helper.level)) is SixNode, "no run laid")
+        player.isShiftKeyDown = true
+        tool.onItemRightClick(router, helper.level, player)
+        player.isShiftKeyDown = false
+        helper.assertTrue(NodeManager.instance!!.getNodeFromCoordonate(Coordinate(mid.x, mid.y, mid.z, helper.level)) == null, "the run is still there")
+        helper.succeed()
+    }
+
+    /** A cable with a colour picked comes out painted; a bundle does not take it. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun cablesArePlacedInTheirPickedColour(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val stack = Eln.findItemStack("Low Voltage Cable", 1)
+        mods.eln.item.CableColour.set(stack, 1)
+        val at = helper.absolutePos(BlockPos(5, 1, 5))
+        helper.assertTrue(Eln.sixNodeItem.placeBlockAt(stack.copy(), player, helper.level, at.x, at.y, at.z, 1), "not placed")
+        val cable = (NodeManager.instance!!.getNodeFromCoordonate(Coordinate(at.x, at.y, at.z, helper.level)) as SixNode)
+            .getElement(Direction.YN) as ElectricalCableElement
+        val colour = ElectricalCableElement::class.java.getDeclaredField("color").apply { isAccessible = true }.getInt(cable)
+        helper.assertTrue(colour == 1, "placed in colour $colour")
+        helper.assertTrue(!mods.eln.item.CableColour.paintable(Eln.findItemStack("200V Power Conduit", 1)), "a conduit takes paint")
+        helper.succeed()
+    }
+
+    /** A SCADA monitor keeps a linked device whose chunk is not loaded, shown offline. */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    @JvmStatic
+    fun scadaShowsUnloadedDevicesOffline(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val monitor = placeSix(helper, player, "SCADA Monitor", BlockPos(5, 1, 5)).getElement(Direction.YN)
+            as mods.eln.sixnode.scada.ScadaMonitorElement
+        val far = helper.absolutePos(BlockPos(5, 1, 5))
+        monitor.addDevices(listOf(mods.eln.sixnode.scada.DeviceRef(far.x + 200_000, far.y, far.z, mods.eln.compat.dimensionId(helper.level.dimension()), 0)))
+        helper.assertTrue(monitor.getWaila()[mods.eln.i18n.I18N.tr("Offline")] == "1", "${monitor.getWaila()}")
+        helper.succeed()
+    }
+
+    /** /eln perf has something to say, and placing a SCADA monitor earns its achievement. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun perfReportAndAchievements(helper: GameTestHelper) {
+        val player = player(helper)
+        val lines = mods.eln.server.PerfReport.lines()
+        helper.assertTrue(lines.any { it.startsWith("Tick:") } && lines.any { it.startsWith("Circuits:") }, "$lines")
+        mods.eln.misc.Achievements.placed(player, "SCADA Monitor")
+        val holder = helper.level.server.advancements.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Eln.MODID, "control_room"))
+        helper.assertTrue(holder != null, "no control_room advancement")
+        helper.assertTrue(player.advancements.getOrStartProgress(holder!!).isDone, "not given")
+        helper.succeed()
+    }
+
     /** A central inverter feeds a 3.2 kV grid, backs off when its voltage runs high, and can be told to stop. */
     @GameTest(template = EMPTY, timeoutTicks = 500)
     @JvmStatic
@@ -1044,21 +1232,33 @@ object ElnExpansionTests {
             .thenSucceed()
     }
 
-    /** The cable router lays an L of cable from the inventory, and a grid map can be made of a grid. */
-    @GameTest(template = EMPTY, timeoutTicks = 100)
+    /**
+     * The cable router finds a way over a wall two blocks high: up one side, over the top and down the other, round
+     * the edges, and the far end carries the voltage of a source at the start.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
     @JvmStatic
-    fun cableRouterLaysARun(helper: GameTestHelper) {
+    fun cableRouterClimbsOverAWall(helper: GameTestHelper) {
         val player = player(helper)
         floor(helper)
         player.inventory.add(Eln.findItemStack("Low Voltage Cable", 64))
-        val start = helper.absolutePos(BlockPos(1, 0, 1))
-        val path = mods.eln.item.CableRouterDescriptor.path(start.x, start.z, start.x + 5, start.z + 3)
-        helper.assertTrue(path.size == 9, "the path has ${path.size} blocks")
-        val laid = mods.eln.item.CableRouterDescriptor.lay(player, helper.level, path, start.y + 1)
-        helper.assertTrue(laid == 9, "laid $laid")
-        val corner = NodeManager.instance!!.getNodeFromCoordonate(Coordinate(start.x + 5, start.y + 1, start.z, helper.level))
-        helper.assertTrue(corner is SixNode && corner.getElement(Direction.YN) != null, "no cable at the corner")
-        helper.succeed()
+        for (z in 0..6) for (y in 1..2) helper.setBlock(BlockPos(5, y, z), Blocks.STONE)
+        val start = mods.eln.item.CableRouterDescriptor.Spot.clicked(helper.absolutePos(BlockPos(2, 0, 3)), 1)
+        val end = mods.eln.item.CableRouterDescriptor.Spot.clicked(helper.absolutePos(BlockPos(8, 0, 3)), 1)
+        val path = mods.eln.item.CableRouterDescriptor.route(helper.level, start, end)
+        helper.assertTrue(path != null, "no way over the wall")
+        // Along the floor, up two, across the top, down two, along the floor: 6 + 2 * 2 + 2 corners and more.
+        helper.assertTrue(path!!.size in 10..20, "a way of ${path.size} cables")
+        helper.assertTrue(path.any { it.pos.y > start.pos.y + 1 }, "it did not go over the top")
+        val laid = mods.eln.item.CableRouterDescriptor.lay(player, helper.level, path)
+        helper.assertTrue(laid == path.size, "laid $laid of ${path.size}")
+        source(helper, player, BlockPos(1, 1, 3), 40.0)
+        helper.succeedWhen {
+            val node = NodeManager.instance!!.getNodeFromCoordonate(Coordinate(end.pos.x, end.pos.y, end.pos.z, helper.level)) as? SixNode
+            val cable = node?.getElement(Direction.YN) as? ElectricalCableElement
+            helper.assertTrue(cable != null, "no cable at the end")
+            helper.assertTrue(abs(cable!!.electricalLoad.voltage - 40) < 1, "the end is at ${cable.electricalLoad.voltage} V")
+        }
     }
 
     private const val RED = 1

@@ -1,0 +1,25 @@
+{
+  "parent": "eln:solar_farm",
+  "display": {
+    "icon": {
+      "id": "eln:central_solar_inverter"
+    },
+    "title": {
+      "translate": "eln.advancement.exporter.title",
+      "fallback": "Power to the people"
+    },
+    "description": {
+      "translate": "eln.advancement.exporter.description",
+      "fallback": "Produce 100 kWh with one inverter."
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

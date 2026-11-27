@@ -55,6 +55,13 @@ data class DeviceRef(val x: Int, val y: Int, val z: Int, val dimension: Int, val
         putInt("x", x); putInt("y", y); putInt("z", z); putInt("dim", dimension); putInt("face", face)
     }
 
+    /** Whether its chunk is loaded: if not, it is offline, not gone. */
+    fun loaded(): Boolean {
+        val c = Coordinate(x, y, z, dimension)
+        if (!c.worldExist) return false
+        return c.world().isLoaded(net.minecraft.core.BlockPos(x, y, z))
+    }
+
     fun element(): Any? {
         val node = NodeManager.instance?.getNodeFromCoordonate(Coordinate(x, y, z, dimension)) ?: return null
         return when (node) {
@@ -80,10 +87,14 @@ class Control(val label: String, val closed: Boolean, val toggle: () -> Unit)
 
 /** What a monitor makes of a device. */
 object ScadaDevices {
-    fun name(element: Any): String = when (element) {
-        is SixNodeElement -> element.sixNodeElementDescriptor.name
-        is TransparentNodeElement -> element.descriptor?.name ?: "?"
-        else -> "?"
+    fun name(element: Any): String {
+        val kind = when (element) {
+            is SixNodeElement -> element.sixNodeElementDescriptor.name
+            is TransparentNodeElement -> element.descriptor?.name ?: "?"
+            else -> "?"
+        }
+        val label = mods.eln.item.Labels.of(element)
+        return if (label.isEmpty()) kind else "$label ($kind)"
     }
 
     fun info(element: Any): List<String> {
@@ -353,7 +364,12 @@ class ScadaMonitorElement(sixNode: SixNode, side: Direction, descriptor: SixNode
     var channel = "SCADA"
         private set
     private var timer = 0.0
-    private var current: List<Pair<DeviceRef, Any>> = emptyList()
+    /** The devices it shows, with their element, or null for one offline (not loaded) or missing. */
+    private var current: List<Pair<DeviceRef, Any?>> = emptyList()
+    /** The last name each device had, to show while it is offline. Not saved: after a restart, the place is shown. */
+    private val lastNames = HashMap<DeviceRef, String>()
+    /** When each device was last reported by a transmitter, to keep showing it offline for a while after. */
+    private val lastReported = HashMap<DeviceRef, Long>()
     var alarms = 0
         private set
 
@@ -390,10 +406,25 @@ class ScadaMonitorElement(sixNode: SixNode, side: Direction, descriptor: SixNode
     }
 
     private fun refresh() {
-        val refs = (linked + transmitted()).distinct().take(MAX_DEVICES)
-        current = refs.mapNotNull { r -> r.element()?.let { r to it } }
-        alarms = current.count { ScadaDevices.alarm(it.second) }
+        val now = System.currentTimeMillis()
+        val reported = transmitted()
+        for (r in reported) lastReported[r] = now
+        // Devices a transmitter stopped reporting (its chunk unloaded) stay, offline, for a while.
+        lastReported.entries.removeIf { now - it.value > OFFLINE_KEEP_MS }
+        val refs = (linked + reported + lastReported.keys).distinct().take(MAX_DEVICES)
+        current = refs.map { r ->
+            val e = r.element()
+            if (e != null) lastNames[r] = ScadaDevices.name(e)
+            r to e
+        }.filter { (r, e) -> e != null || r in linked || r in lastReported }
+        alarms = current.count { it.second?.let { e -> ScadaDevices.alarm(e) } == true }
     }
+
+    /** The line of a device that is not there: offline (its chunk is not loaded) or missing (gone). */
+    private fun offlineName(r: DeviceRef) = lastNames[r] ?: tr("Device at %1$ %2$ %3$", r.x, r.y, r.z)
+
+    private fun offlineInfo(r: DeviceRef) =
+        if (r.loaded()) "\u00a7c" + tr("Missing: nothing there any more") else "\u00a77" + tr("Offline: its chunk is not loaded")
 
     override fun getElectricalLoad(lrdu: LRDU, mask: Int): ElectricalLoad? = null
     override fun getThermalLoad(lrdu: LRDU, mask: Int): ThermalLoad? = null
@@ -404,7 +435,8 @@ class ScadaMonitorElement(sixNode: SixNode, side: Direction, descriptor: SixNode
     override fun hasGui() = true
 
     override fun getWaila(): Map<String, String> = linkedMapOf(
-        tr("Devices") to current.size.toString(), tr("Alarms") to alarms.toString(), tr("Channel") to channel
+        tr("Devices") to current.size.toString(), tr("Offline") to current.count { it.second == null }.toString(),
+        tr("Alarms") to alarms.toString(), tr("Channel") to channel
     )
 
     override fun networkSerialize(stream: DataOutputStream) {
@@ -414,6 +446,15 @@ class ScadaMonitorElement(sixNode: SixNode, side: Direction, descriptor: SixNode
             stream.writeByte(alarms)
             stream.writeByte(current.size)
             for ((ref, e) in current) {
+                if (e == null) {
+                    stream.writeUTF(offlineName(ref))
+                    stream.writeByte(1)
+                    stream.writeUTF(offlineInfo(ref))
+                    stream.writeBoolean(false)
+                    stream.writeByte(0)
+                    stream.writeBoolean(ref in linked)
+                    continue
+                }
                 stream.writeUTF(ScadaDevices.name(e))
                 val info = ScadaDevices.info(e).take(3)
                 stream.writeByte(info.size)
@@ -469,6 +510,8 @@ class ScadaMonitorElement(sixNode: SixNode, side: Direction, descriptor: SixNode
         const val SET_CHANNEL = 1
         const val CONTROL = 2
         const val REMOVE = 3
+        /** How long a device a transmitter stopped reporting is still shown, offline, in ms. */
+        const val OFFLINE_KEEP_MS = 5 * 60 * 1000L
         const val MAX_DEVICES = 16
         const val WIRELESS_RANGE = 256.0
     }

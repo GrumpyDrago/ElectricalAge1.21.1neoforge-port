@@ -78,6 +78,8 @@ New sub ids only; no existing id moved.
 | `sharedItem` | `0x0E` meters | 7 | Cutout Fuse |
 | `sharedItem` | `0x0E` meters | 10 | Grid Map (8 is the Wireless Analyser) |
 | `sharedItem` | `0x0E` meters | 9 | Cable Router |
+| `sharedItem` | `0x0E` meters | 11 | Wire Cutter |
+| `sharedItem` | `0x0E` meters | 12 | Label Gun |
 | `sixNodeItem` | `0x50` switchgear | 0 | Overcurrent Protection Relay |
 | `sixNodeItem` | `0x50` switchgear | 1 | Battery Management System |
 | `sixNodeItem` | `0x50` switchgear | 2 | Automatic Transfer Switch |
@@ -103,7 +105,9 @@ New sub ids only; no existing id moved.
 | `transparentNodeItem` | `0x48` | 0-1 | Small and Large Diesel Generators |
 | `transparentNodeItem` | `0x49` | 0-2 | 200V and 800V Hybrid Inverters, Central Solar Inverter |
 | `transparentNodeItem` | `0x49` | 3-4 | 200V and 800V Wall Hybrid Inverters |
+| `transparentNodeItem` | `0x49` | 5 | String Combiner Box |
 | `sixNodeItem` | `0x53` | 7-9 | 50V, 200V and 800V Power Conduits |
+| `sixNodeItem` | `0x56` | 0-1 | Panel Voltmeter, Panel Ammeter |
 | `sharedItem` | `0x12` cell packs | 0-6 | LiFePO4, Lead-Acid, Nickel-Cadmium, Lithium-Ion, Capacity, Current and Life Oriented LiFePO4 Cell Packs |
 | `transparentNodeItem` | `0x7B` grid devices | 11-12 | Recloser Pole, Fuse Cutout Pole |
 | `transparentNodeItem` | `0x7B` grid devices | 9 | Distribution Substation |

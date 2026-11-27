@@ -1280,6 +1280,9 @@ object CraftingRecipes {
         addRecipe(findItemStack("Fuse Cutout Pole"), "F", "P", 'F', findItemStack("Cutout Fuse"), 'P', findItemStack("Utility Pole"))
         addRecipe(findItemStack("Grid Map"), "C", "M", "I", 'C', Eln.dictCheapChip, 'M', ItemStack(Items.MAP), 'I', "ingotCopper")
         addRecipe(findItemStack("Cable Router"), " C", "S ", 'C', findItemStack("Low Voltage Cable"), 'S', ItemStack(Items.STICK))
+        addRecipe(findItemStack("Label Gun"), "IP ", "ICI", " I ", 'I', ItemStack(Items.IRON_INGOT), 'P', ItemStack(Items.PAPER),
+            'C', Eln.dictCheapChip)
+        addRecipe(findItemStack("Wire Cutter"), "I I", " I ", "R R", 'I', ItemStack(Items.IRON_INGOT), 'R', "itemRubber")
         addRecipe(findItemStack("Hook Stick"), "  W", " S ", "S  ", 'W', "itemRubber", 'S', ItemStack(Items.STICK))
         addRecipe(Eln.findItemStack("Cutout Fuse", 4), "G", "C", "G", 'G', ItemStack(Blocks.GLASS), 'C', "ingotCopper")
         // Containers are expensive: six batteries make a cell pack, and three cell packs a container.
@@ -1308,6 +1311,8 @@ object CraftingRecipes {
         addShapelessRecipe(findItemStack("200V Hybrid Inverter"), findItemStack("200V Wall Hybrid Inverter"))
         addShapelessRecipe(findItemStack("800V Wall Hybrid Inverter"), findItemStack("800V Hybrid Inverter"))
         addShapelessRecipe(findItemStack("800V Hybrid Inverter"), findItemStack("800V Wall Hybrid Inverter"))
+        addRecipe(findItemStack("String Combiner Box"), "BBB", "ICI", 'B', findItemStack("Electrical Breaker"),
+            'I', "plateIron", 'C', findItemStack("Medium Voltage Cable"))
         addRecipe(findItemStack("Central Solar Inverter"), "GGG", "ACA", "SMS", 'G', findItemStack("800V Grid-Tie Solar Inverter"),
             'A', Eln.dictAdvancedChip, 'C', findItemStack("3200V Supply Cable"), 'S', findItemStack("Overcurrent Protection Relay"),
             'M', findItemStack("Advanced Machine Block"))
@@ -1346,6 +1351,11 @@ object CraftingRecipes {
             findItemStack("200V Breaker Box"), "IBI", "BCB", "IBI", 'I', "plateIron", 'B', findItemStack("Electrical Breaker"),
             'C', medium
         )
+        // Panel meters: a multimeter's movement in a panel case.
+        addRecipe(findItemStack("Panel Voltmeter"), " G ", "IMI", " C ", 'G', ItemStack(Items.GLASS_PANE), 'I', "plateIron",
+            'M', findItemStack("MultiMeter"), 'C', findItemStack("Low Voltage Cable"))
+        addRecipe(findItemStack("Panel Ammeter"), " G ", "IMI", "C C", 'G', ItemStack(Items.GLASS_PANE), 'I', "plateIron",
+            'M', findItemStack("MultiMeter"), 'C', findItemStack("Medium Voltage Cable"))
         // Power conduits: eight cables in an iron pipe. Bundles, which they replace, turn into conduits.
         for ((conduit, cable, bundle) in listOf(
             Triple("50V Power Conduit", "Low Voltage Cable", "50V Power Bundle Cable"),

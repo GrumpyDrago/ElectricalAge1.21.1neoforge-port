@@ -16,14 +16,19 @@ class GridTransformerRender(entity: TransparentNodeEntity, descriptor: Transpare
 
     init {
         addLoopedSound(object : LoopedSound("eln:Transformer", coordinate(), SoundInstance.Attenuation.LINEAR) {
-            override fun getVolume() = Math.max(0f, (load.position - desc.minimalLoadToHum) / (1 - desc.minimalLoadToHum))
+            override fun getVolume() = mods.eln.sound.Hum.volume(energised, load.position)
+            override fun getPitch() = mods.eln.sound.Hum.pitch(load.position)
         })
     }
 
     override fun networkUnserialize(stream: DataInputStream) {
         super.networkUnserialize(stream)
-        load.target = stream.readFloat()
+        load.target = Math.abs(stream.readFloat())
+        energised = stream.readBoolean()
     }
+
+    /** Whether it has a voltage on it, so it hums even with no load. */
+    private var energised = false
 
     override fun refresh(deltaT: Float) {
         super.refresh(deltaT)

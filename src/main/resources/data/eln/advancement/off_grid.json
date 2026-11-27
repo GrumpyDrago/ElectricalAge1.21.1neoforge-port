@@ -1,0 +1,25 @@
+{
+  "parent": "eln:root",
+  "display": {
+    "icon": {
+      "id": "eln:200v_hybrid_inverter"
+    },
+    "title": {
+      "translate": "eln.advancement.off_grid.title",
+      "fallback": "Off the grid"
+    },
+    "description": {
+      "translate": "eln.advancement.off_grid.description",
+      "fallback": "Run your loads through an outage on a hybrid inverter."
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

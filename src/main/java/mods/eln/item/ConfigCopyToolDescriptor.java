@@ -22,6 +22,22 @@ import net.minecraft.world.level.Level;
 public class ConfigCopyToolDescriptor extends GenericItemUsingDamageDescriptor {
     public ConfigCopyToolDescriptor(String name) { super(name); }
 
+    /** Sneaking and used in the air: bulk mode on or off. In bulk mode, pasting pastes to every part or machine of the
+     * same kind within 8 blocks too. */
+    @Override
+    public ItemStack onItemRightClick(ItemStack s, Level w, Player p) {
+        if (w.isClientSide || !p.isShiftKeyDown()) return s;
+        CompoundTag tag = Mc.getTagCompound(s);
+        if (tag == null) tag = new CompoundTag();
+        boolean bulk = !tag.getBoolean("bulk");
+        tag.putBoolean("bulk", bulk);
+        Mc.setTagCompound(s, tag);
+        mods.eln.misc.Utils.addChatMessage(p, bulk
+            ? mods.eln.i18n.I18N.tr("Bulk mode on: pastes to every one of the same kind within 8 blocks.")
+            : mods.eln.i18n.I18N.tr("Bulk mode off."));
+        return s;
+    }
+
     @Override
     public boolean onItemUse(ItemStack stack, Player player, Level world, int x, int y, int z, int side, float vx, float vy, float vz) {
         if(world.isClientSide) return false;

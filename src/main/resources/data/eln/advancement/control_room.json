@@ -1,0 +1,25 @@
+{
+  "parent": "eln:transmission",
+  "display": {
+    "icon": {
+      "id": "eln:scada_monitor"
+    },
+    "title": {
+      "translate": "eln.advancement.control_room.title",
+      "fallback": "Control room"
+    },
+    "description": {
+      "translate": "eln.advancement.control_room.description",
+      "fallback": "Place a SCADA monitor."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

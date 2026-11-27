@@ -130,8 +130,12 @@ abstract class NodeBase {
         }
     }
 
+    /** Who placed it, to tell of its trips and alarms; null if not placed by a player. */
+    var placedBy: java.util.UUID? = null
+
     fun onBlockPlacedBy(coordinate: Coordinate, front: Direction, entityLiving: LivingEntity?, itemStack: ItemStack?) {
         this.coordinate = coordinate
+        if (entityLiving is Player) placedBy = entityLiving.uuid
         neighborBlockRead()
         NodeManager.instance!!.addNode(this)
         initializeFromThat(front, entityLiving, itemStack)
@@ -190,6 +194,10 @@ abstract class NodeBase {
                     if (readConfigTool(side, tag, entityPlayer)) {
                         needPublish()
                         snd = beepUploaded
+                        if (tag.getBoolean("bulk")) {
+                            val n = bulkApply(side, tag, entityPlayer)
+                            addChatMessage(entityPlayer, mods.eln.i18n.I18N.tr("Pasted to %1$ more.", n))
+                        }
                     }
                     act = "read"
                 }
@@ -214,6 +222,38 @@ abstract class NodeBase {
     fun reconnect() {
         disconnect()
         connect()
+    }
+
+    /** What part or machine a config tool used on [side] of this pastes to: its descriptor. */
+    private fun configKind(side: Direction): Any? = when (this) {
+        is SixNode -> getElement(side)?.sixNodeElementDescriptor
+        is mods.eln.node.transparent.TransparentNode -> element?.transparentNodeDescriptor
+        else -> null
+    }
+
+    /** Pastes [tag] to every part or machine of the same kind as the one on [side], within [BULK_RANGE] blocks. */
+    private fun bulkApply(side: Direction, tag: CompoundTag, player: Player): Int {
+        val kind = configKind(side) ?: return 0
+        var n = 0
+        for (node in ArrayList(NodeManager.instance!!.nodeList)) {
+            if (node === this || node.coordinate.dimension != coordinate.dimension) continue
+            if (Math.abs(node.coordinate.x - coordinate.x) > BULK_RANGE || Math.abs(node.coordinate.y - coordinate.y) > BULK_RANGE ||
+                Math.abs(node.coordinate.z - coordinate.z) > BULK_RANGE) continue
+            when (node) {
+                is SixNode -> for (d in Direction.values()) {
+                    if (node.getElement(d)?.sixNodeElementDescriptor === kind && node.readConfigTool(d, tag, player)) {
+                        node.needPublish()
+                        n++
+                    }
+                }
+                is mods.eln.node.transparent.TransparentNode ->
+                    if (node.element?.transparentNodeDescriptor === kind && node.readConfigTool(side, tag, player)) {
+                        node.needPublish()
+                        n++
+                    }
+            }
+        }
+        return n
     }
 
     abstract fun getSideConnectionMask(side: Direction, lrdu: LRDU): Int
@@ -305,6 +345,10 @@ abstract class NodeBase {
         nodeConnectionList.clear()
     }
 
+    /** When it was loaded from the save (0 if placed), to hold back the alarms of a machine just loaded. */
+    var loadedAt = 0L
+        private set
+
     fun connect() {
         if (isAdded) {
             disconnect()
@@ -331,6 +375,8 @@ abstract class NodeBase {
     open fun readFromNBT(nbt: CompoundTag) {
         coordinate.readFromNBT(nbt, "c")
         neighborOpaque = nbt.getByte("NBOpaque")
+        loadedAt = System.currentTimeMillis()
+        placedBy = if (nbt.hasUUID("elnOwner")) nbt.getUUID("elnOwner") else null
         neighborWrapable = nbt.getByte("NBWrap")
         initialized = true
     }
@@ -338,6 +384,7 @@ abstract class NodeBase {
     open fun writeToNBT(nbt: CompoundTag) {
         coordinate.writeToNBT(nbt, "c")
         nbt.putByte("NBOpaque", neighborOpaque)
+        placedBy?.let { nbt.putUUID("elnOwner", it) }
         nbt.putByte("NBWrap", neighborWrapable)
     }
 
@@ -467,6 +514,9 @@ abstract class NodeBase {
     }
 
     companion object {
+        /** How far bulk pasting of the config copy tool reaches, in blocks. */
+        const val BULK_RANGE = 8
+
         /** Machines can be several blocks big. */
         private const val MAX_USE_DISTANCE = 16.0
         const val maskElectricalPower = 1 shl 0

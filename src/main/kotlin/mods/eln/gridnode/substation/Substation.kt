@@ -196,7 +196,7 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
     }
 
     private fun breakerSound() {
-        play(SoundCommand("minecraft:block.iron_door.close").mulVolume(1f, 0.6f).mediumRange())
+        play(SoundCommand("eln:substation_breaker").mediumRange())
         needPublish()
     }
 
@@ -424,7 +424,8 @@ class SubstationRender(entity: TransparentNodeEntity, descriptor: TransparentNod
     init {
         addLoopedSound(object : mods.eln.sound.LoopedSound("eln:Transformer", coordinate(),
             net.minecraft.client.resources.sounds.SoundInstance.Attenuation.LINEAR) {
-            override fun getVolume() = Math.max(0f, (load.position - 0.1f) / 0.9f)
+            override fun getVolume() = mods.eln.sound.Hum.volume(highVoltage > 100f || lowVoltage > 50f, load.position, full = 0.9f)
+            override fun getPitch() = mods.eln.sound.Hum.pitch(load.position, 0.85f)
         })
     }
 

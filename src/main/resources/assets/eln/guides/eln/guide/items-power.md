@@ -153,6 +153,7 @@ on one single block.
 
 <ItemImage id="eln:low_voltage_cable" />
 
+Sneak and scroll to pick its colour.  
 Nominal Ratings:  
 - Voltage: 50.0V
 - Current: 20.0A
@@ -163,6 +164,7 @@ Nominal Ratings:
 
 <ItemImage id="eln:medium_voltage_cable" />
 
+Sneak and scroll to pick its colour.  
 Nominal Ratings:  
 - Voltage: 200V
 - Current: 10.0A
@@ -173,6 +175,7 @@ Nominal Ratings:
 
 <ItemImage id="eln:high_voltage_cable" />
 
+Sneak and scroll to pick its colour.  
 Nominal Ratings:  
 - Voltage: 800V
 - Current: 6.25A
@@ -183,6 +186,7 @@ Nominal Ratings:
 
 <ItemImage id="eln:very_high_voltage_cable" />
 
+Sneak and scroll to pick its colour.  
 Nominal Ratings:  
 - Voltage: 3.20kV
 - Current: 4.69A
@@ -648,6 +652,7 @@ More: [renewables](renewables.md).
 
 <ItemImage id="eln:50v_supply_cable" />
 
+Sneak and scroll to pick its colour.  
 Nominal Ratings:  
 - Voltage: 50.0V
 - Current: 160A
@@ -660,6 +665,7 @@ More: [breaker boxes](breaker-boxes.md).
 
 <ItemImage id="eln:200v_supply_cable" />
 
+Sneak and scroll to pick its colour.  
 Nominal Ratings:  
 - Voltage: 200V
 - Current: 80.0A
@@ -672,6 +678,7 @@ More: [breaker boxes](breaker-boxes.md).
 
 <ItemImage id="eln:800v_supply_cable" />
 
+Sneak and scroll to pick its colour.  
 Nominal Ratings:  
 - Voltage: 800V
 - Current: 50.0A
@@ -720,6 +727,7 @@ More: [breaker boxes](breaker-boxes.md).
 
 <ItemImage id="eln:3200v_supply_cable" />
 
+Sneak and scroll to pick its colour.  
 Nominal Ratings:  
 - Voltage: 3.20kV
 - Current: 37.5A

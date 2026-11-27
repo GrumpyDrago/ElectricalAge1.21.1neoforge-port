@@ -197,7 +197,13 @@ object SixNodeRegistration {
             Eln.sixNodeItem.addDescriptor(sub + (85 shl 6), mods.eln.sixnode.sign.WarningSignDescriptor(
                 sign.first, Eln.obj.getObj("WarningSign"), sign.second, mods.eln.sixnode.sign.WarningSigns.meaning(sign.second)))
         }
+        // Panel meters, added on the expansion-testing branch.
+        Eln.sixNodeItem.addDescriptor(0 + (86 shl 6), mods.eln.sixnode.panelmeter.PanelMeterDescriptor(
+            I18N.TR_NAME(I18N.Type.NONE, "Panel Voltmeter"), Eln.obj.getObj("PanelVoltmeter"), false))
+        Eln.sixNodeItem.addDescriptor(1 + (86 shl 6), mods.eln.sixnode.panelmeter.PanelMeterDescriptor(
+            I18N.TR_NAME(I18N.Type.NONE, "Panel Ammeter"), Eln.obj.getObj("PanelAmmeter"), true))
         Eln.sixNodeItem.setCreativeTabForGroup(84, Eln.creativeTabSignalProcessing)
+        Eln.sixNodeItem.setCreativeTabForGroup(86, Eln.creativeTabSignalProcessing)
         run {
             val name = I18N.TR_NAME(I18N.Type.NONE, "SCADA Monitor")
             Eln.sixNodeItem.addDescriptor(0 + (84 shl 6), mods.eln.sixnode.scada.ScadaMonitorDescriptor(name, Eln.obj.getObj("ScadaMonitor")))

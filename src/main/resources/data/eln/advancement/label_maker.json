@@ -1,0 +1,25 @@
+{
+  "parent": "eln:wired_house",
+  "display": {
+    "icon": {
+      "id": "eln:label_gun"
+    },
+    "title": {
+      "translate": "eln.advancement.label_maker.title",
+      "fallback": "Label everything"
+    },
+    "description": {
+      "translate": "eln.advancement.label_maker.description",
+      "fallback": "Print a label with the label gun."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

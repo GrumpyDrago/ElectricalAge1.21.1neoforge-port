@@ -82,6 +82,8 @@ class SixNode : Node() {
             disconnect()
             sideElementList[direction.int]!!.front = descriptor.getFrontFromPlace(direction, player!!)!!
             sideElementList[direction.int]!!.initialize()
+            sideElementList[direction.int]!!.onPlacedFrom(itemStack)
+            mods.eln.misc.Achievements.placed(player, descriptor.name)
             sideElementIdList[direction.int] = itemStack.itemDamage
             connect()
             println("createSubBlock " + sideElementIdList[direction.int] + " " + direction)
@@ -164,6 +166,7 @@ class SixNode : Node() {
                     sideElementIdList[idx] = sideElementId.toInt()
                     sideElementList[idx] = descriptor!!.ElementClass.getConstructor(SixNode::class.java, Direction::class.java, SixNodeDescriptor::class.java).newInstance(this, fromInt(idx), descriptor) as SixNodeElement
                     sideElementList[idx]!!.readFromNBT(nbt.getCompound("ED$idx"))
+                    sideElementList[idx]!!.label = nbt.getCompound("ED$idx").getString("elnLabel")
                     sideElementList[idx]!!.initialize()
                 } catch (e: InstantiationException) {
                     e.printStackTrace()
@@ -196,7 +199,9 @@ class SixNode : Node() {
                 nbt.putShort("EID$idx", 0.toShort())
             } else {
                 nbt.putShort("EID$idx", sideElementIdList[idx].toShort())
-                sideElement.writeToNBT(newNbtTagCompund(nbt, "ED$idx"))
+                val tag = newNbtTagCompund(nbt, "ED$idx")
+                sideElement.writeToNBT(tag)
+                if (sideElement.label.isNotEmpty()) tag.putString("elnLabel", sideElement.label)
             }
             idx++
         }
@@ -442,6 +447,7 @@ class SixNode : Node() {
                 val element = sideElementList[side.int] ?: return false
                 // A padlock locks switches open, whatever they do with a click otherwise.
                 if (mods.eln.item.Lockout.tryUse(element, entityPlayer, stack)) return true
+                if (mods.eln.item.WorldTools.use(element, entityPlayer, stack)) return true
                 if (mods.eln.sixnode.scada.ScadaLinkerDescriptor.use(element, entityPlayer, stack)) return true
                 if (element.onBlockActivated(entityPlayer, side, vx, vy, vz)) true else super.onBlockActivated(entityPlayer, side, vx, vy, vz)
             }

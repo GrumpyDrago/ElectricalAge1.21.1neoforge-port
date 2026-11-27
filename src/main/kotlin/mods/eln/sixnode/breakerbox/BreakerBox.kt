@@ -147,8 +147,9 @@ class BreakerBoxDescriptor(
     val defaultRating: Double
 ) : PartsDescriptor(
     name, BreakerBoxElement::class.java, BreakerBoxRender::class.java, obj,
-    listOf("case") + (0 until BreakerBoxLogic.LINES).flatMap { listOf("up$it", "down$it", "led$it") }
-) {
+    listOf("case", "door") + (0 until BreakerBoxLogic.LINES).flatMap { listOf("handle$it", "led$it") }
+), mods.eln.misc.PortLayout {
+    override fun portSpots() = listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.SUPPLY), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, mods.eln.misc.PortLabels.Kind.LOADS))
     val cable get() = cableOf()
     val bundle get() = bundleOf()
     val supply get() = supplyOf()
@@ -157,17 +158,39 @@ class BreakerBoxDescriptor(
         voltageLevelColor = VoltageLevelColor.fromVoltage(nominalVoltage)
     }
 
-    fun draw(states: Array<BreakerBoxLogic.State>) {
+    /**
+     * [handles] from 0 (down, off) through 0.5 (tripped) to 1 (up, on), as they swing; [door] from 0 (shut) to 1
+     * (open).
+     */
+    fun draw(states: Array<BreakerBoxLogic.State>, handles: FloatArray? = null, door: Float = 0f) {
         val lit = HashSet<String>()
         val skip = ArrayList<String>()
+        skip.add("door")
         for (i in states.indices) {
-            if (states[i] == BreakerBoxLogic.State.ON) skip.add("down$i") else skip.add("up$i")
+            skip.add("handle$i")
             if (states[i] == BreakerBoxLogic.State.TRIPPED) lit.add("led$i")
         }
         drawParts(lit, *skip.toTypedArray())
+        for (i in states.indices) {
+            val p = handles?.get(i) ?: handleTarget(states[i])
+            parts["handle$i"]?.draw(HANDLE_ANGLE * (2 * p - 1), 0f, 0f, 1f)
+        }
+        parts["door"]?.draw(DOOR_ANGLE * door, 0f, 1f, 0f)
     }
 
     override fun drawItem() = draw(Array(BreakerBoxLogic.LINES) { BreakerBoxLogic.State.ON })
+
+    companion object {
+        const val HANDLE_ANGLE = 35f
+        const val DOOR_ANGLE = 105f
+
+        /** Where a handle comes to rest: up when on, down when off, in the middle when tripped. */
+        fun handleTarget(state: BreakerBoxLogic.State) = when (state) {
+            BreakerBoxLogic.State.ON -> 1f
+            BreakerBoxLogic.State.TRIPPED -> 0.5f
+            else -> 0f
+        }
+    }
 
     override fun addInformation(itemStack: ItemStack, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
@@ -181,7 +204,56 @@ class BreakerBoxDescriptor(
 }
 
 class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDescriptor) :
-    SixNodeElement(sixNode, side, descriptor), PowerBundle, mods.eln.item.Lockable, mods.eln.node.ComputerControllable {
+    SixNodeElement(sixNode, side, descriptor), PowerBundle, mods.eln.item.Lockable, mods.eln.node.ComputerControllable,
+    mods.eln.item.IConfigurable {
+
+    /** What each circuit feeds, as named in the box's screen; empty for none. */
+    val names = Array(BreakerBoxLogic.LINES) { "" }
+    /** The hour of the Minecraft day each circuit switches itself on and off at; -1 for never. */
+    val onHour = IntArray(BreakerBoxLogic.LINES) { -1 }
+    val offHour = IntArray(BreakerBoxLogic.LINES) { -1 }
+    private var lastHour = -1
+
+    /** The hour of the Minecraft day, 0 to 23 (the day starts at 6 o'clock). */
+    private fun hour(): Int {
+        val c = sixNode?.coordinate ?: return -1
+        if (!c.worldExist) return -1
+        return (((c.world().dayTime + 6000) % 24000) / 1000).toInt()
+    }
+
+    /** Switches the circuits whose hour has come; a tripped one stays tripped. */
+    private fun schedule() {
+        val h = hour()
+        if (h < 0 || h == lastHour) return
+        val first = lastHour < 0
+        lastHour = h
+        if (first) return
+        for (i in 0 until BreakerBoxLogic.LINES) {
+            if (onHour[i] == h && logic.state[i] == BreakerBoxLogic.State.OFF && !lockout.isLocked) toggle(i)
+            if (offHour[i] == h && logic.state[i] == BreakerBoxLogic.State.ON) toggle(i)
+        }
+    }
+
+    override fun readConfigTool(compound: CompoundTag, invoker: Player?) {
+        if (!compound.contains("bbRatings")) return
+        val ratings = compound.getIntArray("bbRatings")
+        val on = compound.getIntArray("bbOn")
+        val off = compound.getIntArray("bbOff")
+        for (i in 0 until BreakerBoxLogic.LINES) {
+            if (i < ratings.size) logic.rating[i] = ratings[i].coerceIn(0, desc.ratings.size - 1)
+            if (i < on.size) onHour[i] = on[i]
+            if (i < off.size) offHour[i] = off[i]
+            names[i] = compound.getString("bbName$i")
+        }
+        needPublish()
+    }
+
+    override fun writeConfigTool(compound: CompoundTag, invoker: Player?) {
+        compound.putIntArray("bbRatings", IntArray(BreakerBoxLogic.LINES) { logic.rating[it] })
+        compound.putIntArray("bbOn", onHour.copyOf())
+        compound.putIntArray("bbOff", offHour.copyOf())
+        for (i in 0 until BreakerBoxLogic.LINES) compound.putString("bbName$i", names[i])
+    }
 
     override fun computerValues(): Map<String, Any?> = linkedMapOf(
         "supplyVoltage" to inLoad.voltage,
@@ -193,6 +265,7 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
             linkedMapOf(
                 "line" to i + 1,
                 "color" to PowerBundle.colorName(i),
+                "name" to names[i],
                 "state" to logic.state[i].name.lowercase(),
                 "rating" to logic.ratedCurrent(i),
                 "current" to if (logic.closed(i) && !lockout.isLocked) Math.abs(contacts[i].current) else 0.0
@@ -252,6 +325,7 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
             electricalComponentList.add(Resistor(bundleLoads[i], null).pullDown())
         }
         electricalProcessList.add(IProcess { dt -> step(dt) })
+        slowProcessList.add(IProcess { _ -> schedule() })
         // Fed above what it is made for, it burns out.
         slowProcessList.add(VoltageStateWatchDog(inLoad).setNominalVoltage(desc.nominalVoltage)
             .setDestroys(WorldExplosion(this).machineExplosion()))
@@ -268,7 +342,7 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
             }
         }
         if (changed) {
-            play(SoundCommand("minecraft:block.lever.click").mulVolume(0.5f, 1.4f).smallRange())
+            play(SoundCommand("eln:breaker_box_trip").smallRange())
             needPublish()
         }
     }
@@ -284,7 +358,7 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
         if (logic.closed(line)) open(line, contacts[line].current)
         logic.toggle(line)
         applyContact(line)
-        play(SoundCommand("minecraft:block.lever.click").mulVolume(0.3f, 0.8f).smallRange())
+        play(SoundCommand(if (logic.closed(line)) "eln:breaker_box_close" else "eln:breaker_box_open").smallRange())
         needPublish()
     }
 
@@ -335,7 +409,7 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
                 BreakerBoxLogic.State.ON -> if (current < 0.05) continue
                 else Utils.plotAmpere("", current) + " / " + Utils.plotAmpere("", logic.ratedCurrent(i))
             }
-            info[PowerBundle.colorName(i)] = line
+            info[if (names[i].isEmpty()) PowerBundle.colorName(i) else PowerBundle.colorName(i) + " (" + names[i] + ")"] = line
         }
         mods.eln.misc.PortLabels.addTo(info, listOf(
             mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.front(), mods.eln.misc.PortLabels.Kind.SUPPLY, tr("Supply"), portConnected(front)),
@@ -354,6 +428,9 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
             for (i in 0 until BreakerBoxLogic.LINES) {
                 stream.writeByte(logic.state[i].ordinal)
                 stream.writeByte(logic.rating[i])
+                stream.writeUTF(names[i])
+                stream.writeByte(onHour[i])
+                stream.writeByte(offHour[i])
             }
         } catch (e: IOException) {
             e.printStackTrace()
@@ -365,6 +442,19 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
         try {
             val id = stream.readByte().toInt()
             when (id) {
+                SET_NAME -> {
+                    val text = stream.readUTF()
+                    val line = text.substringBefore(':').toIntOrNull() ?: return
+                    if (line !in 0 until BreakerBoxLogic.LINES) return
+                    names[line] = text.substringAfter(':').trim().take(24)
+                }
+                ON_HOUR, OFF_HOUR -> {
+                    val v = stream.readInt()
+                    val line = v shr 8
+                    if (line !in 0 until BreakerBoxLogic.LINES) return
+                    val hour = ((v and 0xFF).toByte().toInt()).coerceIn(-1, 23)
+                    if (id == ON_HOUR) onHour[line] = hour else offHour[line] = hour
+                }
                 TOGGLE, RATING_UP, RATING_DOWN -> {
                     val line = stream.readInt()
                     if (line !in 0 until BreakerBoxLogic.LINES) return
@@ -385,18 +475,31 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
         super.readFromNBT(nbt)
         logic.readFromNBT(nbt)
         lockout.readFromNBT(nbt)
+        for (i in 0 until BreakerBoxLogic.LINES) {
+            names[i] = nbt.getString("name$i")
+            onHour[i] = if (nbt.contains("on$i")) nbt.getInt("on$i") else -1
+            offHour[i] = if (nbt.contains("off$i")) nbt.getInt("off$i") else -1
+        }
     }
 
     override fun writeToNBT(nbt: CompoundTag) {
         super.writeToNBT(nbt)
         logic.writeToNBT(nbt)
         lockout.writeToNBT(nbt)
+        for (i in 0 until BreakerBoxLogic.LINES) {
+            nbt.putString("name$i", names[i])
+            nbt.putInt("on$i", onHour[i])
+            nbt.putInt("off$i", offHour[i])
+        }
     }
 
     companion object {
         const val TOGGLE = 1
         const val RATING_UP = 2
         const val RATING_DOWN = 3
+        const val SET_NAME = 4
+        const val ON_HOUR = 5
+        const val OFF_HOUR = 6
         /** An open breaker: far above the pull-down of the line, so a dead line reads 0 V and not half the supply. */
         const val OPEN_RESISTANCE = mods.eln.sim.mna.misc.MnaConst.ultraImpedance
     }
@@ -407,12 +510,42 @@ class BreakerBoxRender(entity: SixNodeEntity, side: Direction, descriptor: SixNo
     private val desc = descriptor as BreakerBoxDescriptor
     val states = Array(BreakerBoxLogic.LINES) { BreakerBoxLogic.State.ON }
     val ratings = IntArray(BreakerBoxLogic.LINES)
+    val names = Array(BreakerBoxLogic.LINES) { "" }
+    val onHour = IntArray(BreakerBoxLogic.LINES) { -1 }
+    val offHour = IntArray(BreakerBoxLogic.LINES) { -1 }
     val ratingList get() = desc.ratings
+
+    private val handles = Array(BreakerBoxLogic.LINES) { mods.eln.misc.SlewLimiter(HANDLE_SPEED) }
+    private val door = mods.eln.misc.SlewLimiter(DOOR_SPEED)
+    private var shown = false
+
+    private var lastDraw = 0L
+    private var doorHold = 0f
 
     override fun draw() {
         super.draw()
+        // The door follows the screen in real time: a screen pauses a single player game, and its ticks with it.
+        val now = System.nanoTime()
+        val dt = if (lastDraw == 0L) 0f else ((now - lastDraw) / 1e9f).coerceIn(0f, 0.1f)
+        lastDraw = now
+        val screen = net.minecraft.client.Minecraft.getInstance().screen
+        // It stays open a few seconds after the screen closes, to see the handles that were just switched.
+        if (screen is BreakerBoxGui && screen.render === this) doorHold = DOOR_HOLD else doorHold -= dt
+        door.target = if (doorHold > 0f) 1f else 0f
+        door.step(dt)
         front!!.glRotateOnX()
-        desc.draw(states)
+        desc.draw(states, FloatArray(BreakerBoxLogic.LINES) { handles[it].position }, door.position)
+    }
+
+    override fun refresh(deltaT: Float) {
+        super.refresh(deltaT)
+        for (i in handles.indices) {
+            handles[i].target = BreakerBoxDescriptor.handleTarget(states[i])
+            // Fresh on screen, the handles are where they are, not swinging into place.
+            if (!shown) handles[i].position = handles[i].target
+            handles[i].step(deltaT)
+        }
+        shown = true
     }
 
     override fun publishUnserialize(stream: DataInputStream) {
@@ -421,6 +554,9 @@ class BreakerBoxRender(entity: SixNodeEntity, side: Direction, descriptor: SixNo
             for (i in 0 until BreakerBoxLogic.LINES) {
                 states[i] = BreakerBoxLogic.State.entries[stream.readByte().toInt()]
                 ratings[i] = stream.readByte().toInt()
+                names[i] = stream.readUTF()
+                onHour[i] = stream.readByte().toInt()
+                offHour[i] = stream.readByte().toInt()
             }
         } catch (e: IOException) {
             e.printStackTrace()
@@ -434,25 +570,57 @@ class BreakerBoxRender(entity: SixNodeEntity, side: Direction, descriptor: SixNo
     }
 
     override fun newGuiDraw(side: Direction, player: Player): Screen = BreakerBoxGui(this)
+
+    companion object {
+        /** How fast a handle swings and the door opens, in their range a second. */
+        const val HANDLE_SPEED = 6f
+        const val DOOR_SPEED = 2.5f
+        /** Seconds the door stays open after its screen closes. */
+        const val DOOR_HOLD = 3f
+    }
 }
 
 /** Two columns of four breakers: a color tag, the handle (on, off or tripped) and the rating. */
-class BreakerBoxGui(private val render: BreakerBoxRender) : GuiScreenEln() {
+/**
+ * Two columns of four breakers: a color tag (which picks the circuit to name and schedule below), the handle (on, off
+ * or tripped) and the rating; under them, the picked circuit's name and the hours it switches itself on and off.
+ */
+class BreakerBoxGui(val render: BreakerBoxRender) : GuiScreenEln() {
     private val handles = arrayOfNulls<GuiButtonEln>(BreakerBoxLogic.LINES)
     private val ratings = arrayOfNulls<GuiButtonEln>(BreakerBoxLogic.LINES)
+    private val tags = arrayOfNulls<GuiButtonEln>(BreakerBoxLogic.LINES)
+    private lateinit var name: mods.eln.gui.GuiTextFieldEln
+    private lateinit var onButton: GuiButtonEln
+    private lateinit var offButton: GuiButtonEln
+    private var picked = 0
 
-    override fun newHelper() = GuiHelper(this, 2 * COLUMN + 8, 14 + 4 * ROW + 4)
+    override fun newHelper() = GuiHelper(this, 2 * COLUMN + 8, 14 + 4 * ROW + 4 + 46)
 
     private fun x(line: Int) = 6 + (line / 4) * COLUMN
     private fun y(line: Int) = 14 + (line % 4) * ROW
+    private val bottom get() = 14 + 4 * ROW + 4
 
     override fun initGui() {
         super.initGui()
         for (i in 0 until BreakerBoxLogic.LINES) {
+            tags[i] = newGuiButton(x(i), y(i), 12, "")
             handles[i] = newGuiButton(x(i) + 14, y(i), 52, "")
             ratings[i] = newGuiButton(x(i) + 68, y(i), 34, "")
         }
+        name = newGuiTextField(70, bottom + 4, 140)
+        name.setObserver(this)
+        name.setComment(arrayOf(tr("What this circuit feeds.")))
+        onButton = newGuiButton(6, bottom + 22, 100, "")
+        offButton = newGuiButton(110, bottom + 22, 100, "")
+        pick(0)
     }
+
+    private fun pick(line: Int) {
+        picked = line
+        name.setText(render.names[line])
+    }
+
+    private fun hourText(h: Int) = if (h < 0) tr("never") else "%02d:00".format(h)
 
     override fun preDraw(f: Float, x: Int, y: Int) {
         super.preDraw(f, x, y)
@@ -464,7 +632,10 @@ class BreakerBoxGui(private val render: BreakerBoxRender) : GuiScreenEln() {
             }
             val rating = render.ratingList.getOrElse(render.ratings[i]) { 0.0 }
             ratings[i]!!.displayString = "%.0f A".format(rating)
+            tags[i]!!.displayString = if (i == picked) "\u25b6" else ""
         }
+        onButton.displayString = tr("Switch on: %1$", hourText(render.onHour[picked]))
+        offButton.displayString = tr("Switch off: %1$", hourText(render.offHour[picked]))
     }
 
     override fun postDraw(f: Float, x: Int, y: Int) {
@@ -472,19 +643,39 @@ class BreakerBoxGui(private val render: BreakerBoxRender) : GuiScreenEln() {
         helper.drawString(6, 3, 0x404040, tr("Shift-click a rating to lower it."))
         for (i in 0 until BreakerBoxLogic.LINES) {
             val rgb = PowerBundle.colorRgb[i]
-            helper.drawRect(x(i), y(i) + 5, x(i) + 10, y(i) + 15, 0xFF000000.toInt())
-            helper.drawRect(x(i) + 1, y(i) + 6, x(i) + 9, y(i) + 14, 0xFF000000.toInt() or rgb)
+            if (i != picked) {
+                helper.drawRect(x(i) + 1, y(i) + 5, x(i) + 11, y(i) + 15, 0xFF000000.toInt())
+                helper.drawRect(x(i) + 2, y(i) + 6, x(i) + 10, y(i) + 14, 0xFF000000.toInt() or rgb)
+            }
         }
+        helper.drawString(6, bottom + 6, 0x404040, PowerBundle.colorName(picked) + ":")
+    }
+
+    override fun textFieldNewValue(textField: mods.eln.gui.GuiTextFieldEln, value: String) {
+        if (textField === name) render.clientSetString(BreakerBoxElement.SET_NAME.toByte(), "$picked:$value")
     }
 
     override fun guiObjectEvent(`object`: IGuiObject) {
         super.guiObjectEvent(`object`)
         for (i in 0 until BreakerBoxLogic.LINES) {
+            if (`object` === tags[i]) pick(i)
             if (`object` === handles[i]) render.clientSetInt(BreakerBoxElement.TOGGLE.toByte(), i)
             if (`object` === ratings[i]) {
                 val down = Screen.hasShiftDown()
                 render.clientSetInt((if (down) BreakerBoxElement.RATING_DOWN else BreakerBoxElement.RATING_UP).toByte(), i)
             }
+        }
+        // The hours go never, 0, 1 ... 23, never; shift goes back.
+        fun next(h: Int) = if (Screen.hasShiftDown()) (if (h < 0) 23 else h - 1) else (if (h >= 23) -1 else h + 1)
+        if (`object` === onButton) {
+            val h = next(render.onHour[picked])
+            render.onHour[picked] = h
+            render.clientSetInt(BreakerBoxElement.ON_HOUR.toByte(), (picked shl 8) or (h and 0xFF))
+        }
+        if (`object` === offButton) {
+            val h = next(render.offHour[picked])
+            render.offHour[picked] = h
+            render.clientSetInt(BreakerBoxElement.OFF_HOUR.toByte(), (picked shl 8) or (h and 0xFF))
         }
     }
 

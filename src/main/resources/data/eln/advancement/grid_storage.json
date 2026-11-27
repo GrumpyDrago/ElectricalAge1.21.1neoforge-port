@@ -1,0 +1,25 @@
+{
+  "parent": "eln:root",
+  "display": {
+    "icon": {
+      "id": "eln:battery_container"
+    },
+    "title": {
+      "translate": "eln.advancement.grid_storage.title",
+      "fallback": "Grid storage"
+    },
+    "description": {
+      "translate": "eln.advancement.grid_storage.description",
+      "fallback": "Place a battery container."
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

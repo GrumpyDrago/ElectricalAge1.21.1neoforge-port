@@ -123,6 +123,11 @@ public class ElectricalCableDescriptor extends GenericCableDescriptor {
     @Override
     public void addInformation(ItemStack itemStack, Player entityPlayer, List list, boolean par4) {
         super.addInformation(itemStack, entityPlayer, list, par4);
+        if (itemStack != null && mods.eln.item.CableColour.INSTANCE.paintable(itemStack)) {
+            int colour = mods.eln.item.CableColour.INSTANCE.of(itemStack);
+            if (colour != 0) list.add(tr("Placed painted: %1$", mods.eln.item.CableColour.INSTANCE.name(colour)));
+            list.add(tr("Sneak and scroll to pick its colour."));
+        }
         if (signalWire) {
             Collections.addAll(list, tr("Cable is adapted to conduct\nelectrical signals.").split("\n"));
             Collections.addAll(list, tr("A signal is electrical information\nwhich must be between 0V and %1$", Utils.plotVolt(Eln.SVU)).split("\n"));

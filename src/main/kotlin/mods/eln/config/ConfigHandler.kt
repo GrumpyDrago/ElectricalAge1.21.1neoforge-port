@@ -15,6 +15,8 @@ object ConfigHandler {
         Eln.mqttEnabled = config.getBooleanOrElse("integrations.mqtt.enabled", false)
         eln.ComputerProbeEnable = config.getBooleanOrElse("integrations.computerProbe.enabled", true)
         eln.ElnToOtherEnergyConverterEnable = config.getBooleanOrElse("integrations.energyExporter.enabled", true)
+        eln.ELN_CONVERTER_MAX_POWER = config.getDoubleOrElse("integrations.energyExporter.maxPowerWatts", 120_000.0)
+        eln.energyExporterDefaultLimit = config.getDoubleOrElse("integrations.energyExporter.defaultLimitWatts", 20_000.0)
 
         Eln.debugEnabled = config.getBooleanOrElse("debug.logging.enabled", false)
         Eln.simSnapshotEnabled = config.getBooleanOrElse("debug.logging.simSnapshot", false)

@@ -207,7 +207,8 @@ class OvercurrentRelayLogic {
 }
 
 class OvercurrentRelayDescriptor(name: String, obj: Obj3D) :
-    SixNodeDescriptor(name, OvercurrentRelayElement::class.java, OvercurrentRelayRender::class.java) {
+    SixNodeDescriptor(name, OvercurrentRelayElement::class.java, OvercurrentRelayRender::class.java), mods.eln.misc.PortLayout {
+    override fun portSpots() = listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.SUPPLY), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, mods.eln.misc.PortLabels.Kind.LOADS), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SIGNAL_OUT), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.RIGHT, mods.eln.misc.PortLabels.Kind.SIGNAL_IN))
 
     private val case = obj.getPart("case")
     private val lever = obj.getPart("lever")
@@ -268,7 +269,27 @@ class OvercurrentRelayDescriptor(name: String, obj: Obj3D) :
 }
 
 class OvercurrentRelayElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDescriptor) :
-    SwitchgearElement(sixNode, side, descriptor), mods.eln.node.ComputerControllable {
+    SwitchgearElement(sixNode, side, descriptor), mods.eln.node.ComputerControllable, mods.eln.item.IConfigurable {
+
+    override fun readConfigTool(compound: CompoundTag, invoker: Player?) {
+        if (!compound.contains("ocrCurve")) return
+        logic.pickup = compound.getDouble("ocrPickup")
+        logic.tms = compound.getDouble("ocrTms")
+        logic.curve = TripCurve.entries.getOrElse(compound.getInt("ocrCurve")) { TripCurve.STANDARD_INVERSE }
+        logic.instantaneous = compound.getDouble("ocrInstantaneous")
+        logic.recloseShots = compound.getInt("ocrShots")
+        logic.recloseDelay = compound.getDouble("ocrDelay")
+        needPublish()
+    }
+
+    override fun writeConfigTool(compound: CompoundTag, invoker: Player?) {
+        compound.putDouble("ocrPickup", logic.pickup)
+        compound.putDouble("ocrTms", logic.tms)
+        compound.putInt("ocrCurve", logic.curve.ordinal)
+        compound.putDouble("ocrInstantaneous", logic.instantaneous)
+        compound.putInt("ocrShots", logic.recloseShots)
+        compound.putDouble("ocrDelay", logic.recloseDelay)
+    }
 
     override fun computerValues(): Map<String, Any?> = linkedMapOf(
         "state" to logic.state.name.lowercase(),

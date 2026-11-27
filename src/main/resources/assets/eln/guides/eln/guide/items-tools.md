@@ -236,11 +236,34 @@ More: [grid](grid.md).
 
 <ItemImage id="eln:cable_router" />
 
-Use it on the top of a block, then on another  
-at the same height: it lays cable along the  
-floor between them, from your other hand.  
+Use it on a block, then on another: it lays  
+cable the shortest way between them, along  
+floors and walls and over edges, from your  
+other hand.  
+Sneak and use it in the air to take back the last run.  
 
 More: [instruments](instruments.md).
+
+## Wire Cutter
+
+<ItemImage id="eln:wire_cutter" />
+
+Use it on two towers, poles or substations  
+to cut the line between them; sneaking, on one  
+to cut all its lines. The cable comes back.  
+
+More: [instruments](instruments.md).
+
+## Label Gun
+
+<ItemImage id="eln:label_gun" />
+
+Use it in the air to type a label, then on a  
+part or machine to print it on: a sheet of  
+paper each. An empty label takes one off.  
+Label: none (takes labels off)  
+
+More: [basics](basics.md).
 
 ## Wireless Analyzer
 

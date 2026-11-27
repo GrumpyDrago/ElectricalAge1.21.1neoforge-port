@@ -163,7 +163,7 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
         }
         wasClosed = c
         contact.resistance = if (c) CLOSED_RESISTANCE else OPEN_RESISTANCE
-        play(SoundCommand(if (desc.recloser) "minecraft:block.iron_door.close" else "minecraft:block.iron_trapdoor.open")
+        play(SoundCommand(if (desc.recloser) "eln:recloser_operate" else "eln:cutout_operate")
             .mulVolume(1f, 0.7f).mediumRange())
         needPublish()
     }

@@ -39,6 +39,10 @@ import java.io.IOException
 import java.util.*
 
 abstract class SixNodeElement(sixNode: SixNode, @JvmField var side: Direction, descriptor: SixNodeDescriptor) : GhostObserver, IPlayer, INodeElement {
+    /** A name a player gave it with a name tag, shown in Jade, SCADA and the grid map; empty for none. */
+    @JvmField
+    var label = ""
+
     @JvmField
     var slowProcessList = ArrayList<IProcess>(4)
     @JvmField
@@ -191,6 +195,9 @@ abstract class SixNodeElement(sixNode: SixNode, @JvmField var side: Direction, d
     }
 
     open fun initialize() {}
+
+    /** Just placed from [stack]: takes what the stack says of it (a cable its colour). Before it connects. */
+    open fun onPlacedFrom(stack: ItemStack) {}
     override fun stop(uuid: Int) {
         val bos = ByteArrayOutputStream(8)
         val stream = DataOutputStream(bos)

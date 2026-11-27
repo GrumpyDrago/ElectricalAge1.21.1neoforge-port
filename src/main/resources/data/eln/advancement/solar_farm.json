@@ -1,0 +1,25 @@
+{
+  "parent": "eln:root",
+  "display": {
+    "icon": {
+      "id": "eln:central_solar_inverter"
+    },
+    "title": {
+      "translate": "eln.advancement.solar_farm.title",
+      "fallback": "Solar farm"
+    },
+    "description": {
+      "translate": "eln.advancement.solar_farm.description",
+      "fallback": "Place a central solar inverter or a string combiner box."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

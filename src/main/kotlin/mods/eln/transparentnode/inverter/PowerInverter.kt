@@ -69,7 +69,12 @@ class PowerInverterDescriptor(
      */
     val wall: Boolean = false,
     private val cableOf: () -> ElectricalCableDescriptor
-) : TransparentNodeDescriptor(name, PowerInverterElement::class.java, PowerInverterRender::class.java) {
+) : TransparentNodeDescriptor(name, PowerInverterElement::class.java, PowerInverterRender::class.java), mods.eln.misc.PortLayout {
+    override fun portSpots() = when {
+        wall -> listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.BATTERY), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.TOP, mods.eln.misc.PortLabels.Kind.GRID, true), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SOLAR, true), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.RIGHT, mods.eln.misc.PortLabels.Kind.LOADS, true))
+        hybrid -> listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.LOADS), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, mods.eln.misc.PortLabels.Kind.GRID), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SOLAR), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.RIGHT, mods.eln.misc.PortLabels.Kind.BATTERY))
+        else -> listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.GRID), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SOLAR), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.RIGHT, mods.eln.misc.PortLabels.Kind.SOLAR))
+    }
     val cable get() = cableOf()
     private val main = obj.getPart("main")
     private val lampGrid = obj.getPart("lampgrid")
@@ -125,8 +130,22 @@ class PowerInverterDescriptor(
 }
 
 class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDescriptor) :
-    TransparentNodeElement(node, descriptor), ComputerControllable, IWirelessSignalTx {
+    TransparentNodeElement(node, descriptor), ComputerControllable, IWirelessSignalTx, mods.eln.item.IConfigurable {
     private val desc = descriptor as PowerInverterDescriptor
+
+    override fun readConfigTool(compound: CompoundTag, invoker: Player?) {
+        if (!compound.contains("invExport")) return
+        mode = Mode.entries.getOrElse(compound.getInt("invMode")) { Mode.BACKUP }
+        exportLimit = compound.getDouble("invExport").coerceIn(0.0, 1.0)
+        if (compound.contains("invChannel")) changeChannel(compound.getString("invChannel"))
+        needPublish()
+    }
+
+    override fun writeConfigTool(compound: CompoundTag, invoker: Player?) {
+        compound.putInt("invMode", mode.ordinal)
+        compound.putDouble("invExport", exportLimit)
+        compound.putString("invChannel", generatorChannel)
+    }
 
     /** What a hybrid inverter does with its battery while the grid is up. */
     enum class Mode {
@@ -182,6 +201,8 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         private set
     private var day = -1L
     private var shown = ""
+    private var exporterGiven = false
+    private var offGridGiven = false
 
     init {
         electricalLoadList.add(loadLoad)
@@ -201,6 +222,7 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         }
         electricalProcessList.add(IProcess { dt -> step(dt) })
         slowProcessList.add(NodePeriodicPublishProcess(node, 1.0, 0.5))
+        slowProcessList.add(IProcess { dt -> history.step(dt, outputPower) })
     }
 
     val pvPower get() = pvLoads.indices.sumOf { pvLoads[it].voltage * pvLoads[it].voltage / pvResistors[it].resistance }
@@ -314,6 +336,14 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         }
 
         val now = state()
+        if (now == "islanded" && delivered > 100 && !offGridGiven) {
+            offGridGiven = true
+            mods.eln.misc.Achievements.award(node?.placedBy, mods.eln.misc.Achievements.OFF_GRID)
+        }
+        if (energyTotal > EXPORTER_ENERGY && !exporterGiven) {
+            exporterGiven = true
+            mods.eln.misc.Achievements.award(node?.placedBy, mods.eln.misc.Achievements.EXPORTER)
+        }
         if (now != shown) {
             shown = now
             needPublish()
@@ -443,9 +473,12 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
 
     override fun hasGui() = true
 
+    private val history = mods.eln.misc.PowerHistory()
+
     override fun getWaila(): Map<String, String> {
         val info = LinkedHashMap<String, String>()
         info[tr("State")] = stateName()
+        history.addTo(info, tr("Last minute"))
         if (desc.hybrid) info[tr("Mode")] = modeName(mode)
         info[tr("Solar")] = Utils.plotPower("", pvPower)
         info[tr("Output")] = Utils.plotVolt("", loadLoad.voltage) + Utils.plotPower(" ", outputPower)
@@ -619,6 +652,8 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         /** In export mode, the battery feeds the grid down to about half. */
         const val EXPORT_RESERVE = 1.0
         const val GENERATOR_RANGE = 64
+        /** 100 kWh, for the achievement. */
+        const val EXPORTER_ENERGY = 3.6e8
     }
 }
 
@@ -637,6 +672,16 @@ class PowerInverterRender(entity: TransparentNodeEntity, descriptor: Transparent
     var battery = 0f
     var today = 0f
     var generator = false
+
+    init {
+        // The whine of its switching, louder with what it gives.
+        addLoopedSound(object : mods.eln.sound.LoopedSound("eln:Transformer", coordinate(),
+            net.minecraft.client.resources.sounds.SoundInstance.Attenuation.LINEAR) {
+            private val load get() = (output / desc.ratedPower.toFloat()).coerceIn(0f, 1.2f)
+            override fun getVolume() = mods.eln.sound.Hum.volume(output > 10f, load, idle = 0.03f, full = 0.3f)
+            override fun getPitch() = 1.7f + 0.2f * load
+        })
+    }
 
     override fun draw() {
         cableRender = drawCable(Direction.YN, desc.cable.render, connections, cableRender)

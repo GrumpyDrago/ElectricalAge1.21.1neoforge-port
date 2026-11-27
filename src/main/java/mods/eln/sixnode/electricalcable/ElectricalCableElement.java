@@ -144,6 +144,13 @@ public class ElectricalCableElement extends SixNodeElement {
             return null;
     }
 
+    /** Placed from a stack with a colour picked (sneak and scroll), it comes out painted. */
+    @Override
+    public void onPlacedFrom(@NotNull ItemStack stack) {
+        CompoundTag tag = Mc.getTagCompound(stack);
+        if (tag != null && tag.contains(mods.eln.item.CableColour.KEY)) color = tag.getInt(mods.eln.item.CableColour.KEY) & 0xF;
+    }
+
     @Override
     public void networkSerialize(DataOutputStream stream) {
         super.networkSerialize(stream);

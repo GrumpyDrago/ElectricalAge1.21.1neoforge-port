@@ -550,6 +550,26 @@ Condition: New
 <ItemImage id="eln:arithmetic_logic_unit" />
 
 
+## Panel Voltmeter
+
+<ItemImage id="eln:panel_voltmeter" />
+
+Measures the voltage of the cable  
+at its front, from ground.  
+Use it with an empty hand to change its range.  
+
+More: [instruments](instruments.md).
+
+## Panel Ammeter
+
+<ItemImage id="eln:panel_ammeter" />
+
+Measures the current through it:  
+front in, back out.  
+Use it with an empty hand to change its range.  
+
+More: [instruments](instruments.md).
+
 ## Small Diesel Generator
 
 <ItemImage id="eln:small_diesel_generator" />
@@ -651,6 +671,17 @@ start a generator when the battery runs low.
 Mount it with its back to a wall.  
 Bottom front: battery. Top: grid.  
 Upper left: panels. Upper right: loads.  
+
+More: [renewables](renewables.md).
+
+## String Combiner Box
+
+<ItemImage id="eln:string_combiner_box" />
+
+Three strings of solar panels in, one cable  
+out, each string through its own breaker.  
+Left, back and right: strings. Front: out.  
+Each string:  40.0A  
 
 More: [renewables](renewables.md).
 

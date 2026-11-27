@@ -1361,6 +1361,9 @@ object TransparentNodeRegistration {
             d.ghostGroup = tall()
             transparentNodeItem.addDescriptor(4 + (id shl 6), d)
         }
+        // For solar farms: three strings in, one out, a breaker each.
+        transparentNodeItem.addDescriptor(5 + (id shl 6), mods.eln.transparentnode.combiner.StringCombinerDescriptor(
+            TR_NAME(I18N.Type.NONE, "String Combiner Box"), Eln.obj.getObj("StringCombiner"), 40.0))
     }
 
     private fun registerGeneratorSets(id: Int) {

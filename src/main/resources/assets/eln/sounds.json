@@ -221,5 +221,104 @@
     "sounds": [
       "eln:radialengine"
     ]
+  },
+  "breaker_box_close": {
+    "sounds": [
+      {
+        "name": "eln:circuit_breaker_close",
+        "volume": 0.6,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "breaker_box_open": {
+    "sounds": [
+      {
+        "name": "eln:circuit_breaker_open",
+        "volume": 0.6,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "breaker_box_trip": {
+    "sounds": [
+      {
+        "name": "eln:circuit_breaker_trip",
+        "volume": 1.2,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "relay_switch": {
+    "sounds": [
+      {
+        "name": "eln:circuit_breaker_close",
+        "volume": 0.8,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "bms_switch": {
+    "sounds": [
+      {
+        "name": "eln:click",
+        "volume": 0.7,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "transfer_switch": {
+    "sounds": [
+      {
+        "name": "eln:circuit_breaker_open",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "recloser_operate": {
+    "sounds": [
+      {
+        "name": "eln:circuit_breaker_trip",
+        "volume": 2.5,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "cutout_operate": {
+    "sounds": [
+      {
+        "name": "eln:arc",
+        "volume": 1.5,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "substation_breaker": {
+    "sounds": [
+      {
+        "name": "eln:circuit_breaker_trip",
+        "volume": 3.0,
+        "pitch": 0.45
+      }
+    ]
+  },
+  "combiner_trip": {
+    "sounds": [
+      {
+        "name": "eln:circuit_breaker_trip",
+        "volume": 0.8,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "combiner_switch": {
+    "sounds": [
+      {
+        "name": "eln:circuit_breaker_close",
+        "volume": 0.5,
+        "pitch": 1.7
+      }
+    ]
   }
 }

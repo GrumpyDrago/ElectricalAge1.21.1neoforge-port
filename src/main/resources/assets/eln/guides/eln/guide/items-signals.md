@@ -102,6 +102,7 @@ A regulator with a smooth output.
 
 <ItemImage id="eln:signal_cable" />
 
+Sneak and scroll to pick its colour.  
 Cable is adapted to conduct  
 electrical signals.  
 A signal is electrical information  
@@ -112,6 +113,7 @@ Not adapted to transport power.
 
 <ItemImage id="eln:signal_bus_cable" />
 
+Sneak and scroll to pick its colour.  
 Cable is adapted to conduct  
 electrical signals.  
 A signal is electrical information  

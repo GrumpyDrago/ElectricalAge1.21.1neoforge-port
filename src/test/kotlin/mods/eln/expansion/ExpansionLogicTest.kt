@@ -365,4 +365,32 @@ class ExpansionLogicTest {
         assertTrue(BatteryChemistry.LITHIUM_ION.extraWear(-5.0, 0.5, true) > 3)
         assertEquals(0.0, BatteryChemistry.NICKEL_CADMIUM.extraWear(-5.0, 0.5, true), 1e-9)
     }
+
+    /** The energy exporter draws what its machines take, and nothing when they take nothing, within its limit. */
+    @Test
+    fun energyExporterFollowsTheDemand() {
+        val c = mods.eln.simplenode.energyconverter.FeExportControl
+        fun run(takes: Double, limit: Double, seconds: Double): Pair<Double, Double> {
+            var buffer = 0.0
+            var demand = 0.0
+            var power = 0.0
+            var t = 0.0
+            while (t < seconds) {
+                buffer += power * dt
+                val taken = minOf(takes * dt, buffer)
+                buffer -= taken
+                demand = c.demand(demand, taken / dt, dt)
+                power = c.power(demand, buffer, limit)
+                t += dt
+            }
+            return power to buffer
+        }
+        val (busy, _) = run(3000.0, 20000.0, 10.0)
+        assertEquals(3000.0, busy, 150.0)
+        val (idle, buffer) = run(0.0, 20000.0, 10.0)
+        assertTrue(idle < 1, "draws $idle W for nothing")
+        assertTrue(buffer > 200, "keeps no buffer: $buffer J")
+        val (capped, _) = run(50000.0, 5000.0, 10.0)
+        assertEquals(5000.0, capped, 1e-6)
+    }
 }

@@ -387,3 +387,82 @@ conduits.
 `misc/PortLabels.kt` adds a Jade line per port (where, what, connected or free) in the port colour code; the models
 from `script/expansion_models.py` have tabs in the same colours (`PORT_COLOURS`, painted on the fourth swatch row).
 
+## Energy exporter, other mods (2.0.0-testing.8)
+
+`simplenode/energyconverter`: the exporter follows the demand of the FE machines beside it (`FeExportControl`): the
+energy taken is eased over half a second into a demand, and it draws that plus what refills a buffer of half a second
+of demand, never more than its limit (`min(screen limit, integrations.energyExporter.maxPowerWatts)`). It pushes at
+most its limit a tick, in equal shares, to every neighbour with an FE capability that receives; AE2's energy acceptor
+and controller and Refined Storage's controller are such neighbours, so no compile dependency is needed. The screen
+shows the mods it feeds, by the namespace of the blocks beside it.
+
+## Placement preview (2.0.0-testing.8)
+
+`client/PlacementPreview.kt`, on `RenderLevelStageEvent`: for a held transparent node item with a ghost group, the
+same position, front and `checkCanPlace` as `TransparentNodeItem.placeBlockAt`, on the client world (`Coordinate`
+copies now keep their client world). Outlines in green, or red with the reason in the action bar.
+
+## Cable router (2.0.0-testing.8)
+
+A breadth-first search over cable places (an air block and the face it lies on), each leading to the next the three
+ways six-node cables join: straight on along the surface, into the wall in the way (same block), or round the edge of
+the block it lies on (the diagonal connection). Up to 64 places.
+
+## Animated switchgear, hum, panel meters (2.0.0-testing.8)
+
+Breaker box handles are one part each, turned about their base (+35 on, 0 tripped, -35 off) by a slew limiter; the
+door turns on its hinge in real time in `draw()`, as a screen pauses a single player game and its ticks. `sound/Hum`
+sets the volume (an idle hum when energised, rising with load) and pitch of transformer sounds. Panel meters
+(`sixnode/panelmeter`) publish the needle fraction when it moves by 0.4 %; the render eases the needle.
+
+## Quality of life (2.0.0-testing.9)
+
+- Labels: `label` on `SixNodeElement` and `TransparentNodeElement`, saved by their nodes (`elnLabel`), set by
+  the label gun (`item/LabelGun`; its text comes from the client's screen as `packetLabelGunText`), shown by `NodeInfo` (Jade), `ScadaDevices.name` and the grid map.
+- `WorldTools.use` runs for every part and machine before the element sees a click (with the padlock and the SCADA
+  linker): the label gun, the wire cutter on grid elements, and the circuit highlight (`CircuitHighlight`, a search over
+  node connections with electrical connections and grid links, up to 1024 nodes, sent to the client as
+  `packetHighlight`).
+- Wiring overlay (`client/WiringOverlay`): descriptors that are `PortLayout`s list their ports (side from the front,
+  kind, upper block); the client finds them in the 3 by 3 chunks around the player twice a second while a cable is held.
+- Bulk config: `bulk` in the config copy tool's tag; `NodeBase.bulkApply` pastes to the parts and machines of the same
+  descriptor within 8 blocks.
+- Notifications: `NodeBase.placedBy` (saved as `elnOwner`); `AlarmNotifications` is an `ElnAlarms` listener, at most
+  one message every 2 s a player, off with the `elnNotifyOff` flag of the player's persistent data.
+- `PowerHistory`: 30 samples, every 2 s on the slow tick, drawn with block characters.
+- Breaker box: `names`, `onHour`, `offHour` per circuit; the slow tick switches them when the hour changes.
+
+## Wind farms (2.0.0-testing.9)
+
+`WindProcess.heading` wanders by a random walk (up to 1.5 degrees a second). `WindFarm`: turbines yaw at 4 degrees a
+second towards the wind; the wind on the rotor is multiplied by the cosine of the yaw error and by the wake factor,
+1 - sqrt(sum of deficits squared), each deficit (1 - sqrt(1 - Ct)) (r / (r + k x))^2 (Jensen, Ct 0.8, k 0.075) for
+the turbines upwind whose wake reaches it, up to 15 rotor diameters. Each turbine looks every 2 s; turbines register
+in `WindFarm.live`.
+
+## String combiner box (2.0.0-testing.9)
+
+`transparentnode/combiner`: three string loads joined to the output by a resistor each (a supply cable's, or open). A
+string trips after 1 s above 1.35 times its 40 A rating, or below -2 A (current back into the string).
+
+## Sounds and self-check (2.0.0-testing.9)
+
+New sound events in `sounds.json` (breaker box, relay, BMS, transfer switch, recloser, cutout, substation, combiner),
+tuned from the mod's breaker sounds; resource packs can replace each. `server/SelfCheck` runs at server start (fixing)
+and from `/eln check [fix]`, on loaded chunks only.
+
+## Cable colours, achievements, perf, offline devices (2.0.0-testing.10)
+
+- Cable colours: `item/CableColour` keeps the colour on the stack (`elnColor`); `client/CableColourScroll` takes the
+  mouse wheel while sneaking with a paintable cable (not bundles or conduits) and sends it as `packetCableColour`.
+  `SixNodeElement.onPlacedFrom(stack)` runs on placement, before the part connects; the cable takes its colour there.
+- Achievements: advancements in `data/eln/advancement`, a root (any low voltage cable) and children with one `done`
+  criterion (`minecraft:impossible`), given by `misc/Achievements` from placement, alarms (an `ElnAlarms` listener),
+  the label gun, the router, arc flashes, generator sets started on a dead line, islanded hybrid inverters and 100 kWh
+  inverters. Titles and descriptions are translatable (`eln.advancement.*`) with English fallbacks.
+- `/eln perf` (`server/PerfReport`): the simulator keeps the last second's tick times; each subsystem counts its matrix
+  rebuilds and their time since the last report.
+- Offline devices: `DeviceRef.loaded()`; the monitor keeps linked devices and those a transmitter reported in the last
+  5 minutes, showing them offline (not loaded) or missing (loaded, gone). `NodeBase.loadedAt` is set when a node is read
+  from the save; `ElnAlarms.raise` ignores alarms in the 5 s after.
+

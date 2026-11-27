@@ -1,0 +1,25 @@
+{
+  "parent": "eln:first_trip",
+  "display": {
+    "icon": {
+      "id": "eln:arc_flash_sign"
+    },
+    "title": {
+      "translate": "eln.advancement.arc_flash.title",
+      "fallback": "Safety third"
+    },
+    "description": {
+      "translate": "eln.advancement.arc_flash.description",
+      "fallback": "Be caught by an arc flash. Stand back next time."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

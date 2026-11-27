@@ -57,6 +57,7 @@ Creative block.
 
 <ItemImage id="eln:creative_cable" />
 
+Sneak and scroll to pick its colour.  
 Nominal Ratings:  
 - Voltage: 51.2kV
 - Current: 15.0kA

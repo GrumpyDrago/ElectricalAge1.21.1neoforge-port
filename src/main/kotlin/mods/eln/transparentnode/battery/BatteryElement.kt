@@ -321,8 +321,12 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         return nbt
     }
 
+    /** The last minute of its power, for Jade. */
+    private val history = mods.eln.misc.PowerHistory()
+
     override fun getWaila(): Map<String, String> {
-        val info: MutableMap<String, String> = HashMap()
+        val info: MutableMap<String, String> = LinkedHashMap()
+        history.addTo(info, tr("Last minute"))
         info[tr("Charge")] = Utils.plotPercent("", batteryProcess.charge)
         info[tr("Energy")] = Utils.plotEnergy("", batteryProcess.energy)
         info[tr("Life")] = Utils.plotPercentFine("", batteryProcess.life)
@@ -358,6 +362,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         // current by the cut-off resistance for a step.
         thermalFastProcessList.add(IProcess { dt -> if (!vented && !bmsOpen) negativeETProcess.process(dt) })
         slowProcessList.add(batterySlowProcess)
+        slowProcessList.add(IProcess { dt -> history.step(dt, batteryProcess.u * batteryProcess.dischargeCurrent) })
         slowProcessList.add(NodePeriodicPublishProcess(transparentNode, 1.0, 0.0))
         batteryProcess.IMax = this.descriptor.IMax
         slowProcessList.add(thermalWatchdog)

@@ -16,6 +16,7 @@ item_ids:
   - eln:800v_wall_hybrid_inverter
   - eln:small_diesel_generator
   - eln:large_diesel_generator
+  - eln:string_combiner_box
 ---
 
 # Solar and wind
@@ -39,10 +40,26 @@ It finds that best point by itself (maximum power point tracking) and charges th
 - Leave the charge voltage at 0: it finds how many 50 V batteries are in series and charges each to 54 V.
 - It takes up to 300 V in, so two monocrystalline panels can go in series.
 
+## Wind farms
+
+Wind turbines turn slowly into the wind, which wanders over the day; while they turn they catch less of it. A turbine
+behind another, downwind, sits in its wake and gets less wind: space them several rotor widths apart along the wind,
+or side by side across it. Jade shows where the wind comes from, how well a turbine faces it and how much its wake
+costs it.
+
 ## The wind turbine
 
 The permanent-magnet wind turbine simulates its rotor: the power of the wind grows with the cube of its speed, the
 blades pitch to limit power above the rated wind, and feather in a storm. An MPPT controller keeps it at its best speed.
+
+## String combiner box
+
+<ItemImage id="eln:string_combiner_box" />
+
+For solar farms: three strings of panels come in at its left, back and right, each through a breaker of its own, and
+leave together at its front, to a charge controller or an inverter. A breaker trips on an overcurrent, or when current
+flows back into its string (a shorted or shaded string), so one bad string does not take the others down. Use it with
+an empty hand to reset tripped breakers, or to switch every string off and on; Jade shows each string's current.
 
 ## Solar inverters
 

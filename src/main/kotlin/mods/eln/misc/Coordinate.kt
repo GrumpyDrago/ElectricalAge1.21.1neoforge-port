@@ -37,6 +37,8 @@ class Coordinate : INBTTReady {
         y = coord.y
         z = coord.z
         dimension = coord.dimension
+        // A client coordinate stays on the client world (the placement preview asks placement rules of it).
+        w = coord.w
     }
 
     constructor(nbt: CompoundTag, str: String) {

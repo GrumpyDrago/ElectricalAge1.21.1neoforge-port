@@ -43,6 +43,8 @@ public class Simulator /* ,IPacketHandler */ {
     int simplifyCMax = 100;
 
     double avgTickTime = 0;
+    /** The last second's average, in microseconds a tick, for /eln perf. */
+    public double lastTickUs = 0, lastElectricalUs = 0, lastThermalFastUs = 0, lastThermalSlowUs = 0, lastSlowUs = 0;
     long electricalNsStack = 0, thermalFastNsStack = 0, slowNsStack = 0, thermalSlowNsStack = 0;
 
     double timeout = 0;
@@ -440,6 +442,11 @@ public class Simulator /* ,IPacketHandler */ {
             double thermalFastMicroseconds = thermalFastNsStack / 1000.0;
             double thermalSlowMicroseconds = thermalSlowNsStack / 1000.0;
             double slowMicroseconds = slowNsStack / 1000.0;
+            lastTickUs = avgTickMicroseconds;
+            lastElectricalUs = electricalMicroseconds;
+            lastThermalFastUs = thermalFastMicroseconds;
+            lastThermalSlowUs = thermalSlowMicroseconds;
+            lastSlowUs = slowMicroseconds;
 
             Utils.println("ticks " + new DecimalFormat("#").format((int) avgTickTime) + " us" + "  E " + electricalNsStack / 1000 + "  TF " + thermalFastNsStack / 1000 + "  TS " + thermalSlowNsStack / 1000 + "  S " + slowNsStack / 1000
 

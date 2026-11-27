@@ -1,0 +1,25 @@
+{
+  "parent": "eln:off_grid",
+  "display": {
+    "icon": {
+      "id": "eln:small_diesel_generator"
+    },
+    "title": {
+      "translate": "eln.advancement.black_start.title",
+      "fallback": "Black start"
+    },
+    "description": {
+      "translate": "eln.advancement.black_start.description",
+      "fallback": "Start a generator set on a dead line."
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

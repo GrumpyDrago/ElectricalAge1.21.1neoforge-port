@@ -1,0 +1,25 @@
+{
+  "parent": "eln:root",
+  "display": {
+    "icon": {
+      "id": "eln:lifepo4_battery"
+    },
+    "title": {
+      "translate": "eln.advancement.vented.title",
+      "fallback": "Should have cooled it"
+    },
+    "description": {
+      "translate": "eln.advancement.vented.description",
+      "fallback": "Have a battery of yours vent."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -2,6 +2,8 @@
 navigation:
   title: The basics
   position: 1
+item_ids:
+  - eln:label_gun
 ---
 
 # The basics
@@ -44,4 +46,46 @@ goes there, and whether a cable is on it. The colours are the same everywhere:
 | Black | negative |
 | White | a signal in |
 | Light blue | a signal out |
+
+## Placing big machines
+
+Holding a machine bigger than one block, you see an outline of every block it will take where you look: green if it
+fits, red if not, with the reason above the hotbar.
+
+## Powering other mods
+
+The **energy exporter** turns the grid's power into Forge Energy for the machines beside it: an Applied Energistics 2
+network (through its energy acceptor or controller), a Refined Storage controller, or any machine that takes FE. It
+draws only what they take, so it is a load like any other, and never more than the limit set in its screen. Its screen
+shows what it draws and what it feeds. The config sets the most an exporter may draw
+(`integrations.energyExporter.maxPowerWatts`), the limit new ones start at (`defaultLimitWatts`) and the exchange
+rate (`balance.integrationConversion.wattsToRf`).
+
+## Hum
+
+Transformers, substations and DC/DC converters hum faintly as soon as they are energised, louder and a little higher
+with their load; inverters whine as they work. A loud substation is a busy one.
+
+## Handy tools and habits
+
+- **Labels**: use the **label gun** in the air to type a label, then on any part or machine to print it on, for a
+  sheet of paper from your inventory. Jade, SCADA and the grid map show it. An empty label takes one off, for free.
+- **Cable colours**: sneak and scroll with cables in hand to pick the colour they are placed in, as if painted with a
+  brush; the cable router lays them in it too.
+- **Wiring overlay**: hold a cable, and the ports of the machines and parts around you light up in their colours.
+- **Whole circuit**: sneak and use a cable with an empty hand, and every block of its circuit is outlined for a few
+  seconds.
+- **Copying settings**: the config copy tool copies a part's settings (sneaking) and pastes them. Sneak and use it in
+  the air for bulk mode: it then pastes to every part or machine of the same kind within 8 blocks, such as all the
+  breaker boxes of a street or all the inverters of a farm.
+- **Notifications**: when something you placed trips, vents or runs out of fuel, you are told. `/eln notify off` stops
+  it, `/eln notify on` starts it again.
+- **The last minute**: Jade shows a little graph of the power of batteries, generators and inverters over the last
+  minute.
+- **Achievements**: an Electrical Age tab of advancements, from a first breaker trip to a black start.
+- **Offline devices**: a SCADA monitor keeps showing a device whose chunk is not loaded, greyed out as offline,
+  instead of dropping it or showing old readings. Machines just loaded keep quiet for a few seconds, so loading a world
+  does not set off alarms.
+- **Self-check**: at start, the mod checks the machines of the loaded world (lost ghost blocks, bad stacks) and fixes
+  what it safely can. `/eln check` looks again, `/eln check fix` fixes.
 

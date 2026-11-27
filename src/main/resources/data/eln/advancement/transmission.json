@@ -1,0 +1,25 @@
+{
+  "parent": "eln:root",
+  "display": {
+    "icon": {
+      "id": "eln:transmission_tower"
+    },
+    "title": {
+      "translate": "eln.advancement.transmission.title",
+      "fallback": "Long distance"
+    },
+    "description": {
+      "translate": "eln.advancement.transmission.description",
+      "fallback": "Place a step-up substation or a transmission tower."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

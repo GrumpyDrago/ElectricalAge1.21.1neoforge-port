@@ -36,7 +36,20 @@ class WindTurbineSlowProcess implements IProcess, INBTTReady {
         this.name = name;
     }
 
+    /** Where the rotor faces, in degrees (as WindFarm.heading); it turns into the wind. */
+    double yaw = Double.NaN;
+    /** The fraction of the wind the wakes of turbines upwind leave it, and how many shade it. */
+    double wake = 1.0;
+    int shadedBy = 0;
+    private double wakeTimer = Math.random() * 2;
+
+    /** The wind on the rotor: the wind there, less what the obstacles around take, what it is not facing and the wakes. */
     double getWind() {
+        return getFreeWind() * WindFarm.INSTANCE.alignment(yaw) * wake;
+    }
+
+    /** The wind there, the obstacles around taken off. */
+    double getFreeWind() {
         return Math.abs(localWind + Utils.getWind(turbine.node.coordinate.dimension, turbine.node.coordinate.y +
             turbine.descriptor.offY)) * environmentWindFactor;
     }
@@ -114,6 +127,19 @@ class WindTurbineSlowProcess implements IProcess, INBTTReady {
         }
 
         localWind = 0;
+        // Turning into the wind.
+        double target = WindFarm.INSTANCE.target();
+        if (Double.isNaN(yaw)) yaw = target;
+        double turn = WindFarm.INSTANCE.turn(yaw, target);
+        double step = WindFarm.YAW_RATE * time;
+        yaw = WindFarm.INSTANCE.wrap(yaw + Math.max(-step, Math.min(step, turn)));
+        wakeTimer -= time;
+        if (wakeTimer < 0) {
+            wakeTimer = 2.0;
+            kotlin.Pair<Double, Integer> w = WindFarm.INSTANCE.wake(turbine);
+            wake = w.getFirst();
+            shadedBy = w.getSecond();
+        }
         double P;
         double wind = getWind();
 
@@ -141,12 +167,14 @@ class WindTurbineSlowProcess implements IProcess, INBTTReady {
     @Override
     public void readFromNBT(CompoundTag nbt, String str) {
         localWind = nbt.getDouble(str + name + "localWind");
+        if (nbt.contains(str + name + "yaw")) yaw = nbt.getDouble(str + name + "yaw");
         environmentWindFactor = nbt.getDouble(str + name + "environementWindFactor");
     }
 
     @Override
     public void writeToNBT(CompoundTag nbt, String str) {
         nbt.putDouble(str + name + "localWind", localWind);
+        if (!Double.isNaN(yaw)) nbt.putDouble(str + name + "yaw", yaw);
         nbt.putDouble(str + name + "environementWindFactor", environmentWindFactor);
     }
 }

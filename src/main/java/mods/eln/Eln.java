@@ -147,6 +147,9 @@ public class Eln {
     public static final byte packetThermalScanRequest = 23;
     public static final byte packetThermalImage = 24;
     public static final byte packetGridMap = 25;
+    public static final byte packetHighlight = 26;
+    public static final byte packetLabelGunText = 27;
+    public static final byte packetCableColour = 28;
     public static final Obj3DFolder obj = new Obj3DFolder();
     public static final double gateOutputCurrent = 0.100;
     public static final double LVU = 50;
@@ -308,6 +311,8 @@ public class Eln {
     public int killMonstersAroundLampsRange;
     public int maxReplicators = 100;
     public Double ELN_CONVERTER_MAX_POWER = 120_000.0;
+    /** What a new energy exporter may draw until its screen says otherwise, in W. */
+    public double energyExporterDefaultLimit = 20_000.0;
     public ServerEventListener serverEventListener;
     public CableRenderDescriptor stdCableRenderSignal;
     public CableRenderDescriptor stdCableRenderSignalBus;
@@ -594,6 +599,11 @@ public class Eln {
         nodeServer.init();
         OreScannerManager.regenOreScannerFactors();
         BiomeClimateService.auditMissingBiomeProfilesAtStartup();
+    }
+
+    @SubscribeEvent
+    public void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent ev) {
+        mods.eln.server.SelfCheck.INSTANCE.atStartup();
     }
 
     @SubscribeEvent

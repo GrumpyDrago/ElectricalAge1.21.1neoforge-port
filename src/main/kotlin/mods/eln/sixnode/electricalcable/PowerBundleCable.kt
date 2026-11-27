@@ -208,6 +208,9 @@ class PowerBundleCableElement(sixNode: SixNode?, side: Direction?, descriptor: S
         color = 15
     }
 
+    /** No colour from the stack: its lines are not picked by paint. */
+    override fun onPlacedFrom(stack: ItemStack) {}
+
     /** No painting: the color of the cables that join it picks the line. */
     override fun onBlockActivated(entityPlayer: Player, side: Direction, vx: Float, vy: Float, vz: Float) = false
 

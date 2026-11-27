@@ -93,6 +93,7 @@ object ArcFlash {
             if (d > r) continue
             val near = 1 - d / r
             e.hurt(level.damageSources().lightningBolt(), (arc.damage * near).toFloat().coerceAtLeast(1f))
+            if (e is net.minecraft.world.entity.player.Player) mods.eln.misc.Achievements.award(e, mods.eln.misc.Achievements.ARC_FLASH)
             e.igniteForSeconds((arc.fireSeconds * near).toFloat().coerceAtLeast(1f))
             if (arc.blindTicks > 0) e.addEffect(MobEffectInstance(MobEffects.BLINDNESS, (arc.blindTicks * near).toInt().coerceAtLeast(20)))
         }

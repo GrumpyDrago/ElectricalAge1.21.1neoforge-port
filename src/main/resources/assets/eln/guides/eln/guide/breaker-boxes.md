@@ -43,7 +43,12 @@ A breaker box is a house's consumer unit: one supply in, eight circuits out, eac
    conduit where it joins; change it any time.
 
 In the box's screen, switch breakers on and off and set their ratings (shift-click to lower). A breaker trips within
-five seconds on an overload and at once on a short circuit; its red light shows it. Switch it on to reset it.
+five seconds on an overload and at once on a short circuit; its red light shows through the door, and its handle drops
+to the middle. Switch it on to reset it. The door swings open while the box is in use, and stays open a moment after.
+
+Click a circuit's colour tag to pick it, then name it (what it feeds: Jade, SCADA and computers show the name) and set
+the hours of the Minecraft day it switches itself on and off, for street lights or charging at night. A tripped circuit
+stays tripped until you reset it.
 
 A conduit carries every line at its rating without overheating. The older **power bundle cables** still work where
 they are, but conduits replace them: a bundle crafts into a conduit of its voltage.

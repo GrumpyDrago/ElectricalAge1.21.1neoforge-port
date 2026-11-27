@@ -125,6 +125,9 @@ class PowerConduitElement(sixNode: SixNode?, side: Direction?, descriptor: SixNo
         sideKind.fill(NOTHING)
     }
 
+    /** No colour from the stack: its lines are not picked by paint. */
+    override fun onPlacedFrom(stack: ItemStack) {}
+
     /** No painting: its screen picks the lines. */
     override fun onBlockActivated(entityPlayer: Player, side: Direction, vx: Float, vy: Float, vz: Float) = false
 

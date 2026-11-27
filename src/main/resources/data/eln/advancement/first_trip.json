@@ -1,0 +1,25 @@
+{
+  "parent": "eln:wired_house",
+  "display": {
+    "icon": {
+      "id": "eln:overcurrent_protection_relay"
+    },
+    "title": {
+      "translate": "eln.advancement.first_trip.title",
+      "fallback": "It did its job"
+    },
+    "description": {
+      "translate": "eln.advancement.first_trip.description",
+      "fallback": "Have a breaker, relay or fuse of yours trip."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

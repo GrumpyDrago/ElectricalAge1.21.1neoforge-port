@@ -12,6 +12,9 @@ class WindProcess : IProcess, INBTTReady {
     var windVariation = 0.0
     var windTargetNoose = 0.0
     var windTargetFiltered = RcInterpolator(60f)
+    /** Where the wind blows towards, in degrees (0 towards +x, 90 towards +z); it wanders over the day. */
+    var heading = 225.0
+    private var headingRate = 0.0
 
     override fun process(time: Double) {
         val varF = 0.01
@@ -26,6 +29,10 @@ class WindProcess : IProcess, INBTTReady {
         }
         windTargetFiltered.target = windTarget.toFloat()
         windTargetFiltered.step(time.toFloat())
+        // A slow random walk: a few degrees a minute, now and then a turn.
+        headingRate += (Math.random() * 2 - 1) * 0.15 * time
+        headingRate = (headingRate * (1 - 0.02 * time)).coerceIn(-1.5, 1.5)
+        heading = ((heading + headingRate * time) % 360 + 360) % 360
     }
 
     fun newWindTarget() {
@@ -46,6 +53,7 @@ class WindProcess : IProcess, INBTTReady {
         windHit = nbt.getDouble(str + "windHit")
         windTarget = nbt.getDouble(str + "windTarget")
         windVariation = nbt.getDouble(str + "windVariation")
+        if (nbt.contains(str + "windHeading")) heading = nbt.getDouble(str + "windHeading")
         // NOTE: Please leave this for backwards compatibility
         if (nbt.contains(str + "windTargetFiltred")) {
             windTargetFiltered.setValue(nbt.getFloat(str + "windTargetFiltred"))
@@ -58,6 +66,7 @@ class WindProcess : IProcess, INBTTReady {
         nbt.putDouble(str + "windHit", windHit)
         nbt.putDouble(str + "windTarget", windTarget)
         nbt.putDouble(str + "windVariation", windVariation)
+        nbt.putDouble(str + "windHeading", heading)
         nbt.putFloat(str + "windTargetFiltered", windTargetFiltered.get())
     }
 }

@@ -82,7 +82,7 @@ object GridMap {
             out.writeInt(n.z)
             out.writeByte(kind(e).ordinal)
             out.writeBoolean(ScadaDevices.alarm(e))
-            out.writeUTF(e.transparentNodeDescriptor.name)
+            out.writeUTF(if (e.label.isNotEmpty()) e.label + " (" + e.transparentNodeDescriptor.name + ")" else e.transparentNodeDescriptor.name)
         }
         out.writeShort(links.size)
         for (l in links) {

@@ -410,10 +410,8 @@ class DcDcRender(tileEntity: TransparentNodeEntity, val descriptor: TransparentN
     init {
         addLoopedSound(object : LoopedSound("eln:Transformer", coordinate(), SoundInstance.Attenuation.LINEAR) {
             override fun getVolume(): Float {
-                return if (load.position > (descriptor as DcDcDescriptor).minimalLoadToHum)
-                    0.1f * (load.position - descriptor.minimalLoadToHum) / (1 - descriptor.minimalLoadToHum)
-                else
-                    0f
+                // A faint hum once it carries anything, louder with its load.
+                return mods.eln.sound.Hum.volume(load.position > 0.005f, load.position, idle = 0.02f, full = 0.2f)
             }
         })
 

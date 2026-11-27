@@ -1,3 +1,49 @@
+## 2.0.0-testing.10
+
+- Cable colours: sneak and scroll with cables in hand to pick the colour they are placed in
+- Achievements: an Electrical Age advancement tab (wired house, first trip, black start, off the grid, grid storage,
+  long distance, control room, solar farm, safety third and more)
+- `/eln perf`: tick times, the heaviest circuits (matrix size and rebuilds a second, and where), the most common
+  machines and the busiest chunks, for pack admins
+- JEI: how-to pages for the label gun, cable router, wire cutter, grid map, cell packs, hybrid and wall inverters,
+  combiner box, conduits, generator sets and panel meters; JEI is now loaded in the development runs
+- Chunk-safe: SCADA monitors show devices in unloaded chunks as offline, not stale or gone; alarms of machines just
+  loaded from the save are held back for 5 seconds, so loading a world does not set them off
+
+## 2.0.0-testing.9
+
+- Label gun: type a label (use it in the air), print it on any part or machine for a sheet of paper; shown in Jade,
+  SCADA and the grid map
+- Wiring overlay: holding a cable, the ports nearby light up in their colours
+- Circuit highlight: sneak and use a cable with an empty hand to outline its whole circuit
+- Wire cutter: cuts a grid line (or all of a pole's) without breaking the poles, and gives the cable back
+- Cable router: sneak and use it in the air to take back its last run
+- Config copy tool: bulk mode (sneak, use in the air) pastes to every part of the same kind within 8 blocks; breaker
+  boxes, relays, inverters, charge controllers and panel meters can be copied
+- Breaker boxes: circuits can be named, and switch themselves on and off at set hours
+- Notifications of the trips and alarms of what you placed (`/eln notify on|off`)
+- Jade: a graph of the last minute of power for batteries, generators and inverters
+- Wind farms: turbines turn into the wind, which now has a direction that wanders; turbines downwind lose wind in the
+  wakes of those upwind
+- String combiner box for solar farms: three strings in, one out, a breaker each, tripping on overcurrent or reverse
+  current
+- Distinct sounds for breaker boxes, relays, BMS, transfer switches, reclosers, cutouts, substations and combiner boxes
+- Self-check at start, and `/eln check [fix]`: lost ghost blocks put back, left-over ghost blocks removed, overfull
+  stacks fixed
+- `/eln` commands that need no permission (like `notify`) work for every player
+
+## 2.0.0-testing.8
+
+- Energy exporter: draws only what the machines it feeds take (an AE2 network, a Refined Storage controller, anything
+  with FE), within a power limit set in its screen, which shows what it draws and feeds; config for its most and its
+  starting limit
+- Load hum: transformers, substations and DC/DC converters hum as soon as they are energised, louder and higher with
+  load; inverters whine
+- Animated breaker boxes: handles swing (and drop to the middle when tripped), and a door opens while the box is used
+- Placement preview: an outline of the blocks a big machine will take, green if it fits, red with the reason if not
+- Cable router: finds the shortest way along surfaces, up and down walls, round corners and over obstacles
+- Panel voltmeter and ammeter, with swinging needles and five ranges each
+
 ## 2.0.0-testing.7
 
 - Fixed: machines lost their output every second item (electrical furnace, macerator, compressor, plate machine,

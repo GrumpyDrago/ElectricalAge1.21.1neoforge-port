@@ -46,6 +46,9 @@ object ElnConsoleCommands {
             ElnExplosionsCommand(),
             ElnWatchdogCommand(),
             ElnIconsCommand(),
+            ElnNotifyCommand(),
+            ElnCheckCommand(),
+            ElnPerfCommand(),
             ElnPoleMapCommand(),
             ElnStopShaftCommand(),
             ElnResetAmbientTempsCommand(),
@@ -154,7 +157,7 @@ object ElnConsoleCommands {
             return 0
         }
         cprint(ics, "${FC.DARK_CYAN}${ics.textName} $${FC.DARK_YELLOW} /eln ${args.joinToString(" ")}")
-        val canRun = permissions.any { command.requiredPermission().contains(it) }
+        val canRun = command.requiredPermission().isEmpty() || permissions.any { command.requiredPermission().contains(it) }
         if (canRun) {
             command.runCommand(ics, args.drop(1))
             return 1
