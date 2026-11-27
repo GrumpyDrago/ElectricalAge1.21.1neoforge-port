@@ -27,7 +27,9 @@ end
 box.call("down", "setBreaker", 2, false)
 ```
 
-Generator sets answer `call("setRunning", true)` to start and `false` to stop.
+Generator sets answer `call("setRunning", true)` to start and `false` to stop. Inverters take `setExporting`, and
+hybrid and central inverters `setExportLimit(fraction)`; hybrid ones `setMode("backup" | "self_use" | "export")` and
+`setChannel(name)`. Their values include what they produced today (`energyToday`, in J).
 
 ## Alarms
 

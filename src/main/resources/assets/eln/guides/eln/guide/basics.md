@@ -28,3 +28,20 @@ voltage burns out; a cable carrying more than its current overheats and burns.
 
 Parts heat up as they work, and the **ambient temperature** of the biome and the depth adds to it: deep underground
 or in a desert, parts run hotter. Jade and the thermometer show temperatures; the thermal camera shows them all at once.
+
+## Cable ports
+
+Machines and parts with several cables have a coloured tab at each port, and Jade lists them: where each is, what
+goes there, and whether a cable is on it. The colours are the same everywhere:
+
+| Colour | Port |
+| --- | --- |
+| Orange | power in: a supply |
+| Green | power out: the loads |
+| Blue | the grid |
+| Yellow | solar panels |
+| Red | a battery's + |
+| Black | negative |
+| White | a signal in |
+| Light blue | a signal out |
+

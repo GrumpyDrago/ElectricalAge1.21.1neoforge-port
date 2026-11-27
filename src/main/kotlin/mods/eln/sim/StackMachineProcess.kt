@@ -39,7 +39,6 @@ class StackMachineProcess(
             val energyConsumed = getAvailablePower() * time
             energyCounter += energyConsumed
             energyConsumerFunction(energyConsumed)
-            Eln.logger.info("consuming power $energyConsumed")
             if (energyCounter > energyNeeded) {
                 energyCounter -= energyNeeded
                 smeltItem()

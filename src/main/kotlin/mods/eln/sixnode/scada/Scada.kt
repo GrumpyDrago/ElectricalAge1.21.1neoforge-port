@@ -133,6 +133,9 @@ object ScadaDevices {
             else -> if (c.computerActions().any { it.startsWith("setRunning") }) {
                 val running = values["running"] == true
                 listOf(Control(tr("Run"), running) { c.computerCall("setRunning", listOf(!running)) })
+            } else if (c.computerActions().any { it.startsWith("setExporting") }) {
+                val exporting = values["exporting"] == true
+                listOf(Control(tr("Export"), exporting) { c.computerCall("setExporting", listOf(!exporting)) })
             } else if (c.computerActions().any { it.startsWith("setClosed") }) {
                 val closed = values["closed"] == true
                 listOf(Control(tr("Switch"), closed) { c.computerCall("setClosed", listOf(!closed)) })

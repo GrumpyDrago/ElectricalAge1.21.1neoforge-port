@@ -1,3 +1,34 @@
+## 2.0.0-testing.7
+
+- Fixed: machines lost their output every second item (electrical furnace, macerator, compressor, plate machine,
+  magnetizer, arc furnace and the rolling shaft machines; the auto miner its pipes). Old code grew a stack with a
+  negative "decrease", which on 1.21 emptied the slot; inventories now grow the stack, and a stack used up in place
+  counts as an empty slot
+- Fixed: machine outputs respect the item's own stack size, and the stack machine no longer writes to the log every
+  tick
+- Battery containers for lead-acid, nickel-cadmium and lithium-ion, and capacity, current and life oriented LiFePO4
+  ones, all at 800 V
+- Every battery and container is checked to stay under its limit at its rated power without cooling; Jade suggests
+  water or ice when one runs warm
+- The grid map can be found again: it had taken the Wireless Analyser's id, and was hidden by it
+- Two items on the same id now stop the game at start, instead of one hiding the other
+- Battery containers are expensive: six batteries make a cell pack (a crafting part), three cell packs a container
+- Hybrid inverters, 200 V 10 kW and 800 V 50 kW: panels, a battery, the grid and the loads in one block, with backup,
+  self-use and export modes; they run the loads through an outage on their own, and ask for a generator over a
+  wireless channel when the battery runs low
+- Hybrid inverters stand two blocks high; wall hybrid inverters hang on a wall: battery at the front of the bottom
+  block, grid on top, panels and loads at the sides of the top block
+- Diesel generator sets burn their fuel several times faster: their tank held many times what it said, and solid fuel
+  gave 300 times what the mod's furnaces get from it (`machines.generatorSet.fuelConsumptionFactor` in the config)
+- Power conduits (50, 200 and 800 V) replace the power bundle cables: eight lines in one pipe, and where it meets a
+  machine or a cable, its screen picks the line that side joins; bundles craft into conduits
+- Machines and parts with several cables have coloured port tabs, the same colours everywhere, and Jade lists their
+  ports and whether each has a cable
+- Machines can take cables on their ghost blocks (the wall hybrid inverter's top block)
+- Central solar inverter: two panel inputs, 100 kW into 3.2 kV, for solar farms
+- Grid-tie inverters back off as the grid voltage rises (volt-watt), can be stopped from SCADA (Export) and computers,
+  and count what they produced today
+
 ## 2.0.0-testing.6
 
 - Diesel generator sets, 800 V 20 kW and 3.2 kV 120 kW: liquid or solid fuel, start by hand, signal, SCADA or

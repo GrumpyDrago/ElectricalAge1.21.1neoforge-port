@@ -53,6 +53,7 @@ object ConfigHandler {
         eln.fuelHeatFurnacePowerFactor = config.getDoubleOrElse("$generators.fuelHeatFurnacePowerFactor", 1.0)
         eln.autominerRange = config.getIntOrElse("machines.autominer.maxRangeBlocks", 10)
         eln.fuelGeneratorTankCapacity = config.getDoubleOrElse("machines.fuelGenerator.tankCapacitySecondsAtNominalPower", 20.0 * 60.0)
+        eln.generatorSetFuelFactor = config.getDoubleOrElse("machines.generatorSet.fuelConsumptionFactor", 1.0)
 
         Other.wattsToEu = config.getDoubleOrElse("balance.integrationConversion.wattsToEu", 1.0 / 3.0)
         Other.wattsToOC = config.getDoubleOrElse("balance.integrationConversion.wattsToOc", 1.0 / 3.0 / 2.5)

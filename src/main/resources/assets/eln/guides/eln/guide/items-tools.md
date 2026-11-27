@@ -222,11 +222,15 @@ A spare fuse for a fuse cutout pole.
 
 More: [grid](grid.md).
 
-## Wireless Analyzer
+## Grid Map
 
-<ItemImage id="eln:wireless_analyser" />
+<ItemImage id="eln:grid_map" />
 
-Shows the wireless signal channels around you.  
+Use it to see the grid within 512 blocks:  
+towers, poles, substations and the lines  
+between them, with what has tripped.  
+
+More: [grid](grid.md).
 
 ## Cable Router
 
@@ -237,6 +241,12 @@ at the same height: it lays cable along the
 floor between them, from your other hand.  
 
 More: [instruments](instruments.md).
+
+## Wireless Analyzer
+
+<ItemImage id="eln:wireless_analyser" />
+
+Shows the wireless signal channels around you.  
 
 ## Config Copy Tool
 

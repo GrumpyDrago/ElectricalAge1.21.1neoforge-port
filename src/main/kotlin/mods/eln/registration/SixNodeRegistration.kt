@@ -177,7 +177,7 @@ object SixNodeRegistration {
             300.0, 40.0, 7.5, Eln.HVU, Eln.HVU, true
         ))
         Eln.sixNodeItem.addDescriptor(3 + (81 shl 6), MpptControllerDescriptor(
-            I18N.TR_NAME(I18N.Type.NONE, "200V Off-Grid Solar Inverter"), Eln.obj.getObj("SolarInverter"),
+            I18N.TR_NAME(I18N.Type.NONE, "200V Off-Grid Solar Inverter"), Eln.obj.getObj("SolarInverterOffGrid"),
             300.0, 40.0, 25.0, Eln.MVU, Eln.MVU, false
         ))
         Eln.sixNodeItem.setCreativeTabForGroup(82, Eln.creativeTabSignalProcessing)
@@ -281,6 +281,22 @@ object SixNodeRegistration {
             Eln.MVU, Eln.instance.MVP() * 8, 0.10 / 20)
         Eln.instance.highVoltageSupplyCableDescriptor = supply(5, I18N.TR_NAME(I18N.Type.NONE, "800V Supply Cable"),
             Eln.HVU, Eln.instance.HVP() * 8, 0.025 * 5 / 4 / 20)
+        // Power conduits, which take over from the bundles: eight lines, and one picked for each machine on them.
+        fun conduit(sub: Int, name: String, sprite: String, voltage: Double, power: Double, drop: Double) {
+            val desc = mods.eln.sixnode.electricalcable.PowerConduitDescriptor(name,
+                CableRenderDescriptor("eln", "sprites/$sprite.png", 4.95f, 2.45f))
+            desc.setPhysicalConstantLikeNormalCable(
+                voltage, power, drop, voltage * 1.3, power * 1.2, 30.0, Eln.cableWarmLimit,
+                -100.0, Eln.cableHeatingTime, Eln.cableThermalConductionTao
+            )
+            Eln.sixNodeItem.addDescriptor(sub + (id shl 6), desc)
+        }
+        conduit(7, I18N.TR_NAME(I18N.Type.NONE, "50V Power Conduit"), "powerconduitlv", Eln.LVU, Eln.instance.LVP(), 0.2 / 20)
+        conduit(8, I18N.TR_NAME(I18N.Type.NONE, "200V Power Conduit"), "powerconduit", Eln.MVU, Eln.instance.MVP(), 0.10 / 20)
+        conduit(9, I18N.TR_NAME(I18N.Type.NONE, "800V Power Conduit"), "powerconduithv", Eln.HVU, Eln.instance.HVP(), 0.025 * 5 / 4 / 20)
+        // The bundles stay for the worlds that have them, but conduits replace them: no longer in the creative tab.
+        for (b in listOf(Eln.instance.powerBundleCableDescriptor, Eln.instance.highVoltagePowerBundleCableDescriptor,
+            Eln.instance.lowVoltagePowerBundleCableDescriptor)) b?.hideFromCreative()
         // For the low voltage side of a step-up substation.
         Eln.instance.veryHighVoltageSupplyCableDescriptor = supply(6, I18N.TR_NAME(I18N.Type.NONE, "3200V Supply Cable"),
             Eln.VVU, Eln.instance.VVP() * 8, 0.025 * 5 / 4 / 20 / 8)

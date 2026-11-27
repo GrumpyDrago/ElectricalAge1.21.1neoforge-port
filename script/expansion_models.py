@@ -336,6 +336,58 @@ def swatches(c, entries):
     return rects
 
 
+# The colour of each kind of cable port, the same on every model, in Jade and in the guide.
+PORT_COLOURS = {
+    'supply': (240, 140, 20),    # power in
+    'loads': (60, 200, 70),      # power out, loads
+    'grid': (55, 110, 220),
+    'solar': (235, 205, 40),
+    'battery': (210, 40, 35),
+    'negative': (40, 40, 44),
+    'signal_in': (240, 240, 240),
+    'signal_out': (90, 220, 230),
+}
+
+
+def port_swatches(c):
+    """Paints the port colours on the fourth row of 8x8 swatches (slots 24 to 31) and returns their rects."""
+    rects = {}
+    for i, (name, colour) in enumerate(PORT_COLOURS.items()):
+        x, y = i * 8, 24
+        c.rect(x, y, x + 8, y + 8, colour)
+        rects[name] = (x + 1, y + 1, x + 7, y + 7)
+    return rects
+
+
+def six_port_tabs(m, c, ports, half_z):
+    """Coloured tabs on the cable lugs of a six-node part: ports maps front (-z), back (+z), left (-y) and right
+    (+y) to a kind of PORT_COLOURS."""
+    t = port_swatches(c)
+    for side, kind in ports.items():
+        if side == 'front':
+            m.box('case', 'main', (0.07, -0.06, -half_z - 0.1), (0.085, 0.06, -half_z), t[kind])
+        elif side == 'back':
+            m.box('case', 'main', (0.07, -0.06, half_z), (0.085, 0.06, half_z + 0.1), t[kind])
+        elif side == 'left':
+            m.box('case', 'main', (0.0, -0.5, -0.06), (0.085, -0.4, 0.06), t[kind])
+        else:
+            m.box('case', 'main', (0.0, 0.4, -0.06), (0.085, 0.5, 0.06), t[kind])
+
+
+def block_port_tab(m, c, side, kind, y0=-0.5, y1=-0.36, inner=0.42, along=(-0.08, 0.08), part='main'):
+    """A coloured terminal on a face of a machine's block, front at -x, left at -z: from [inner] to the face."""
+    t = port_swatches(c)[kind]
+    a0, a1 = along
+    if side == 'front':
+        m.box(part, 'main', (-0.5, y0, a0), (-inner, y1, a1), t)
+    elif side == 'back':
+        m.box(part, 'main', (inner, y0, a0), (0.5, y1, a1), t)
+    elif side == 'left':
+        m.box(part, 'main', (a0, y0, -0.5), (a1, y1, -inner), t)
+    elif side == 'right':
+        m.box(part, 'main', (a0, y0, inner), (a1, y1, 0.5), t)
+
+
 def icon(name, draw, size=32, folder=ICONS):
     c = Canvas(size, size)
     draw(c)
@@ -383,6 +435,7 @@ def protection_relay():
     m.box('case', 'main', (0.24, -0.2, 0.05), (0.25, -0.04, 0.2), s['dark'])
     m.box('case', 'main', (0.24, 0.06, 0.12), (0.25, 0.14, 0.24), s['dark'])
     terminals(m, s, half_z=0.32)
+    six_port_tabs(m, c, {'front': 'supply', 'back': 'loads', 'left': 'signal_out', 'right': 'signal_in'}, 0.32)
     # Arc chute vents on the top and bottom.
     for z in (-0.22, -0.14, -0.06, 0.02, 0.1, 0.18):
         m.box('case', 'main', (0.08, 0.24, z), (0.2, 0.25, z + 0.04), s['dark'], faces='Y')
@@ -440,6 +493,7 @@ def bms():
     tex['X'] = face
     m.box('case', 'main', (0.03, -0.22, -0.26), (0.17, 0.22, 0.26), tex)
     terminals(m, s, half_z=0.26)
+    six_port_tabs(m, c, {'front': 'battery', 'back': 'loads', 'left': 'signal_out'}, 0.26)
     for i, z in enumerate((-0.2, -0.12, -0.04, 0.04, 0.12)):
         m.box('seg%d' % i, 'main', (0.17, -0.06, z), (0.178, 0.02, z + 0.06), s['seg'], faces='X')
     for part, colour, z in (('ledok', 'green', -0.2), ('ledlow', 'amber', -0.1), ('ledfault', 'red', 0.0)):
@@ -485,6 +539,7 @@ def transfer_switch():
     tex['X'] = face
     m.box('case', 'main', (0.03, -0.3, -0.32), (0.22, 0.32, 0.32), tex)
     terminals(m, s, y_side=True, half_z=0.32)
+    six_port_tabs(m, c, {'front': 'loads', 'back': 'grid', 'left': 'supply', 'right': 'signal_out'}, 0.32)
     m.box('case', 'main', (0.0, -0.4, -0.06), (0.07, -0.3, 0.06), s['brass'])
     m.cylinder('handle', 'main', 'x', (0.22, 0.03, 0.0), 0.06, 0.04, s['hub'], s['hub'])
     m.box('handle', 'main', (0.23, -0.0, -0.2), (0.3, 0.06, 0.2), s['handle'])
@@ -538,6 +593,7 @@ def mppt():
         z = -0.25 + k * 0.08
         m.box('case', 'main', (0.16, 0.02, z), (0.24, 0.24, z + 0.025), s['fin'])
     terminals(m, s, half_z=0.28)
+    six_port_tabs(m, c, {'front': 'solar', 'back': 'battery', 'left': 'signal_out', 'right': 'negative'}, 0.28)
     for part, colour, z in (('ledsun', 'amber', -0.2), ('ledcharge', 'green', -0.12), ('ledfull', 'blue', -0.04)):
         m.box(part, 'main', (0.16, -0.06, z), (0.175, -0.01, z + 0.05), s[colour])
     m.write('mpptcontroller', {'main': 'mpptcontroller.png'})
@@ -869,6 +925,10 @@ def breaker_box(folder='breakerbox', icon_name='breakerbox', body=(190, 192, 196
         m.box('led%d' % line, 'main', (0.23, cy + 0.105, cz - 0.016), (0.24, cy + 0.135, cz + 0.016), s['red'])
     # A label strip above the breakers.
     m.box('case', 'main', (0.16, 0.2, -0.4), (0.162, 0.26, 0.4), s['label'], faces='X')
+    # The supply comes in at the front, the circuits leave at the back.
+    t = port_swatches(c)
+    m.box('case', 'main', (0.0, -0.06, -0.5), (0.1, 0.06, -0.45), t['supply'])
+    m.box('case', 'main', (0.0, -0.06, 0.45), (0.1, 0.06, 0.5), t['loads'])
     m.write(folder, {'main': folder + '.png'})
     c.save(os.path.join(MODEL, folder, folder + '.png'))
 
@@ -903,6 +963,33 @@ def power_bundle_cable(sprite='powerbundle', icon_name='powerbundlecable', jacke
             i.rect(k * 2, 7, k * 2 + 1, 8, DYES[(k * 2) % 16])
             i.rect(k * 2 + 1, 9, k * 2 + 2, 10, DYES[(k * 2 + 1) % 16])
     icon(icon_name, draw, size=16)
+
+
+def power_conduits():
+    """Power conduits: a galvanised pipe with a band in the colour of its voltage, the white band that is tinted
+    with the colour of a line where a side joins a machine, and their icons."""
+    for sprite, icon_name, band in (('powerconduitlv', '50vpowerconduit', GREEN), ('powerconduit', '200vpowerconduit', BLUE),
+                                    ('powerconduithv', '800vpowerconduit', ORANGE)):
+        c = Canvas(32, 16)
+        c.rect(0, 0, 32, 16, (168, 172, 176), 5)
+        c.rect(0, 0, 32, 2, (205, 208, 212))
+        c.rect(0, 14, 32, 16, (120, 124, 128))
+        for x in (6, 22):
+            c.rect(x, 0, x + 3, 16, band)
+        c.save(os.path.join(ROOT, 'sprites', sprite + '.png'))
+
+        def draw(i, band=band):
+            i.rect(0, 4, 16, 12, (168, 172, 176))
+            i.rect(0, 4, 16, 5, (210, 212, 216))
+            i.rect(0, 11, 16, 12, (110, 114, 118))
+            i.rect(3, 4, 5, 12, band)
+            i.rect(11, 4, 13, 12, band)
+        icon(icon_name, draw, size=16)
+    c = Canvas(32, 16)
+    c.rect(0, 0, 32, 16, (235, 235, 235), 4)
+    c.rect(0, 0, 32, 1, (255, 255, 255))
+    c.rect(0, 15, 32, 16, (190, 190, 190))
+    c.save(os.path.join(ROOT, 'sprites', 'conduitplug.png'))
 
 
 def supply_cable_icon(name, band):
@@ -1157,7 +1244,10 @@ def generator_set(folder, icon_name, body):
     m.box('main', 'main', (-0.45, 0.4, -0.3), (-0.4, 1.1, 0.3), s['panel'])
     m.box('main', 'main', (-0.46, 0.75, -0.2), (-0.45, 1.0, 0.1), s['white'], faces='x')
     m.box('lamp', 'main', (-0.47, 0.8, 0.15), (-0.45, 0.9, 0.25), s['green'])
-    m.box('main', 'main', (-0.47, -0.4, -0.12), (-0.4, -0.2, 0.12), s['brass'])
+    t = port_swatches(c)
+    m.box('main', 'main', (-0.47, -0.4, -0.12), (-0.4, -0.2, 0.12), t['loads'])
+    m.box('main', 'main', (-0.3, -0.45, -0.47), (-0.1, -0.25, -0.42), t['signal_in'])
+    m.box('main', 'main', (-0.3, -0.45, 0.42), (-0.1, -0.25, 0.47), t['signal_out'])
     m.write(folder, {'main': folder + '.png'})
     c.save(os.path.join(MODEL, folder, folder + '.png'))
 
@@ -1249,7 +1339,8 @@ def battery_container():
     c = Canvas(64, 64)
     s = swatches(c, [('body', (225, 228, 230), 4), ('rib', (190, 194, 198), 4), ('dark', BLACK, 3),
                      ('fan', (90, 95, 100), 4), ('green', GREEN, 0), ('brass', BRASS, 8), ('red', RED, 0),
-                     ('label', (60, 120, 200), 0)])
+                     ('label', (60, 120, 200), 0), ('lead', (120, 124, 130), 0), ('nicd', (230, 190, 40), 0),
+                     ('liion', (235, 120, 40), 0)])
     m = Model('batterycontainer', 64, 64)
     m.box('main', 'main', (-0.45, -0.5, -0.47), (3.45, 1.4, 0.47), s['body'])
     for x in [-0.3 + 0.25 * i for i in range(15)]:
@@ -1259,20 +1350,38 @@ def battery_container():
     for y in (0.1, 0.7):
         m.cylinder('main', 'main', 'x', (3.5, y + 0.2, 0.0), 0.22, 0.02, s['dark'], s['dark'])
     m.box('main', 'main', (-0.46, 0.6, -0.3), (-0.45, 1.1, 0.3), s['label'], faces='x')
-    m.box('battery_container', 'main', (-0.47, 0.2, -0.1), (-0.45, 0.35, 0.1), s['green'])
+    # The chemistry shows as a band along both long sides, and a lamp at the front.
+    for spec, colour in (('container', 'green'), ('container_leadacid', 'lead'), ('container_nicd', 'nicd'),
+                         ('container_liion', 'liion')):
+        m.box('battery_' + spec, 'main', (-0.47, 0.2, -0.1), (-0.45, 0.35, 0.1), s[colour])
+        m.box('battery_' + spec, 'main', (-0.3, 1.15, -0.48), (3.3, 1.25, 0.48), s[colour], faces='zZ')
     m.box('plugPlus', 'main', (-0.2, -0.45, -0.5), (0.2, -0.25, -0.47), s['red'])
     m.box('plugMinus', 'main', (-0.2, -0.45, 0.47), (0.2, -0.25, 0.5), s['dark'])
     m.write('batterycontainer', {'main': 'batterycontainer.png'}, strings={'type': 'B'})
     c.save(os.path.join(MODEL, 'batterycontainer', 'batterycontainer.png'))
 
-    def draw(i):
-        i.rect(1, 9, 31, 27, (225, 228, 230))
-        i.frame(1, 9, 31, 27, (245, 245, 245), (150, 152, 156))
-        for x in range(4, 30, 3):
-            i.rect(x, 11, x + 1, 25, (190, 194, 198))
-        i.rect(3, 13, 9, 18, (60, 120, 200))
-        i.rect(27, 12, 30, 24, (90, 95, 100))
-    icon('batterycontainer', draw)
+    def drawer(band, mark=None):
+        def draw(i):
+            i.rect(1, 9, 31, 27, (225, 228, 230))
+            i.frame(1, 9, 31, 27, (245, 245, 245), (150, 152, 156))
+            for x in range(4, 30, 3):
+                i.rect(x, 11, x + 1, 25, (190, 194, 198))
+            i.rect(2, 10, 27, 12, band)
+            i.rect(3, 13, 9, 18, (60, 120, 200))
+            i.rect(27, 12, 30, 24, (90, 95, 100))
+            if mark:
+                # The variant: a letter-like mark on the label.
+                i.rect(4, 20, 9, 24, (40, 40, 44))
+                i.rect(5, 21, 8, 23, mark)
+        return draw
+    green, lead, nicd, liion = GREEN, (120, 124, 130), (230, 190, 40), (235, 120, 40)
+    icon('batterycontainer', drawer(green))
+    icon('lead-acidbatterycontainer', drawer(lead))
+    icon('nickel-cadmiumbatterycontainer', drawer(nicd))
+    icon('lithium-ionbatterycontainer', drawer(liion))
+    icon('capacityorientedbatterycontainer', drawer(green, (80, 160, 255)))
+    icon('currentorientedbatterycontainer', drawer(green, (255, 220, 60)))
+    icon('lifeorientedbatterycontainer', drawer(green, (120, 230, 120)))
 
 
 def thermal_camera():
@@ -1288,6 +1397,139 @@ def thermal_camera():
                 col = (min(255, int(60 + 300 * t)), int(max(0, 220 * (t - 0.35))), int(max(0, 200 * (0.6 - t))))
                 i.set(x, y, col)
     icon('thermalcamera', draw, size=16, folder=ITEMS)
+
+
+def power_inverters():
+    """A hybrid inverter: a floor-standing cabinet with a screen and a green (on the grid) and an orange (islanded) lamp
+    at its front (-x); in white for 200 V and dark grey for 800 V. A central inverter: a cabinet two blocks long and
+    high, with vents and the same lamps."""
+    for folder, icon_name, body, band in (('hybridinverter', '200vhybridinverter', (226, 228, 230), BLUE),
+                                         ('hybridinverterlarge', '800vhybridinverter', (80, 84, 90), ORANGE)):
+        c = Canvas(64, 64)
+        s = swatches(c, [('body', body, 4), ('dark', BLACK, 3), ('screen', (20, 60, 90), 0), ('band', band, 0),
+                         ('green', GREEN, 0), ('orange', ORANGE, 0), ('vent', tuple(max(0, v - 45) for v in body), 3)])
+        m = Model(folder, 64, 64)
+        # Two blocks high: the cable terminals at the bottom, the screen at eye height.
+        m.box('main', 'main', (-0.3, -0.5, -0.42), (0.38, 1.4, 0.42), s['body'])
+        m.box('main', 'main', (-0.31, 1.25, -0.42), (0.38, 1.33, 0.42), s['band'])
+        m.box('main', 'main', (-0.31, 0.75, -0.25), (-0.3, 1.1, 0.15), s['screen'], faces='x')
+        for y in (-0.25, -0.12, 0.01, 0.14, 0.27):
+            m.box('main', 'main', (-0.31, y, -0.3), (-0.3, y + 0.06, 0.3), s['vent'], faces='x')
+        m.box('main', 'main', (-0.32, -0.48, -0.42), (0.38, -0.38, 0.42), s['dark'])
+        m.box('lampgrid', 'main', (-0.32, 1.0, 0.2), (-0.3, 1.08, 0.3), s['green'])
+        m.box('lampisland', 'main', (-0.32, 0.84, 0.2), (-0.3, 0.92, 0.3), s['orange'])
+        block_port_tab(m, c, 'front', 'loads', inner=0.3)
+        block_port_tab(m, c, 'back', 'grid', inner=0.38)
+        block_port_tab(m, c, 'left', 'solar', inner=0.42)
+        block_port_tab(m, c, 'right', 'battery', inner=0.42)
+        m.write(folder, {'main': folder + '.png'})
+        c.save(os.path.join(MODEL, folder, folder + '.png'))
+
+        def draw(i, body=body, band=band):
+            i.rect(10, 1, 22, 31, body)
+            i.frame(10, 1, 22, 31, tuple(min(255, v + 30) for v in body), tuple(max(0, v - 70) for v in body))
+            i.rect(11, 2, 21, 4, band)
+            i.rect(12, 7, 18, 12, (20, 60, 90))
+            i.rect(19, 7, 20, 8, GREEN)
+            i.rect(19, 10, 20, 11, ORANGE)
+            for y in (17, 20, 23, 26):
+                i.rect(12, y, 20, y + 1, tuple(max(0, v - 45) for v in body))
+            i.rect(10, 29, 22, 31, BLACK)
+        icon(icon_name, draw)
+
+    for folder, icon_name, body, band in (('wallinverter', '200vwallhybridinverter', (226, 228, 230), BLUE),
+                                         ('wallinverterlarge', '800vwallhybridinverter', (80, 84, 90), ORANGE)):
+        c = Canvas(64, 64)
+        s = swatches(c, [('body', body, 4), ('dark', BLACK, 3), ('screen', (20, 60, 90), 0), ('band', band, 0),
+                         ('green', GREEN, 0), ('orange', ORANGE, 0), ('vent', tuple(max(0, v - 45) for v in body), 3),
+                         ('conduit', (150, 152, 156), 4)])
+        m = Model(folder, 64, 64)
+        # Hung on the wall, off the floor, with conduits down to the floor at its left and right.
+        m.box('main', 'main', (0.22, 0.0, -0.4), (0.5, 1.35, 0.4), s['body'])
+        m.box('main', 'main', (0.21, 1.2, -0.4), (0.5, 1.27, 0.4), s['band'])
+        m.box('main', 'main', (0.21, 0.75, -0.22), (0.22, 1.05, 0.14), s['screen'], faces='x')
+        for y in (0.12, 0.24, 0.36):
+            m.box('main', 'main', (0.21, y, -0.28), (0.22, y + 0.05, 0.28), s['vent'], faces='x')
+        m.box('main', 'main', (0.21, 0.0, -0.4), (0.5, 0.06, 0.4), s['dark'])
+        t = port_swatches(c)
+        # The battery: a conduit down the wall and out to the front, at the floor.
+        m.box('main', 'main', (0.3, -0.5, -0.05), (0.4, 0.0, 0.05), s['conduit'])
+        m.box('main', 'main', (-0.5, -0.5, -0.06), (0.3, -0.4, 0.06), t['battery'])
+        # The grid on top; the panels and the loads out of the sides of the top block.
+        m.box('main', 'main', (0.3, 1.35, -0.06), (0.44, 1.5, 0.06), t['grid'])
+        m.box('main', 'main', (0.3, 0.95, -0.5), (0.44, 1.09, -0.4), t['solar'])
+        m.box('main', 'main', (0.3, 0.95, 0.4), (0.44, 1.09, 0.5), t['loads'])
+        m.box('lampgrid', 'main', (0.2, 0.97, 0.18), (0.22, 1.05, 0.28), s['green'])
+        m.box('lampisland', 'main', (0.2, 0.82, 0.18), (0.22, 0.9, 0.28), s['orange'])
+        m.write(folder, {'main': folder + '.png'})
+        c.save(os.path.join(MODEL, folder, folder + '.png'))
+
+        def draw(i, body=body, band=band):
+            i.rect(10, 2, 22, 26, body)
+            i.frame(10, 2, 22, 26, tuple(min(255, v + 30) for v in body), tuple(max(0, v - 70) for v in body))
+            i.rect(11, 3, 21, 5, band)
+            i.rect(12, 8, 18, 13, (20, 60, 90))
+            i.rect(19, 8, 20, 9, GREEN)
+            i.rect(19, 11, 20, 12, ORANGE)
+            for y in (17, 20):
+                i.rect(12, y, 20, y + 1, tuple(max(0, v - 45) for v in body))
+            i.rect(11, 26, 13, 31, (150, 152, 156))
+            i.rect(19, 26, 21, 31, (150, 152, 156))
+        icon(icon_name, draw)
+
+    c = Canvas(64, 64)
+    body = (170, 176, 182)
+    s = swatches(c, [('body', body, 4), ('dark', BLACK, 3), ('screen', (20, 60, 90), 0), ('band', (150, 60, 200), 0),
+                     ('green', GREEN, 0), ('orange', ORANGE, 0), ('vent', (110, 115, 120), 3)])
+    m = Model('centralinverter', 64, 64)
+    m.box('main', 'main', (-0.45, -0.5, -0.45), (1.45, 1.35, 0.45), s['body'])
+    m.box('main', 'main', (-0.46, 1.2, -0.45), (1.45, 1.28, 0.45), s['band'])
+    m.box('main', 'main', (-0.46, 0.7, -0.3), (-0.45, 1.0, 0.1), s['screen'], faces='x')
+    for x in [-0.3 + 0.2 * i for i in range(9)]:
+        for z, f in ((-0.455, 'z'), (0.45, 'Z')):
+            m.box('main', 'main', (x, 0.0, min(z, z + 0.005)), (x + 0.12, 1.0, max(z, z + 0.005)), s['vent'], faces=f)
+    m.box('lampgrid', 'main', (-0.47, 0.9, 0.18), (-0.45, 0.98, 0.28), s['green'])
+    m.box('lampisland', 'main', (-0.47, 0.76, 0.18), (-0.45, 0.84, 0.28), s['orange'])
+    block_port_tab(m, c, 'front', 'grid', inner=0.45)
+    block_port_tab(m, c, 'left', 'solar', inner=0.45)
+    block_port_tab(m, c, 'right', 'solar', inner=0.45)
+    m.write('centralinverter', {'main': 'centralinverter.png'})
+    c.save(os.path.join(MODEL, 'centralinverter', 'centralinverter.png'))
+
+    def draw(i):
+        i.rect(2, 4, 30, 30, body)
+        i.frame(2, 4, 30, 30, (210, 214, 218), (100, 104, 108))
+        i.rect(3, 5, 29, 7, (150, 60, 200))
+        i.rect(4, 10, 12, 16, (20, 60, 90))
+        i.rect(13, 10, 15, 12, GREEN)
+        for x in range(17, 29, 3):
+            i.rect(x, 10, x + 1, 28, (110, 115, 120))
+    icon('centralsolarinverter', draw)
+
+
+def cell_packs():
+    """Cell packs: six cells strapped together, in the colour of their chemistry, with a mark for the variants."""
+    def drawer(cell, mark=None):
+        def draw(i):
+            for cx in (4, 13, 22):
+                for cy in (6, 17):
+                    i.rect(cx, cy, cx + 7, cy + 10, cell)
+                    i.frame(cx, cy, cx + 7, cy + 10, tuple(min(255, v + 50) for v in cell), tuple(max(0, v - 60) for v in cell))
+                    i.rect(cx + 2, cy - 1, cx + 5, cy, (200, 200, 200))
+            i.rect(2, 11, 30, 13, (60, 62, 66))
+            i.rect(2, 22, 30, 24, (60, 62, 66))
+            if mark:
+                i.rect(24, 26, 30, 31, (40, 40, 44))
+                i.rect(25, 27, 29, 30, mark)
+        return draw
+    lfp, lead, nicd, liion = (70, 150, 90), (120, 124, 130), (230, 190, 40), (235, 120, 40)
+    icon('lifepo4cellpack', drawer(lfp))
+    icon('lead-acidcellpack', drawer(lead))
+    icon('nickel-cadmiumcellpack', drawer(nicd))
+    icon('lithium-ioncellpack', drawer(liion))
+    icon('capacityorientedlifepo4cellpack', drawer(lfp, (80, 160, 255)))
+    icon('currentorientedlifepo4cellpack', drawer(lfp, (255, 220, 60)))
+    icon('lifeorientedlifepo4cellpack', drawer(lfp, (120, 230, 120)))
 
 
 if __name__ == '__main__':
@@ -1319,10 +1561,28 @@ if __name__ == '__main__':
     warning_signs()
     pole_devices()
     battery_container()
+    power_inverters()
+    power_conduits()
+    cell_packs()
     # Solar inverters: the MPPT controller's model, in white with an orange band.
     copy_model('mpptcontroller', 'mpptcontroller', 'solarinverter', 'solarinverter', {'mpptcontroller.png': 'solarinverter.png'})
     recolour(os.path.join(MODEL, 'mpptcontroller', 'mpptcontroller.png'), os.path.join(MODEL, 'solarinverter', 'solarinverter.png'),
              lambda x, y, p: [min(255, p[2] + 120), min(255, p[1] + 110), min(255, p[0] + 60), p[3]] if p[2] > p[0] + 40 else p)
+    # Their back port is not a battery: repaint its tab, blue for the grid, green for the loads of an off-grid one.
+    copy_model('mpptcontroller', 'mpptcontroller', 'solarinverteroffgrid', 'solarinverteroffgrid',
+               {'mpptcontroller.png': 'solarinverteroffgrid.png'})
+    for folder, colour in (('solarinverter', PORT_COLOURS['grid']), ('solarinverteroffgrid', PORT_COLOURS['loads'])):
+        src = os.path.join(MODEL, 'solarinverter', 'solarinverter.png')
+        dst = os.path.join(MODEL, folder, folder + '.png')
+        battery_slot = list(PORT_COLOURS).index('battery') * 8
+
+        def paint(x, y, px, slot=battery_slot, colour=colour):
+            if 24 <= y < 32 and 0 <= x < 64 and x // 8 * 8 <= x < 64:
+                kind = list(PORT_COLOURS)[x // 8]
+                rgb = colour if x // 8 * 8 == slot else PORT_COLOURS[kind]
+                return [rgb[0], rgb[1], rgb[2], 255]
+            return px
+        recolour(src, dst, paint)
     for name in ('200vgrid-tiesolarinverter', '800vgrid-tiesolarinverter', '200voff-gridsolarinverter'):
         recolour(os.path.join(ICONS, 'mpptchargecontroller.png'), os.path.join(ICONS, name + '.png'),
                  lambda x, y, p: [min(255, p[2] + 120), min(255, p[1] + 110), min(255, p[0] + 60), p[3]] if p[2] > p[0] + 40 else p)

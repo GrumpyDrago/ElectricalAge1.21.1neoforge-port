@@ -77,6 +77,8 @@ object ElnRecipeTests {
         // Not finished, or replaced by something else.
         "removed_from_mod_copper_thermal_cable", "conduit", "signal_20h_inductor", "signal_switch_6211", "signal_switch_with_led",
         "power_inductor_80", "power_capacitor_84", "legacy_dc_dc_converter", "ferrite_ingot", "nibble_memory_chip",
+        // Replaced by the power conduits; they turn into conduits.
+        "50v_power_bundle_cable", "200v_power_bundle_cable", "800v_power_bundle_cable",
         // More wires than the combiner takes.
         "copper_8c_18_awg_cable_300v", "copper_8c_20_awg_cable_300v",
         // Off unless configured.

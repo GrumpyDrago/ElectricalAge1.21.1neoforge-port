@@ -52,6 +52,8 @@ abstract class NodeBase {
     var nodeConnectionList = ArrayList<NodeConnection>(4)
     private var initialized = false
     private var isAdded = false
+    /** Whether it is connected into the simulation. */
+    val connected: Boolean get() = isAdded
     var needPublish = false
         set(value) {
             if (value && !field) NodeManager.instance?.publishLater(this)
@@ -253,8 +255,28 @@ abstract class NodeBase {
                     for (lrdu in LRDU.values()) {
                         tryConnectTwoNode(this, dir, lrdu, otherNode, dir.inverse, lrdu.inverseIfLR())
                     }
+                } else if (otherNode == null && this is SixNode) {
+                    connectToGhostPort(dir)
                 }
             }
+        }
+    }
+
+    /**
+     * A cable beside the ghost block of a machine that takes cables there (see
+     * [mods.eln.node.transparent.TransparentNodeElement.ghostPort]) joins the machine itself.
+     */
+    private fun connectToGhostPort(dir: Direction) {
+        val p = intArrayOf(coordinate.x, coordinate.y, coordinate.z)
+        dir.applyTo(p, 1)
+        val ghost = Eln.ghostManager.getGhost(Coordinate(p[0], p[1], p[2], coordinate.dimension)) ?: return
+        val ownerAt = ghost.observatorCoordonate ?: return
+        val owner = NodeManager.instance!!.getNodeFromCoordonate(ownerAt) as? mods.eln.node.transparent.TransparentNode ?: return
+        if (!owner.connected) return
+        val element = owner.element ?: return
+        for (lrdu in LRDU.values()) {
+            val key = element.ghostPort(p[0] - ownerAt.x, p[1] - ownerAt.y, p[2] - ownerAt.z, dir.inverse, lrdu.inverseIfLR()) ?: continue
+            tryConnectTwoNode(this, dir, lrdu, owner, key.first, key.second)
         }
     }
 

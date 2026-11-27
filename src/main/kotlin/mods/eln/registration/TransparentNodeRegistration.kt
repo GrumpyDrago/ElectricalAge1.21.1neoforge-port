@@ -59,6 +59,8 @@ import kotlin.math.pow
 
 object TransparentNodeRegistration {
     private const val LARGE_MACHINE_VOLUME_SCALE = 27f
+    /** How many times faster than in air a battery container sheds its heat, by its built-in liquid cooling. */
+    const val CONTAINER_COOLING = 6.0
     private val LARGE_MACHINE_MODEL_SCALE = Math.cbrt(LARGE_MACHINE_VOLUME_SCALE.toDouble()).toFloat()
 
     private fun createLargeMachineGhostGroup(): GhostGroup {
@@ -141,6 +143,7 @@ object TransparentNodeRegistration {
         registerTurret(66)
         registerFuelGenerator(67)
         registerGeneratorSets(72)
+        registerPowerInverters(73)
         registerFloodlight(68)
         registerFestive(69)
         registerFab(70)
@@ -1114,23 +1117,43 @@ object TransparentNodeRegistration {
 
         // The battery container, added on the expansion-testing branch: a grid-scale LiFePO4 bank at 800 V, four blocks
         // long and two high, with liquid cooling and a BMS built in. 100 kW for about 12 minutes.
-        run {
+        // The other containers are the same LiFePO4 one's multiples of their chemistry, like the batteries, and its
+        // variants keep 800 V (a grid tier): capacity trades power for time, current time for power, life never wears.
+        fun container(
+            sub: Int, name: String, chemistry: BatteryChemistry, spec: String, power: Double, time: Double,
+            efficiency: Double, life: Double, warmLimit: Double, variant: Variant = Variant.STANDARD
+        ) {
             val desc = BatteryDescriptor(
-                TR_NAME(I18N.Type.NONE, "Battery Container"), "BatteryContainer", 0.5, true, true,
-                BatteryChemistry.LITHIUM_IRON_PHOSPHATE.voltageFunction, Eln.HVU, 100e3 * 1.2, 0.0, 100e3,
-                720.0 * instance.batteryCapacityFactor, 0.97, instance.stdBatteryHalfLife * 6, heatTIme * 1.5, 90.0, -100.0
+                name, "BatteryContainer", 0.5, true, variant.wears,
+                chemistry.voltageFunction, Eln.HVU, power * variant.power * 1.2, 0.0, power * variant.power,
+                time * variant.time * instance.batteryCapacityFactor, efficiency,
+                instance.stdBatteryHalfLife * life * variant.life, heatTIme * warmLimit / 60.0, warmLimit, -100.0
             )
-            desc.chemistry = BatteryChemistry.LITHIUM_IRON_PHOSPHATE
-            desc.setRenderSpec("container")
+            desc.chemistry = chemistry
+            desc.setRenderSpec(spec)
             desc.setCurrentDrop(desc.electricalU * 1.2, desc.electricalStdP * 1.0)
-            desc.builtInCooling = 6.0
+            desc.builtInCooling = CONTAINER_COOLING
             desc.builtInBms = true
             val g = GhostGroup()
             g.addRectangle(0, 3, 0, 1, 0, 0)
             g.removeElement(0, 0, 0)
             desc.ghostGroup = g
-            transparentNodeItem.addDescriptor(28 + (id shl 6), desc)
+            transparentNodeItem.addDescriptor(sub + (id shl 6), desc)
         }
+        val lfp = BatteryChemistry.LITHIUM_IRON_PHOSPHATE
+        container(28, TR_NAME(I18N.Type.NONE, "Battery Container"), lfp, "container", 100e3, 720.0, 0.97, 6.0, 90.0)
+        container(29, TR_NAME(I18N.Type.NONE, "Lead-Acid Battery Container"), BatteryChemistry.LEAD_ACID, "container_leadacid",
+            50e3, 864.0, 0.9, 1.5, 60.0)
+        container(30, TR_NAME(I18N.Type.NONE, "Nickel-Cadmium Battery Container"), BatteryChemistry.NICKEL_CADMIUM, "container_nicd",
+            66.7e3, 482.0, 0.93, 4.0, 70.0)
+        container(31, TR_NAME(I18N.Type.NONE, "Lithium-Ion Battery Container"), BatteryChemistry.LITHIUM_ION, "container_liion",
+            66.7e3, 1080.0, 0.97, 2.0, 130.0)
+        container(32, TR_NAME(I18N.Type.NONE, "Capacity Oriented Battery Container"), lfp, "container", 100e3, 720.0, 0.97, 6.0, 90.0,
+            Variant.CAPACITY)
+        container(33, TR_NAME(I18N.Type.NONE, "Current Oriented Battery Container"), lfp, "container", 100e3, 720.0, 0.97, 6.0, 90.0,
+            Variant.CURRENT)
+        container(34, TR_NAME(I18N.Type.NONE, "Life Oriented Battery Container"), lfp, "container", 100e3, 720.0, 0.97, 6.0, 90.0,
+            Variant.LIFE)
 
         // The four variants of the classic batteries, for each chemistry: the same multiples of their own
         // chemistry as the classic ones are of the cost oriented battery.
@@ -1290,6 +1313,56 @@ object TransparentNodeRegistration {
     }
 
     /** Diesel generator sets, added on the expansion-testing branch: the node at the front, three blocks long. */
+    /** Hybrid and central inverters, added on the expansion-testing branch. */
+    private fun registerPowerInverters(id: Int) {
+        // Hybrid inverters are a cabinet two blocks high: the cables join the bottom one, on all four sides.
+        fun tall(): GhostGroup {
+            val g = GhostGroup()
+            g.addRectangle(0, 0, 0, 1, 0, 0)
+            g.removeElement(0, 0, 0)
+            return g
+        }
+        run {
+            val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
+                TR_NAME(I18N.Type.NONE, "200V Hybrid Inverter"), Eln.obj.getObj("HybridInverter"), Eln.MVU, 10e3, 300.0, 40.0, true
+            ) { instance.mediumVoltageSupplyCableDescriptor }
+            d.ghostGroup = tall()
+            transparentNodeItem.addDescriptor(0 + (id shl 6), d)
+        }
+        run {
+            val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
+                TR_NAME(I18N.Type.NONE, "800V Hybrid Inverter"), Eln.obj.getObj("HybridInverterLarge"), Eln.HVU, 50e3, 300.0, 170.0, true
+            ) { instance.highVoltageSupplyCableDescriptor }
+            d.ghostGroup = tall()
+            transparentNodeItem.addDescriptor(1 + (id shl 6), d)
+        }
+        run {
+            val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
+                TR_NAME(I18N.Type.NONE, "Central Solar Inverter"), Eln.obj.getObj("CentralInverter"), Eln.VVU, 100e3, 300.0, 180.0, false
+            ) { instance.veryHighVoltageSupplyCableDescriptor }
+            val g = GhostGroup()
+            g.addRectangle(0, 1, 0, 1, 0, 0)
+            g.removeElement(0, 0, 0)
+            d.ghostGroup = g
+            transparentNodeItem.addDescriptor(2 + (id shl 6), d)
+        }
+        // Wall mounted, as most home inverters are: the same inside, thin, with two of its cables along the wall.
+        run {
+            val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
+                TR_NAME(I18N.Type.NONE, "200V Wall Hybrid Inverter"), Eln.obj.getObj("WallInverter"), Eln.MVU, 10e3, 300.0, 40.0, true, true
+            ) { instance.mediumVoltageSupplyCableDescriptor }
+            d.ghostGroup = tall()
+            transparentNodeItem.addDescriptor(3 + (id shl 6), d)
+        }
+        run {
+            val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
+                TR_NAME(I18N.Type.NONE, "800V Wall Hybrid Inverter"), Eln.obj.getObj("WallInverterLarge"), Eln.HVU, 50e3, 300.0, 170.0, true, true
+            ) { instance.highVoltageSupplyCableDescriptor }
+            d.ghostGroup = tall()
+            transparentNodeItem.addDescriptor(4 + (id shl 6), d)
+        }
+    }
+
     private fun registerGeneratorSets(id: Int) {
         fun ghosts(): GhostGroup {
             val g = GhostGroup()

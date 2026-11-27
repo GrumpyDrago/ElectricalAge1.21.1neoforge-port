@@ -564,8 +564,7 @@ object Utils {
                     oneStackDone = true
                     break
                 } else if (targetStack.isItemEqual(stack)) {
-                    // inventory.decrStackSize(idx, -stack.count);
-                    val transferMax = limit - targetStack.count
+                    val transferMax = minOf(limit, targetStack.maxStackSize) - targetStack.count
                     if (transferMax > 0) {
                         var transfer = stack!!.count
                         if (transfer > transferMax) transfer = transferMax
@@ -596,12 +595,11 @@ object Utils {
                     changed = true
                     break
                 } else if (targetStack.isItemEqual(stack)) {
-                    // inventory.decrStackSize(idx, -stack.count);
-                    val transferMax = limit - targetStack.count
+                    val transferMax = minOf(limit, targetStack.maxStackSize) - targetStack.count
                     if (transferMax > 0) {
                         var transfer = stack.count
                         if (transfer > transferMax) transfer = transferMax
-                        inventory.decrStackSize(slotsIdList[idx], -transfer)
+                        targetStack.count += transfer
                         stack.count -= transfer
                         if (transfer > 0) changed = true
                     }

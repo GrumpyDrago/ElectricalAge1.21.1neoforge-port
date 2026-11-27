@@ -72,6 +72,7 @@ object ItemRegistration {
         mapSharedGroup(15, Eln.creativeTabMachines)
         mapSharedGroup(16, Eln.creativeTabMachines)
         mapSharedGroup(17, Eln.creativeTabMachines)
+        mapSharedGroup(18, Eln.creativeTabMachines)
         mapSharedGroup(64, Eln.creativeTabOresMaterials)
         mapSharedGroup(65, Eln.creativeTabOresMaterials)
         mapSharedGroup(69, Eln.creativeTabOresMaterials)
@@ -112,6 +113,7 @@ object ItemRegistration {
         registerElectricalDrill(15)
         registerOreScanner(16)
         registerMiningPipe(17)
+        registerCellPacks(18)
         registerTreeResinAndRubber(64)
         registerRawCable(65)
         registerArc(69)
@@ -919,6 +921,25 @@ object ItemRegistration {
         }
     }
 
+    /**
+     * Cell packs, added on the expansion-testing branch: six batteries wired and strapped together, to build battery
+     * containers from. Crafting items only, they cannot be placed.
+     */
+    private fun registerCellPacks(id: Int) {
+        val text = I18N.tr("Six batteries wired and strapped together.\nA part for battery containers: it cannot be placed.")
+        for ((subId, name) in listOf(
+            0 to I18N.TR_NAME(I18N.Type.NONE, "LiFePO4 Cell Pack"),
+            1 to I18N.TR_NAME(I18N.Type.NONE, "Lead-Acid Cell Pack"),
+            2 to I18N.TR_NAME(I18N.Type.NONE, "Nickel-Cadmium Cell Pack"),
+            3 to I18N.TR_NAME(I18N.Type.NONE, "Lithium-Ion Cell Pack"),
+            4 to I18N.TR_NAME(I18N.Type.NONE, "Capacity Oriented LiFePO4 Cell Pack"),
+            5 to I18N.TR_NAME(I18N.Type.NONE, "Current Oriented LiFePO4 Cell Pack"),
+            6 to I18N.TR_NAME(I18N.Type.NONE, "Life Oriented LiFePO4 Cell Pack"),
+        )) {
+            Eln.sharedItem.addElement(subId + (id shl 6), mods.eln.gridnode.sectionalizer.SimpleToolDescriptor(name, text))
+        }
+    }
+
     private fun registerElectricalMotor(id: Int) {
         var subId: Int
         var completId: Int
@@ -1031,7 +1052,8 @@ object ItemRegistration {
             Eln.cutoutFuseElement = element
         }
         run {
-            subId = 8
+            // 8 is the Wireless Analyser's.
+            subId = 10
             completId = subId + (id shl 6)
             element = mods.eln.item.GridMapDescriptor(I18N.TR_NAME(I18N.Type.NONE, "Grid Map"))
             Eln.sharedItem.addElement(completId, element)

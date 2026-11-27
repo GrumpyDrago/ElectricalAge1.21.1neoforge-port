@@ -385,13 +385,19 @@ object ElnExpansionTests {
     @GameTest(template = EMPTY, timeoutTicks = 20)
     @JvmStatic
     fun batteriesStayCoolAtRatedPower(helper: GameTestHelper) {
-        for (name in listOf("Cost Oriented Battery", "Capacity Oriented Battery", "Lead-Acid Battery", "Lithium-Ion Battery")) {
-            val d = Eln.transparentNodeItem.getDescriptor(Eln.findItemStack(name, 1)) as BatteryDescriptor
-            val current = d.electricalStdP / d.electricalU
-            val rise = current * current * d.electricalRs * 2 * d.thermalRp
-            // Steady state at rated power, in a hot place: under the limit with room to spare.
-            helper.assertTrue(BatteryDescriptor.DESIGN_AMBIENT + rise < d.thermalWarmLimit - 5,
-                "$name rises $rise °C at its rated power")
+        // Cooling is welcome, never needed: every battery and container, with nothing around it, stays under its
+        // limit at its rated power in a hot place, and at its peak power in a mild one.
+        val batteries = Eln.transparentNodeItem.descriptors.filterIsInstance<BatteryDescriptor>()
+        helper.assertTrue(batteries.size >= 30, "only ${batteries.size} batteries")
+        for (d in batteries) {
+            fun rise(power: Double): Double {
+                val current = power / d.electricalU
+                return current * current * d.electricalRs * 2 * d.thermalRp / d.builtInCooling
+            }
+            helper.assertTrue(BatteryDescriptor.DESIGN_AMBIENT + rise(d.electricalStdP) < d.thermalWarmLimit - 5,
+                "${d.name} rises ${rise(d.electricalStdP)} °C at its rated power")
+            helper.assertTrue(20 + rise(d.electricalPMax) < d.thermalWarmLimit - 5,
+                "${d.name} rises ${rise(d.electricalPMax)} °C at its peak power")
         }
         helper.succeed()
     }
@@ -426,6 +432,67 @@ object ElnExpansionTests {
             helper.assertTrue(NodeManager.instance!!.getNodeFromCoordonate(box.sixNode!!.coordinate) != null, "the box burned out")
             helper.succeed()
         }
+    }
+
+    /** A breaker box feeds a conduit line for line; a plain cable out of the conduit, on the red line, carries it. */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @JvmStatic
+    fun breakerBoxFeedsAConduit(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        source(helper, player, BlockPos(1, 1, 5), 200.0)
+        val box = part<BreakerBoxElement>(helper, player, "200V Breaker Box", BlockPos(2, 1, 5), McDirection.WEST)
+        val conduit = placeSix(helper, player, "200V Power Conduit", BlockPos(3, 1, 5)).getElement(Direction.YN)
+            as mods.eln.sixnode.electricalcable.PowerConduitElement
+        conduit.sideLine[Direction.YN.getLRDUGoingTo(Direction.from(McDirection.EAST))!!.toInt()] = RED
+        val out = cable(helper, player, "Medium Voltage Cable", BlockPos(4, 1, 5), 0)
+        source(helper, player, BlockPos(5, 1, 5), 199.0)
+        conduit.sixNode!!.reconnect()
+        box.sixNode!!.reconnect()
+        helper.runAfterDelay(60) {
+            helper.assertTrue(abs(out.electricalLoad.current) > 1, "no current: ${out.electricalLoad.current} A")
+            helper.assertTrue(conduit.bundleLoads[RED].voltage > 197, "red line at ${conduit.bundleLoads[RED].voltage} V")
+            helper.assertTrue(box.logic.state.all { it == BreakerBoxLogic.State.ON }, "a breaker tripped: ${box.logic.state.toList()}")
+            helper.succeed()
+        }
+    }
+
+    /**
+     * Machines stack what they make: four sand give four glass in the electrical furnace, four coal ore twelve coal in
+     * the macerator. Their output used to vanish every second item (a negative decrStackSize on a 1.21 stack).
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun machinesStackTheirOutput(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        fun field(o: Any, name: String): Any {
+            var c: Class<*>? = o.javaClass
+            while (c != null) {
+                try { return c.getDeclaredField(name).apply { isAccessible = true }.get(o) } catch (_: NoSuchFieldException) { c = c.superclass }
+            }
+            throw IllegalStateException("no $name")
+        }
+        val furnace = placeTransparent(helper, player, "Electrical Furnace", BlockPos(3, 1, 3)).element
+            as mods.eln.transparentnode.electricalfurnace.ElectricalFurnaceElement
+        val fInv = furnace.inventory!!
+        fInv.setInventorySlotContents(mods.eln.transparentnode.electricalfurnace.ElectricalFurnaceElement.inSlotId,
+            net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SAND, 4))
+        val fProcess = field(furnace, "slowRefreshProcess") as mods.eln.transparentnode.electricalfurnace.ElectricalFurnaceProcess
+        repeat(4) { fProcess.smeltItem() }
+        val glass = fInv.getStackInSlot(mods.eln.transparentnode.electricalfurnace.ElectricalFurnaceElement.outSlotId)
+        helper.assertTrue(glass?.item == net.minecraft.world.item.Items.GLASS && glass.count == 4, "the furnace made $glass")
+
+        val macerator = placeTransparent(helper, player, "50V Macerator", BlockPos(7, 1, 3)).element
+            as mods.eln.transparentnode.electricalmachine.ElectricalMachineElement
+        val mInv = macerator.inventory!!
+        mInv.setInventorySlotContents(macerator.inSlotId, net.minecraft.world.item.ItemStack(Blocks.COAL_ORE, 4))
+        val mProcess = field(macerator, "slowRefreshProcess") as mods.eln.sim.ElectricalStackMachineProcess
+        repeat(4) { mProcess.smeltItem() }
+        val coal = (0 until macerator.inSlotId).sumOf { mInv.getStackInSlot(it)?.takeIf { s -> s.item == net.minecraft.world.item.Items.COAL }?.count ?: 0 }
+        helper.assertTrue(coal == 12, "the macerator made $coal coal")
+        helper.assertTrue(mInv.getStackInSlot(macerator.inSlotId)?.isEmpty != false, "ore left: ${mInv.getStackInSlot(macerator.inSlotId)}")
+        helper.succeed()
     }
 
     /** A 50 V box fed 200 V burns out. */
@@ -719,6 +786,183 @@ object ElnExpansionTests {
                 helper.assertTrue(!inverter.gridPresent, "still sees a grid at ${inverter.outSource.restVoltage} V")
                 helper.assertTrue(inverter.outputPower < 1, "still feeds ${inverter.outputPower} W into a dead line")
             }
+            .thenSucceed()
+    }
+
+    /** A hybrid inverter with panels, a battery and a grid (all sources here) and a 2 kW load on its front. */
+    private class Hybrid(val inverter: mods.eln.transparentnode.inverter.PowerInverterElement,
+                         val grid: ElectricalSourceElement, val battery: ElectricalSourceElement)
+
+    private fun hybrid(helper: GameTestHelper, batteryVoltage: Double): Hybrid {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val inverter = placeTransparent(helper, player, "200V Hybrid Inverter", pos).element
+            as mods.eln.transparentnode.inverter.PowerInverterElement
+        source(helper, player, pos.relative(inverter.front.left().toForge()), 100.0)
+        val battery = source(helper, player, pos.relative(inverter.front.right().toForge()), batteryVoltage)
+        val grid = source(helper, player, pos.relative(inverter.front.inverse.toForge()), 200.0)
+        inverter.node!!.reconnect()
+        Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(inverter.loadLoad, null).setResistance(20.0))
+        return Hybrid(inverter, grid, battery)
+    }
+
+    /** In an outage it opens from the grid and runs the loads on its own; it joins the grid again when it is back. */
+    @GameTest(template = EMPTY, timeoutTicks = 600)
+    @JvmStatic
+    fun hybridInverterRunsTheLoadsThroughAnOutage(helper: GameTestHelper) {
+        val h = hybrid(helper, 200.0)
+        val inverter = h.inverter
+        helper.startSequence()
+            .thenWaitUntil { helper.assertTrue(inverter.gridOk && !inverter.islanded, "no grid: ${inverter.state()}") }
+            // In self-use, the sun runs the loads and little comes from the grid.
+            .thenExecute { inverter.computerCall("setMode", listOf("self_use")) }
+            .thenWaitUntil {
+                helper.assertTrue(inverter.outputPower > 1500, "gives the loads ${inverter.outputPower} W")
+                helper.assertTrue(inverter.importPower < 300, "buys ${inverter.importPower} W from the grid")
+            }
+            .thenExecute { h.grid.voltageSource.setVoltage(0.0) }
+            .thenWaitUntil {
+                helper.assertTrue(inverter.islanded, "not islanded: ${inverter.state()}")
+                helper.assertTrue(inverter.loadLoad.voltage in 185.0..210.0, "the loads get ${inverter.loadLoad.voltage} V")
+                helper.assertTrue(inverter.gridLoad.voltage < 20, "it powers the dead line: ${inverter.gridLoad.voltage} V")
+            }
+            .thenExecute { h.grid.voltageSource.setVoltage(200.0) }
+            .thenWaitUntil { helper.assertTrue(!inverter.islanded && inverter.gridOk, "not back on the grid: ${inverter.state()}") }
+            .thenSucceed()
+    }
+
+    /** With no grid and a low battery, it asks for a generator on its wireless channel, until the battery is full. */
+    @GameTest(template = EMPTY, timeoutTicks = 400)
+    @JvmStatic
+    fun hybridInverterAsksForAGenerator(helper: GameTestHelper) {
+        val h = hybrid(helper, 170.0)
+        val inverter = h.inverter
+        h.grid.voltageSource.setVoltage(0.0)
+        helper.startSequence()
+            .thenWaitUntil {
+                helper.assertTrue(inverter.generatorWanted, "no generator wanted at ${inverter.batteryVoltage} V")
+                val txs = mods.eln.sixnode.wirelesssignal.tx.WirelessSignalTxElement.channelMap[inverter.generatorChannel]
+                helper.assertTrue(txs?.any { it === inverter && it.value == 1.0 } == true, "no signal on ${inverter.generatorChannel}")
+            }
+            .thenExecute {
+                h.battery.voltageSource.setVoltage(220.0)
+                h.grid.voltageSource.setVoltage(200.0)
+            }
+            .thenWaitUntil { helper.assertTrue(!inverter.generatorWanted, "still wants a generator at ${inverter.batteryVoltage} V") }
+            .thenSucceed()
+    }
+
+    /**
+     * A wall hybrid inverter: the battery at the front of its bottom block, the grid on top, the panels and the loads
+     * at the left and right of its top block (its ghost), on cables along the wall. A cable on the floor beside its
+     * bottom block joins nothing.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 400)
+    @JvmStatic
+    fun wallHybridInverterTakesCablesOnItsTopBlock(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val inverter = placeTransparent(helper, player, "200V Wall Hybrid Inverter", pos).element
+            as mods.eln.transparentnode.inverter.PowerInverterElement
+        val back = inverter.front.inverse.toForge()
+        val up = pos.above()
+        val upLeft = up.relative(inverter.front.left().toForge())
+        val upRight = up.relative(inverter.front.right().toForge())
+        val above = up.above()
+        // The wall behind it and around it.
+        for (p in listOf(pos, up, upLeft, upRight, above, pos.relative(inverter.front.left().toForge())))
+            helper.setBlock(p.relative(back), Blocks.STONE)
+        fun onWall(at: BlockPos, voltage: Double): ElectricalSourceElement {
+            val a = helper.absolutePos(at)
+            helper.assertTrue(Eln.sixNodeItem.placeBlockAt(Eln.findItemStack("Electrical Source", 1), player, helper.level, a.x, a.y, a.z,
+                back.opposite.get3DDataValue()), "no source on the wall at $at")
+            val node = NodeManager.instance!!.getNodeFromCoordonate(Coordinate(a.x, a.y, a.z, helper.level)) as SixNode
+            return (node.getElement(Direction.from(back)) as ElectricalSourceElement).also { it.voltageSource.setVoltage(voltage) }
+        }
+        source(helper, player, pos.relative(inverter.front.toForge()), 200.0)
+        // On the floor beside the bottom block: it must not join the panel input.
+        source(helper, player, pos.relative(inverter.front.left().toForge()), 290.0)
+        onWall(upLeft, 100.0)
+        onWall(upRight, 190.0)
+        val grid = onWall(above, 200.0)
+        inverter.node!!.reconnect()
+        helper.startSequence()
+            .thenWaitUntil {
+                helper.assertTrue(inverter.gridOk, "no grid on top: ${inverter.state()}")
+                helper.assertTrue(inverter.pvLoads[0].voltage in 50.0..110.0, "panels at ${inverter.pvLoads[0].voltage} V")
+                helper.assertTrue(inverter.batteryVoltage > 150, "no battery at the front: ${inverter.batteryVoltage} V")
+            }
+            .thenExecute { grid.voltageSource.setVoltage(0.0) }
+            .thenWaitUntil {
+                helper.assertTrue(inverter.islanded, "not islanded: ${inverter.state()}")
+                helper.assertTrue(inverter.outputPower > 500, "gives the loads at the upper right ${inverter.outputPower} W")
+            }
+            .thenSucceed()
+    }
+
+    /** A source on the red line of a conduit reaches the next conduit on red; moved to orange, on orange; off, not at all. */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    @JvmStatic
+    fun conduitLinesArePickedPerSide(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val a = placeSix(helper, player, "200V Power Conduit", BlockPos(5, 1, 5)).getElement(Direction.YN)
+            as mods.eln.sixnode.electricalcable.PowerConduitElement
+        val b = placeSix(helper, player, "200V Power Conduit", BlockPos(4, 1, 5)).getElement(Direction.YN)
+            as mods.eln.sixnode.electricalcable.PowerConduitElement
+        source(helper, player, BlockPos(6, 1, 5), 200.0)
+        val east = Direction.YN.getLRDUGoingTo(Direction.from(McDirection.EAST))!!.toInt()
+        val west = Direction.YN.getLRDUGoingTo(Direction.from(McDirection.WEST))!!.toInt()
+        fun pick(line: Int) {
+            a.sideLine[east] = line
+            a.sixNode!!.reconnect()
+        }
+        pick(1)
+        helper.startSequence()
+            .thenWaitUntil {
+                helper.assertTrue(a.sideKind[east] == mods.eln.sixnode.electricalcable.PowerConduitElement.SINGLE, "the source is not on a side")
+                helper.assertTrue(a.sideKind[west] == mods.eln.sixnode.electricalcable.PowerConduitElement.ALL, "the conduits do not join all lines")
+                helper.assertTrue(abs(b.bundleLoads[1].voltage - 200) < 2, "red line at ${b.bundleLoads[1].voltage} V")
+            }
+            .thenExecute { pick(2) }
+            .thenWaitUntil { helper.assertTrue(abs(b.bundleLoads[2].voltage - 200) < 2, "orange line at ${b.bundleLoads[2].voltage} V") }
+            .thenExecute { pick(-1) }
+            .thenWaitUntil { helper.assertTrue(a.sideKind[east] == mods.eln.sixnode.electricalcable.PowerConduitElement.NOTHING, "an off side still joins") }
+            .thenSucceed()
+    }
+
+    /** A central inverter feeds a 3.2 kV grid, backs off when its voltage runs high, and can be told to stop. */
+    @GameTest(template = EMPTY, timeoutTicks = 500)
+    @JvmStatic
+    fun centralInverterFeedsBacksOffAndStops(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val inverter = placeTransparent(helper, player, "Central Solar Inverter", pos).element
+            as mods.eln.transparentnode.inverter.PowerInverterElement
+        source(helper, player, pos.relative(inverter.front.left().toForge()), 100.0)
+        source(helper, player, pos.relative(inverter.front.right().toForge()), 100.0)
+        val grid = source(helper, player, pos.relative(inverter.front.toForge()), 3200.0)
+        inverter.node!!.reconnect()
+        var full = 0.0
+        helper.startSequence()
+            .thenWaitUntil { helper.assertTrue(inverter.outputPower > 4000, "feeds ${inverter.outputPower} W, ${inverter.state()}") }
+            .thenExecute {
+                full = inverter.outputPower
+                grid.voltageSource.setVoltage(3200.0 * 1.065)
+            }
+            .thenWaitUntil {
+                helper.assertTrue(inverter.state() == "curtailed", "not backing off: ${inverter.state()}")
+                helper.assertTrue(inverter.outputPower < full * 0.5, "still feeds ${inverter.outputPower} W of $full")
+            }
+            .thenExecute {
+                grid.voltageSource.setVoltage(3200.0)
+                inverter.computerCall("setExporting", listOf(false))
+            }
+            .thenWaitUntil { helper.assertTrue(inverter.outputPower < 1, "feeds ${inverter.outputPower} W while told not to") }
+            .thenExecute { helper.assertTrue(inverter.energyToday > 0, "counted nothing") }
             .thenSucceed()
     }
 

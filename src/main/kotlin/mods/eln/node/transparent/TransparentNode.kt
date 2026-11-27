@@ -195,7 +195,27 @@ class TransparentNode : Node() {
 
     override fun connectJob() {
         super.connectJob()
+        connectGhostPorts()
         element!!.connectJob()
+    }
+
+    /** Joins the cables beside those of its ghost blocks that take cables. */
+    private fun connectGhostPorts() {
+        val e = element ?: return
+        for (o in e.ghostPortOffsets()) {
+            for (dir in Direction.values()) {
+                val p = intArrayOf(coordinate.x + o[0], coordinate.y + o[1], coordinate.z + o[2])
+                dir.applyTo(p, 1)
+                if (p[0] == coordinate.x && p[1] == coordinate.y && p[2] == coordinate.z) continue
+                val other = mods.eln.node.NodeManager.instance!!.getNodeFromCoordonate(
+                    mods.eln.misc.Coordinate(p[0], p[1], p[2], coordinate.dimension)) ?: continue
+                if (!other.connected) continue
+                for (lrdu in LRDU.values()) {
+                    val key = e.ghostPort(o[0], o[1], o[2], dir, lrdu) ?: continue
+                    tryConnectTwoNode(this, key.first, key.second, other, dir.inverse, lrdu.inverseIfLR())
+                }
+            }
+        }
     }
 
     override fun disconnectJob() {

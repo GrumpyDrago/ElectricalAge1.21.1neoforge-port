@@ -144,7 +144,9 @@ public class AutoMinerSlowProcess implements IProcess, INBTTReady {
                             miner.getInventory().setInventorySlotContents(AutoMinerContainer.MiningPipeSlotId, Eln.miningPipeDescriptor.newItemStack(1));
                             miner.getInventory().markDirty();
                         } else {
-                            miner.getInventory().decrStackSize(AutoMinerContainer.MiningPipeSlotId, -1);
+                            ItemStack pipes = miner.getInventory().getStackInSlot(AutoMinerContainer.MiningPipeSlotId);
+                            pipes.setCount(pipes.getCount() + 1);
+                            miner.getInventory().markDirty();
                         }
 
                         pipeLength--;

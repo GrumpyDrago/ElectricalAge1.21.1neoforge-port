@@ -385,8 +385,16 @@ class OvercurrentRelayElement(sixNode: SixNode, side: Direction, descriptor: Six
         val t = logic.timeToTrip(contact.current)
         if (logic.closed && t.isFinite()) info[tr("Trips in")] = Utils.plotTime("", t)
         if (logic.lastTripCurrent > 0) info[tr("Last trip")] = Utils.plotAmpere("", logic.lastTripCurrent)
+        mods.eln.misc.PortLabels.addTo(info, listOf(
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.front(), mods.eln.misc.PortLabels.Kind.SUPPLY, tr("Supply"), portConnected(front)),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.back(), mods.eln.misc.PortLabels.Kind.LOADS, tr("Load"), portConnected(front.inverse())),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.left(), mods.eln.misc.PortLabels.Kind.SIGNAL_OUT, tr("State signal"), portConnected(front.left())),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.right(), mods.eln.misc.PortLabels.Kind.SIGNAL_IN, tr("Remote trip"), portConnected(front.right()))
+        ))
         return info
     }
+
+    private fun portConnected(lrdu: LRDU) = sixNode?.lrduElementMask?.get(side, lrdu) == true
 
     override fun serializeState(stream: DataOutputStream) {
         stream.writeByte(logic.state.ordinal)

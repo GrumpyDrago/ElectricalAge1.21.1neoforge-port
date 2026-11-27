@@ -76,7 +76,7 @@ New sub ids only; no existing id moved.
 | `sharedItem` | `0x0E` meters | 5 | SCADA Linker |
 | `sharedItem` | `0x0E` meters | 6 | Hook Stick |
 | `sharedItem` | `0x0E` meters | 7 | Cutout Fuse |
-| `sharedItem` | `0x0E` meters | 8 | Grid Map |
+| `sharedItem` | `0x0E` meters | 10 | Grid Map (8 is the Wireless Analyser) |
 | `sharedItem` | `0x0E` meters | 9 | Cable Router |
 | `sixNodeItem` | `0x50` switchgear | 0 | Overcurrent Protection Relay |
 | `sixNodeItem` | `0x50` switchgear | 1 | Battery Management System |
@@ -98,7 +98,13 @@ New sub ids only; no existing id moved.
 | `sixNodeItem` | `0x54` | 1 | SCADA Transmitter |
 | `sixNodeItem` | `0x55` | 0-3 | High Voltage, Arc Flash, Authorized Personnel Only and Lockout Signs |
 | `transparentNodeItem` | `0x10` batteries | 28 | Battery Container |
+| `transparentNodeItem` | `0x10` batteries | 29-31 | Lead-Acid, Nickel-Cadmium and Lithium-Ion Battery Containers |
+| `transparentNodeItem` | `0x10` batteries | 32-34 | Capacity, Current and Life Oriented Battery Containers |
 | `transparentNodeItem` | `0x48` | 0-1 | Small and Large Diesel Generators |
+| `transparentNodeItem` | `0x49` | 0-2 | 200V and 800V Hybrid Inverters, Central Solar Inverter |
+| `transparentNodeItem` | `0x49` | 3-4 | 200V and 800V Wall Hybrid Inverters |
+| `sixNodeItem` | `0x53` | 7-9 | 50V, 200V and 800V Power Conduits |
+| `sharedItem` | `0x12` cell packs | 0-6 | LiFePO4, Lead-Acid, Nickel-Cadmium, Lithium-Ion, Capacity, Current and Life Oriented LiFePO4 Cell Packs |
 | `transparentNodeItem` | `0x7B` grid devices | 11-12 | Recloser Pole, Fuse Cutout Pole |
 | `transparentNodeItem` | `0x7B` grid devices | 9 | Distribution Substation |
 | `transparentNodeItem` | `0x7B` grid devices | 10 | Step-Up Substation |

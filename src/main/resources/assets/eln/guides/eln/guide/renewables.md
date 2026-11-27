@@ -9,6 +9,11 @@ item_ids:
   - eln:200v_grid_tie_solar_inverter
   - eln:800v_grid_tie_solar_inverter
   - eln:200v_off_grid_solar_inverter
+  - eln:200v_hybrid_inverter
+  - eln:800v_hybrid_inverter
+  - eln:central_solar_inverter
+  - eln:200v_wall_hybrid_inverter
+  - eln:800v_wall_hybrid_inverter
   - eln:small_diesel_generator
   - eln:large_diesel_generator
 ---
@@ -50,6 +55,50 @@ front, output + at the back, common negative on the right).
   stops (anti-islanding): it never powers a dead line someone may be working on.
 - An **off-grid inverter** (200 V) makes its own supply from the panels, for a place without a grid.
 
+Grid-tie inverters back off as the grid voltage rises above about 102 % of nominal, and give nothing at 108 %, so a
+street full of panels does not push its line too high. SCADA (the **Export** button) and computers can stop them
+feeding; Jade shows what they produced today.
+
+## Hybrid inverters
+
+<Row>
+  <ItemImage id="eln:200v_hybrid_inverter" />
+  <ItemImage id="eln:800v_hybrid_inverter" />
+  <ItemImage id="eln:200v_wall_hybrid_inverter" />
+  <ItemImage id="eln:800v_wall_hybrid_inverter" />
+</Row>
+
+Panels, a battery, the grid and your loads in one cabinet, two blocks high. Its cables join the bottom block:
+**front** to the loads, **back** to the grid, **left** to the panels (up to 300 V), **right** to the battery's + (its -
+to ground). The 200 V one handles 10 kW with a 200 V battery bank; the 800 V one 50 kW, with a battery container.
+
+The **wall** hybrid inverters are the same inside, hung on a wall: place one with its back to the wall. The
+**battery** comes in at the front of its bottom block, the **grid** on top of it, the **panels** at the left and the
+**loads** at the right of its top block, on cables along the wall. A floor one crafts into a wall one and back. Its screen sets what it does while the grid is up:
+
+- **Backup**: keeps the battery full for outages, from the sun and, when the sun is not enough, from the grid.
+- **Self-use**: runs the loads from the sun first, then the battery, and buys from the grid only what is missing;
+  spare sun charges the battery, then goes to the grid.
+- **Export**: sells the sun's power and the battery's, down to about half of it, to the grid.
+
+When the grid goes down it opens from it at once (its orange lamp lights) and runs the loads from the sun and the
+battery on its own, then joins the grid again when it has been back for five seconds. The **export limit** caps what it
+sends into the grid.
+
+**With a generator**: when the battery runs low and there is no grid, it sends a wireless signal on its generator
+channel (`Generator` unless set in its screen). Put a wireless receiver on that channel by the start pin of a
+generator set, and its power into the inverter's grid side (the small diesel set's 800 V straight into the 800 V
+hybrid; through a transformer for the 200 V one): the set starts, charges the battery, and stops when it is
+full. A cabin then runs on its own from sun, battery and a little diesel.
+
+## Central solar inverter
+
+<ItemImage id="eln:central_solar_inverter" />
+
+For solar farms: two panel inputs (left and right, each up to 300 V and 180 A), up to 100 kW, fed into 3.2 kV at its
+front, straight to a step-up substation. Two blocks long and two high. It stops without a grid and backs off when the
+grid voltage runs high, like the smaller ones.
+
 ## Diesel generator sets
 
 <Row>
@@ -59,7 +108,8 @@ front, output + at the back, common negative on the right).
 
 An engine and an alternator in one enclosure: the small one gives 800 V and 20 kW (use an 800V supply cable), the
 large one 3.2 kV and 120 kW (a 3200V supply cable, into a step-up substation). They burn diesel, gasoline or gas
-poured in with buckets or pipes, or coal and other solid fuel thrown in by hand.
+poured in with buckets or pipes; a bucket of diesel lasts the small set about two and a half minutes at full load.
+Coal and other solid fuel can be thrown in by hand, but a diesel engine burns it badly: it is for emergencies.
 
 Start one in its screen, by SCADA, by computer, or with a signal on its left side (a transfer switch's backup signal
 makes a standby set); its right side gives a signal while it runs. It cranks for a few seconds, then holds its

@@ -423,6 +423,8 @@ object ClientSmokeTest {
         later(10) { shot("exp_substations") }
         later(30) { look(x0 + 14.0, GROUND + 4.0, z + 14.0, 0f, 30f) }
         later(20) { shot("exp_new_parts") }
+        later(30) { look(x0 + 31.0, GROUND + 3.0, z + 15.5, 0f, 25f) }
+        later(20) { shot("exp_inverters") }
         later(30) { look(x0 + 22.0, GROUND + 9.0, z + 18.0, 0f, 35f) }
         later(30) { shot("exp_grid_chain") }
         later(5) { onServer { _, player -> mods.eln.item.GridMap.send(player) } }
@@ -523,21 +525,22 @@ object ClientSmokeTest {
                 }
                 is mods.eln.sixnode.breakerbox.BreakerBoxElement -> {
                     source(x + 1, z, 50.0)
-                    val bundle = when {
-                        name.startsWith("800V") -> "800V Power Bundle Cable"
-                        name.startsWith("50V") -> "50V Power Bundle Cable"
-                        else -> "200V Power Bundle Cable"
+                    val conduit = when {
+                        name.startsWith("800V") -> "800V Power Conduit"
+                        name.startsWith("50V") -> "50V Power Conduit"
+                        else -> "200V Power Conduit"
                     }
-                    six(bundle, x - 1, z)
-                    six(bundle, x - 2, z)
-                    val color = mods.eln.sixnode.electricalcable.ElectricalCableElement::class.java.getDeclaredField("color")
-                        .apply { isAccessible = true }
-                    // Red, blue and yellow off the sides of the bundle; red and yellow side by side stay apart.
-                    for ((at, c) in listOf(Pair(x - 2, z + 1) to 1, Pair(x - 2, z - 1) to 4, Pair(x - 1, z + 1) to 11)) {
-                        val cable = six("Medium Voltage Cable", at.first, at.second)?.getElement(Direction.YN) ?: continue
-                        color.setInt(cable, c)
-                        cable.sixNode!!.reconnect()
-                    }
+                    val near = six(conduit, x - 1, z)?.getElement(Direction.YN) as? mods.eln.sixnode.electricalcable.PowerConduitElement
+                    val far = six(conduit, x - 2, z)?.getElement(Direction.YN) as? mods.eln.sixnode.electricalcable.PowerConduitElement
+                    // Cables off the sides of the conduit, on the red, blue and yellow lines picked in its screen.
+                    val south = Direction.YN.getLRDUGoingTo(Direction.ZP)!!.toInt()
+                    val north = Direction.YN.getLRDUGoingTo(Direction.ZN)!!.toInt()
+                    far?.sideLine?.set(south, 1)
+                    far?.sideLine?.set(north, 5)
+                    near?.sideLine?.set(south, 3)
+                    for (at in listOf(Pair(x - 2, z + 1), Pair(x - 2, z - 1), Pair(x - 1, z + 1))) six("Medium Voltage Cable", at.first, at.second)
+                    near?.sixNode?.reconnect()
+                    far?.sixNode?.reconnect()
                     element.toggle(5)
                     element.toggle(3)
                     element.logic.state[3] = mods.eln.sixnode.breakerbox.BreakerBoxLogic.State.TRIPPED
@@ -575,6 +578,26 @@ object ClientSmokeTest {
         for ((x, name) in listOf(x0 + 2 to "Small Diesel Generator", x0 + 6 to "Large Diesel Generator", x0 + 10 to "Battery Container",
             x0 + 16 to "Recloser Pole", x0 + 19 to "Fuse Cutout Pole")) {
             if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 20, 1)) {
+                Eln.logger.error("SMOKE could not place {}", name)
+            }
+        }
+        for ((x, name) in listOf(x0 + 29 to "200V Hybrid Inverter", x0 + 31 to "800V Hybrid Inverter", x0 + 33 to "Central Solar Inverter")) {
+            if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 20, 1)) {
+                Eln.logger.error("SMOKE could not place {}", name)
+            }
+        }
+        // The wall hybrid inverters, on a wall behind them (front 1 faces -x, so the wall is at +x).
+        for (dz in 0..4) for (y in 0..2) level.setBlockAndUpdate(net.minecraft.core.BlockPos(x0 + 36, GROUND + y, z + 19 + dz),
+            net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState())
+        for ((dz, name) in listOf(0 to "200V Wall Hybrid Inverter", 3 to "800V Wall Hybrid Inverter")) {
+            if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x0 + 35, GROUND, z + 20 + dz, 1)) {
+                Eln.logger.error("SMOKE could not place {}", name)
+            }
+        }
+        // The other containers beside the first one, to show their colours.
+        for ((dx, name) in listOf(1 to "Lead-Acid Battery Container", 2 to "Nickel-Cadmium Battery Container",
+            3 to "Lithium-Ion Battery Container")) {
+            if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x0 + 10 + dx, GROUND, z + 20, 1)) {
                 Eln.logger.error("SMOKE could not place {}", name)
             }
         }

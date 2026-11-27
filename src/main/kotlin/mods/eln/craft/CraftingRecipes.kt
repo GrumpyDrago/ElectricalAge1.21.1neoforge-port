@@ -1282,9 +1282,35 @@ object CraftingRecipes {
         addRecipe(findItemStack("Cable Router"), " C", "S ", 'C', findItemStack("Low Voltage Cable"), 'S', ItemStack(Items.STICK))
         addRecipe(findItemStack("Hook Stick"), "  W", " S ", "S  ", 'W', "itemRubber", 'S', ItemStack(Items.STICK))
         addRecipe(Eln.findItemStack("Cutout Fuse", 4), "G", "C", "G", 'G', ItemStack(Blocks.GLASS), 'C', "ingotCopper")
-        addRecipe(findItemStack("Battery Container"), "BBB", "SMS", "III", 'B', findItemStack("LiFePO4 Battery"),
-            'S', findItemStack("800V Supply Cable"), 'M', findItemStack("Battery Management System"), 'I', "plateIron")
+        // Containers are expensive: six batteries make a cell pack, and three cell packs a container.
+        for ((container, pack, battery) in listOf(
+            Triple("Battery Container", "LiFePO4 Cell Pack", "LiFePO4 Battery"),
+            Triple("Lead-Acid Battery Container", "Lead-Acid Cell Pack", "Lead-Acid Battery"),
+            Triple("Nickel-Cadmium Battery Container", "Nickel-Cadmium Cell Pack", "Nickel-Cadmium Battery"),
+            Triple("Lithium-Ion Battery Container", "Lithium-Ion Cell Pack", "Lithium-Ion Battery"),
+            Triple("Capacity Oriented Battery Container", "Capacity Oriented LiFePO4 Cell Pack", "Capacity Oriented LiFePO4 Battery"),
+            Triple("Current Oriented Battery Container", "Current Oriented LiFePO4 Cell Pack", "Current Oriented LiFePO4 Battery"),
+            Triple("Life Oriented Battery Container", "Life Oriented LiFePO4 Cell Pack", "Life Oriented LiFePO4 Battery"),
+        )) {
+            addRecipe(findItemStack(pack), "BB", "BB", "BB", 'B', findItemStack(battery))
+            addRecipe(findItemStack(container), "PPP", "SMS", "III", 'P', findItemStack(pack),
+                'S', findItemStack("800V Supply Cable"), 'M', findItemStack("Battery Management System"), 'I', "plateIron")
+        }
         val mppt = findItemStack("MPPT Charge Controller")
+        addRecipe(findItemStack("200V Hybrid Inverter"), "GAG", "BMT", "III", 'G', findItemStack("200V Grid-Tie Solar Inverter"),
+            'A', Eln.dictAdvancedChip, 'B', findItemStack("Battery Management System"), 'M', findItemStack("Advanced Machine Block"),
+            'T', findItemStack("Automatic Transfer Switch"), 'I', "plateIron")
+        addRecipe(findItemStack("800V Hybrid Inverter"), "GAG", "BMT", "III", 'G', findItemStack("800V Grid-Tie Solar Inverter"),
+            'A', Eln.dictAdvancedChip, 'B', findItemStack("Battery Management System"), 'M', findItemStack("Advanced Machine Block"),
+            'T', findItemStack("Automatic Transfer Switch"), 'I', "plateIron")
+        // A wall hybrid inverter is a floor one rebuilt flat, and back.
+        addShapelessRecipe(findItemStack("200V Wall Hybrid Inverter"), findItemStack("200V Hybrid Inverter"))
+        addShapelessRecipe(findItemStack("200V Hybrid Inverter"), findItemStack("200V Wall Hybrid Inverter"))
+        addShapelessRecipe(findItemStack("800V Wall Hybrid Inverter"), findItemStack("800V Hybrid Inverter"))
+        addShapelessRecipe(findItemStack("800V Hybrid Inverter"), findItemStack("800V Wall Hybrid Inverter"))
+        addRecipe(findItemStack("Central Solar Inverter"), "GGG", "ACA", "SMS", 'G', findItemStack("800V Grid-Tie Solar Inverter"),
+            'A', Eln.dictAdvancedChip, 'C', findItemStack("3200V Supply Cable"), 'S', findItemStack("Overcurrent Protection Relay"),
+            'M', findItemStack("Advanced Machine Block"))
         addRecipe(findItemStack("200V Grid-Tie Solar Inverter"), "MC", "AR", 'M', mppt, 'C', findItemStack("Medium Voltage Cable"),
             'A', Eln.dictAdvancedChip, 'R', findItemStack("Overcurrent Protection Relay"))
         addRecipe(findItemStack("800V Grid-Tie Solar Inverter"), "MC", "AR", 'M', mppt, 'C', findItemStack("High Voltage Cable"),
@@ -1320,13 +1346,20 @@ object CraftingRecipes {
             findItemStack("200V Breaker Box"), "IBI", "BCB", "IBI", 'I', "plateIron", 'B', findItemStack("Electrical Breaker"),
             'C', medium
         )
-        addRecipe(Eln.findItemStack("200V Power Bundle Cable", 2), "MMM", "MRM", "MMM", 'M', medium, 'R', "itemRubber")
+        // Power conduits: eight cables in an iron pipe. Bundles, which they replace, turn into conduits.
+        for ((conduit, cable, bundle) in listOf(
+            Triple("50V Power Conduit", "Low Voltage Cable", "50V Power Bundle Cable"),
+            Triple("200V Power Conduit", "Medium Voltage Cable", "200V Power Bundle Cable"),
+            Triple("800V Power Conduit", "High Voltage Cable", "800V Power Bundle Cable"),
+        )) {
+            addRecipe(Eln.findItemStack(conduit, 2), "III", "CCC", "III", 'I', "plateIron", 'C', findItemStack(cable))
+            addShapelessRecipe(findItemStack(conduit), findItemStack(bundle))
+        }
         // Supply cables: four cables of their voltage twisted together, in rubber.
         for ((supply, cable) in listOf("50V Supply Cable" to "Low Voltage Cable", "200V Supply Cable" to "Medium Voltage Cable",
             "800V Supply Cable" to "High Voltage Cable")) {
             addRecipe(Eln.findItemStack(supply, 2), "CRC", "CRC", 'C', findItemStack(cable), 'R', "itemRubber")
         }
-        addRecipe(Eln.findItemStack("50V Power Bundle Cable", 2), "LLL", "LRL", "LLL", 'L', findItemStack("Low Voltage Cable"), 'R', "itemRubber")
         addRecipe(
             findItemStack("50V Breaker Box"), "IBI", "BCB", "IBI", 'I', "plateIron", 'B', findItemStack("Electrical Breaker"),
             'C', findItemStack("Low Voltage Cable")
@@ -1336,7 +1369,6 @@ object CraftingRecipes {
             findItemStack("800V Breaker Box"), "IBI", "BCB", "IBI", 'I', "plateIron", 'B', findItemStack("Electrical Breaker"),
             'C', high
         )
-        addRecipe(Eln.findItemStack("800V Power Bundle Cable", 2), "HHH", "HRH", "HHH", 'H', high, 'R', "itemRubber")
 
         val cable = findItemStack("Low Voltage Cable")
         addRecipe(

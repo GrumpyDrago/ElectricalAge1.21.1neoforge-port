@@ -117,7 +117,8 @@ public class ElectricalFurnaceProcess implements IProcess {
             if (inventory.getStackInSlot(ElectricalFurnaceElement.outSlotId) == null) {
                 inventory.setInventorySlotContents(ElectricalFurnaceElement.outSlotId, var1.copy());
             } else if (Mc.isItemEqual(inventory.getStackInSlot(ElectricalFurnaceElement.outSlotId), var1)) {
-                inventory.decrStackSize(ElectricalFurnaceElement.outSlotId, -var1.getCount());
+                ItemStack out = inventory.getStackInSlot(ElectricalFurnaceElement.outSlotId);
+                out.setCount(out.getCount() + var1.getCount());
             }
 
             inventory.decrStackSize(ElectricalFurnaceElement.inSlotId, 1);

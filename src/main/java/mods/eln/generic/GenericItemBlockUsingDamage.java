@@ -31,6 +31,11 @@ public abstract class GenericItemBlockUsingDamage<Descriptor extends GenericItem
     }
 
     private void create(int damage, Descriptor descriptor) {
+        Descriptor taken = subItemList.get(damage);
+        if (taken != null) {
+            throw new IllegalStateException("Id " + (damage >> 6) + ":" + (damage & 63) + " of " + descriptor.name
+                + " is already taken by " + taken.name);
+        }
         subItemList.put(damage, descriptor);
         DescriptorItem item = newItem(damage, descriptor);
         ElnRegistry.registerItem(ElnRegistry.uniquePath(Mc.registryPath(descriptor.name), damage), item);

@@ -337,8 +337,14 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
             }
             info[PowerBundle.colorName(i)] = line
         }
+        mods.eln.misc.PortLabels.addTo(info, listOf(
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.front(), mods.eln.misc.PortLabels.Kind.SUPPLY, tr("Supply"), portConnected(front)),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.back(), mods.eln.misc.PortLabels.Kind.LOADS, tr("Circuits"), portConnected(front.inverse()))
+        ))
         return info
     }
+
+    private fun portConnected(lrdu: LRDU) = sixNode?.lrduElementMask?.get(side, lrdu) == true
 
     override fun hasGui() = true
 

@@ -576,6 +576,84 @@ Right: running signal.
 
 More: [renewables](renewables.md).
 
+## 200V Hybrid Inverter
+
+<ItemImage id="eln:200v_hybrid_inverter" />
+
+Nominal voltage: 200V  
+Rated power:  10.0kW  
+Maximum input voltage:  300V  
+Solar panels, a battery, the grid and your  
+loads in one: it keeps the battery charged,  
+runs the loads through an outage, and can  
+start a generator when the battery runs low.  
+Front: loads. Back: grid. Left: panels. Right: battery.  
+
+More: [renewables](renewables.md).
+
+## 800V Hybrid Inverter
+
+<ItemImage id="eln:800v_hybrid_inverter" />
+
+Nominal voltage: 800V  
+Rated power:  50.0kW  
+Maximum input voltage:  300V  
+Solar panels, a battery, the grid and your  
+loads in one: it keeps the battery charged,  
+runs the loads through an outage, and can  
+start a generator when the battery runs low.  
+Front: loads. Back: grid. Left: panels. Right: battery.  
+
+More: [renewables](renewables.md).
+
+## Central Solar Inverter
+
+<ItemImage id="eln:central_solar_inverter" />
+
+Nominal voltage: 3.20kV  
+Rated power:  100KW  
+Maximum input voltage:  300V  
+Feeds a solar farm into the grid. Stops  
+when the grid is down, and backs off when  
+its voltage runs high.  
+Front: grid. Left and right: panels.  
+
+More: [renewables](renewables.md).
+
+## 200V Wall Hybrid Inverter
+
+<ItemImage id="eln:200v_wall_hybrid_inverter" />
+
+Nominal voltage: 200V  
+Rated power:  10.0kW  
+Maximum input voltage:  300V  
+Solar panels, a battery, the grid and your  
+loads in one: it keeps the battery charged,  
+runs the loads through an outage, and can  
+start a generator when the battery runs low.  
+Mount it with its back to a wall.  
+Bottom front: battery. Top: grid.  
+Upper left: panels. Upper right: loads.  
+
+More: [renewables](renewables.md).
+
+## 800V Wall Hybrid Inverter
+
+<ItemImage id="eln:800v_wall_hybrid_inverter" />
+
+Nominal voltage: 800V  
+Rated power:  50.0kW  
+Maximum input voltage:  300V  
+Solar panels, a battery, the grid and your  
+loads in one: it keeps the battery charged,  
+runs the loads through an outage, and can  
+start a generator when the battery runs low.  
+Mount it with its back to a wall.  
+Bottom front: battery. Top: grid.  
+Upper left: panels. Upper right: loads.  
+
+More: [renewables](renewables.md).
+
 ## Copper Ore
 
 <ItemImage id="eln:copper_ore" />

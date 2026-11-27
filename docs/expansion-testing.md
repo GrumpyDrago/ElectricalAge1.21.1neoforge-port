@@ -338,3 +338,52 @@ classes. Client-only code (renders, screens, the grid map screen, sounds) is beh
 packets are not sent to players whose client lacks the mod's channel. Not tested yet: two real clients on one server
 (`runServer` needs the Minecraft EULA accepted by the user).
 
+## Hybrid and central inverters (2.0.0-testing.7)
+
+`transparentnode/inverter/PowerInverter.kt`. Each panel input has its own `MpptLogic` and input resistor. The output
+is a `ChargerSource` on the front load; a hybrid inverter adds a `ChargerSource` charging the battery, a resistor
+drawing from it, a resistor drawing from the grid (to charge in backup mode), and a `ResistorSwitch` between the grid
+(back) and the loads (front).
+
+The grid is judged from the Thevenin voltage the output source sees without itself, so the inverter's own output
+never makes a dead line look alive: when it leaves 85-110 % of nominal the contact opens (islanded) and the output
+holds the nominal voltage; the contact closes again after 5 s of steady grid. The battery's state is read from its
+rest voltage (flat about 0.84, full about 1.1 of nominal). Power flows are set each step from the previous step's
+measured output and charge (the loads' demand is output + import through the contact), per mode: backup keeps the
+battery full, self-use covers the loads from sun then battery, export sells sun and battery down to half.
+
+A hybrid inverter is an `IWirelessSignalTx` on its generator channel: 1 while the battery is low with no grid, until
+it is full. Grid-tie inverters (these and the six-node ones) scale their output from 1 at 102 % grid voltage to 0 at
+108 % (volt-watt), take `setExporting` from SCADA and computers, and count the energy produced each Minecraft day.
+
+## Cell packs (2.0.0-testing.7)
+
+Shared items in group 18, crafting parts only: six batteries make one, three make a battery container.
+
+Hybrid inverters are two blocks high (a ghost above), their cables on the bottom block. The wall ones have their back
+to a wall: they take the panels and battery on the floor at their left and right (LRDU towards `YN`), and the grid
+and the loads from cables on the wall beside them (LRDU towards their back), so all four fit on two sides.
+
+## Ghost ports (2.0.0-testing.7)
+
+A machine can take cables on its ghost blocks: `TransparentNodeElement.ghostPortOffsets()` lists them and
+`ghostPort(dx, dy, dz, side, lrdu)` maps a cable on a face of one to a (side, LRDU) key of the element, which
+`getElectricalLoad` and `getConnectionMask` then see like any other. Pick keys no cable reaches on the node block,
+such as the face towards the ghost. The node connects them in `TransparentNode.connectGhostPorts()`; a six-node
+placed beside a ghost later connects through `NodeBase.connectToGhostPort()`. The wall hybrid inverter uses
+(`YP`, Left/Right/Up) for its top block's panels, loads and grid.
+
+## Power conduits (2.0.0-testing.7)
+
+`sixnode/electricalcable/PowerConduit.kt`: a `PowerBundle` of eight lines with the mask power | bundle | 1 << 14
+(conduit). Another conduit, a bundle or a breaker box joins it line for line (line 0 through the connection,
+`PowerBundle.connectOtherLines` the rest); anything else (a machine, a cable) joins the line set for that side
+(`sideLine`, -1 for off, which leaves only the conduit bit in its mask). The screen sets the lines; the render draws a
+band in the line's colour on each side that joins a machine. Bundles are hidden from the creative tab and craft into
+conduits.
+
+## Port labels (2.0.0-testing.7)
+
+`misc/PortLabels.kt` adds a Jade line per port (where, what, connected or free) in the port colour code; the models
+from `script/expansion_models.py` have tabs in the same colours (`PORT_COLOURS`, painted on the fourth swatch row).
+

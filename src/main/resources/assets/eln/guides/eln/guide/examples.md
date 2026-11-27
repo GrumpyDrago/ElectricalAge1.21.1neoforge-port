@@ -19,13 +19,13 @@ navigation:
 
 Link the supply side of a recloser or cutout pole first. Use a **grid map** to see the whole grid, and what tripped.
 
-## A house: breaker box and bundle
+## A house: breaker box and conduit
 
 ![A breaker box, a power bundle cable, and painted cables leaving it](images/breaker_box.png)
 
-A supply cable into the front of a **breaker box**; a **power bundle cable** from its back along the house; and where
-a room needs power, a cable painted the color of its line leaves the bundle. Each line has its own breaker: a short in
-one room trips only that one. Lock the box out with a padlock before working on its circuits.
+A supply cable into the front of a **breaker box**; a **power conduit** from its back along the house; and where a
+room needs power, the conduit meets the machine or a cable, on the line picked in the conduit's screen. Each line has
+its own breaker: a short in one room trips only that one. Lock the box out with a padlock before working on its circuits.
 
 ## A control room
 

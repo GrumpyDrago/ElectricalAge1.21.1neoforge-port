@@ -6,6 +6,9 @@ item_ids:
   - eln:50v_breaker_box
   - eln:200v_breaker_box
   - eln:800v_breaker_box
+  - eln:50v_power_conduit
+  - eln:200v_power_conduit
+  - eln:800v_power_conduit
   - eln:50v_power_bundle_cable
   - eln:200v_power_bundle_cable
   - eln:800v_power_bundle_cable
@@ -21,12 +24,12 @@ item_ids:
   <ItemImage id="eln:50v_breaker_box" />
   <ItemImage id="eln:200v_breaker_box" />
   <ItemImage id="eln:800v_breaker_box" />
-  <ItemImage id="eln:200v_power_bundle_cable" />
+  <ItemImage id="eln:200v_power_conduit" />
   <ItemImage id="eln:lockout_padlock" />
 </Row>
 
 A breaker box is a house's consumer unit: one supply in, eight circuits out, each with its own breaker, all in one
-**power bundle cable**.
+**power conduit**.
 
 | | 50 V | 200 V | 800 V |
 | --- | --- | --- | --- |
@@ -34,14 +37,16 @@ A breaker box is a house's consumer unit: one supply in, eight circuits out, eac
 | Whole box | 8 kW | 16 kW | 40 kW |
 
 1. Feed the front of the box with the **supply cable** of its voltage; an ordinary cable only carries one line's worth.
-2. Run the bundle of the same voltage from its back. Bundles join line for line, but no machine connects to them.
-3. Take a power cable out of the bundle where you need a circuit. Its brush color picks the line: **black**
-   (unpainted), **red, orange, yellow, green, blue, purple** or **white**.
+2. Run the **power conduit** of the same voltage from its back. Conduits join each other line for line.
+3. Where a conduit meets a machine or a cable, **open the conduit** (use it with an empty hand) and pick the line each
+   side joins: **black, red, orange, yellow, green, blue, purple, white**, or off. A band in that colour shows on the
+   conduit where it joins; change it any time.
 
 In the box's screen, switch breakers on and off and set their ratings (shift-click to lower). A breaker trips within
 five seconds on an overload and at once on a short circuit; its red light shows it. Switch it on to reset it.
 
-Fed by a box, a bundle never overheats. Used as a plain multi-core cable, without a box, its lines share its heat.
+A conduit carries every line at its rating without overheating. The older **power bundle cables** still work where
+they are, but conduits replace them: a bundle crafts into a conduit of its voltage.
 
 ## Lockout/tagout
 

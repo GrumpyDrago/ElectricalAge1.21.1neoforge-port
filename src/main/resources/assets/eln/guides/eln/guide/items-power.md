@@ -644,51 +644,6 @@ Efficiency:  97.5%
 
 More: [renewables](renewables.md).
 
-## 200V Power Bundle Cable
-
-<ItemImage id="eln:200v_power_bundle_cable" />
-
-Eight insulated circuits in one cable. A power  
-cable painted red, orange, yellow, green, blue,  
-purple or white joins the line of its color;  
-unpainted cables join the black line.  
-Does not connect to machines: run a cable  
-of the right color out of it.  
-Each line: 200 V, 10.0 A.  
-The lines share their heat: a full bundle carries less per line.  
-
-More: [breaker boxes](breaker-boxes.md).
-
-## 800V Power Bundle Cable
-
-<ItemImage id="eln:800v_power_bundle_cable" />
-
-Eight insulated circuits in one cable. A power  
-cable painted red, orange, yellow, green, blue,  
-purple or white joins the line of its color;  
-unpainted cables join the black line.  
-Does not connect to machines: run a cable  
-of the right color out of it.  
-Each line: 800 V, 6.25 A.  
-The lines share their heat: a full bundle carries less per line.  
-
-More: [breaker boxes](breaker-boxes.md).
-
-## 50V Power Bundle Cable
-
-<ItemImage id="eln:50v_power_bundle_cable" />
-
-Eight insulated circuits in one cable. A power  
-cable painted red, orange, yellow, green, blue,  
-purple or white joins the line of its color;  
-unpainted cables join the black line.  
-Does not connect to machines: run a cable  
-of the right color out of it.  
-Each line: 50.0 V, 20.0 A.  
-The lines share their heat: a full bundle carries less per line.  
-
-More: [breaker boxes](breaker-boxes.md).
-
 ## 50V Supply Cable
 
 <ItemImage id="eln:50v_supply_cable" />
@@ -722,6 +677,42 @@ Nominal Ratings:
 - Current: 50.0A
 - Power: 40.0kW
 - Serial resistance: 25.0mΩ
+
+More: [breaker boxes](breaker-boxes.md).
+
+## 50V Power Conduit
+
+<ItemImage id="eln:50v_power_conduit" />
+
+Eight circuits in one pipe. It joins other  
+conduits, bundles and breaker boxes line for line.  
+Where it meets a machine or a cable, open it  
+to pick the line that side joins.  
+Each line: 50.0 V, 20.0 A.  
+
+More: [breaker boxes](breaker-boxes.md).
+
+## 200V Power Conduit
+
+<ItemImage id="eln:200v_power_conduit" />
+
+Eight circuits in one pipe. It joins other  
+conduits, bundles and breaker boxes line for line.  
+Where it meets a machine or a cable, open it  
+to pick the line that side joins.  
+Each line: 200 V, 10.0 A.  
+
+More: [breaker boxes](breaker-boxes.md).
+
+## 800V Power Conduit
+
+<ItemImage id="eln:800v_power_conduit" />
+
+Eight circuits in one pipe. It joins other  
+conduits, bundles and breaker boxes line for line.  
+Where it meets a machine or a cable, open it  
+to pick the line that side joins.  
+Each line: 800 V, 6.25 A.  
 
 More: [breaker boxes](breaker-boxes.md).
 
@@ -1158,6 +1149,102 @@ Full at 840.0 V, empty at 704.0 V
 Very long life and safe; very flat voltage.  
 Actual charge: 50.0%  
 Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Lead-Acid Battery Container
+
+<ItemImage id="eln:lead_acid_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 50.0kW  
+Energy capacity: 43.2MJ  
+Internal resistance: 1.28Ω  
+Chemistry: Lead-acid  
+Full at 848.0 V, empty at 640.0 V  
+Cheap and sturdy; wears out when run flat.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Nickel-Cadmium Battery Container
+
+<ItemImage id="eln:nickel_cadmium_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 66.7kW  
+Energy capacity: 32.1MJ  
+Internal resistance: 672mΩ  
+Chemistry: Nickel-cadmium  
+Full at 848.0 V, empty at 680.0 V  
+High current, flat voltage, works in the cold.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Lithium-Ion Battery Container
+
+<ItemImage id="eln:lithium_ion_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 66.7kW  
+Energy capacity: 72.0MJ  
+Internal resistance: 288mΩ  
+Chemistry: Lithium-ion  
+Full at 880.0 V, empty at 672.0 V  
+Stores the most; can run away above 80 °C.  
+Do not charge below freezing.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Capacity Oriented Battery Container
+
+<ItemImage id="eln:capacity_oriented_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 50.0kW  
+Energy capacity: 144MJ  
+Internal resistance: 384mΩ  
+Chemistry: Lithium iron phosphate  
+Full at 840.0 V, empty at 704.0 V  
+Very long life and safe; very flat voltage.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Current Oriented Battery Container
+
+<ItemImage id="eln:current_oriented_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 200KW  
+Energy capacity: 36.0MJ  
+Internal resistance: 96.0mΩ  
+Chemistry: Lithium iron phosphate  
+Full at 840.0 V, empty at 704.0 V  
+Very long life and safe; very flat voltage.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Life Oriented Battery Container
+
+<ItemImage id="eln:life_oriented_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 100KW  
+Energy capacity: 72.0MJ  
+Internal resistance: 192mΩ  
+Chemistry: Lithium iron phosphate  
+Full at 840.0 V, empty at 704.0 V  
+Very long life and safe; very flat voltage.  
+Actual charge: 50.0%  
 
 More: [batteries](batteries.md).
 

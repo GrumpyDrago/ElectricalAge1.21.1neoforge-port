@@ -333,7 +333,12 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         }
         if (vented) info[tr("Vented")] = tr("Overheated and cut off: cool it with a water bucket")
         if (bmsOpen) info[tr("BMS")] = if (batteryProcess.charge < 0.5) tr("Flat: waiting for a charger") else tr("Full: waiting for a load")
-        if (cooling > 1) info[tr("Cooling")] = tr("%1$ times faster, by the water or ice next to it", "%.1f".format(cooling))
+        if (cooling > descriptor.builtInCooling) {
+            info[tr("Cooling")] = tr("%1$ times faster, by the water or ice next to it", "%.1f".format(cooling / descriptor.builtInCooling))
+        } else if (!vented && heatLevel() > WARM_HINT) {
+            // Never needed within its rating, but welcome when worked hard or in a hot place.
+            info[tr("Running warm")] = tr("Water or ice next to it would cool it")
+        }
         this.descriptor.chemistry?.let { info[tr("Chemistry")] = it.displayName() }
         chemistryProcess?.let { info[tr("Cell temperature")] = Utils.plotCelsius("", it.celsius) }
         info[tr("Subsystem Matrix Size")] = Utils.renderSubSystemWaila(positiveLoad.subSystem)
@@ -381,6 +386,9 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         /** The charge below which a built-in BMS stops discharge, and above which it stops charging. */
         const val BMS_LOW = 0.05
         const val BMS_HIGH = 1.0
+
+        /** From this heat level (within 14 °C of the limit) Jade suggests cooling. */
+        const val WARM_HINT = 0.3
 
         /** What each neighbouring block of water or ice adds to how fast a battery sheds heat (air is 1). */
         const val COOLING_WATER = 1.0

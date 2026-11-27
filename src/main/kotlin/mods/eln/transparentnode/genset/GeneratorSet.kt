@@ -148,7 +148,7 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
     var fuel: Fluid = Fluids.EMPTY
         private set
     /** What it holds: its tank full of diesel. */
-    val fuelCapacity get() = desc.tankCapacity * DIESEL_HEAT_PER_MB
+    val fuelCapacity get() = desc.tankCapacity * FuelRegistry.heatEnergyPerMilliBucket("diesel")
 
     override val lockout = Lockout()
 
@@ -205,7 +205,7 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
     }
 
     private fun burn(power: Double, dt: Double) {
-        fuelHeat = max(0.0, fuelHeat - power / EFFICIENCY * dt)
+        fuelHeat = max(0.0, fuelHeat - power * Eln.instance.generatorSetFuelFactor / ENERGY_PER_HEAT * dt)
         if (fuelHeat <= 0) {
             fuelHeat = 0.0
             fuel = Fluids.EMPTY
@@ -275,11 +275,13 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         return filled
     }
 
-    /** Throws in one solid fuel item from [stack]: about 24 MJ for coal, as real coal. True if it took it. */
+    /**
+     * Throws in one solid fuel item from [stack], with the heat the mod's furnaces get from it (80 kJ for coal): a
+     * diesel engine is no coal burner, so it is an emergency fuel only. True if it took it.
+     */
     fun feed(stack: ItemStack): Boolean {
-        val ticks = stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING)
-        if (ticks <= 0 || stack.hasCraftingRemainingItem()) return false
-        val heat = ticks * SOLID_HEAT_PER_TICK
+        if (stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING) <= 0 || stack.hasCraftingRemainingItem()) return false
+        val heat = Utils.getItemEnergie(stack)
         if (fuelHeat + heat > fuelCapacity) return false
         fuelHeat += heat
         stack.shrink(1)
@@ -391,8 +393,15 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         info[tr("Fuel")] = if (fuelHeat > 0) Utils.plotPercent("", fuelHeat / fuelCapacity).trim() +
             (if (fuel !== Fluids.EMPTY) " " + FuelRegistry.nameOf(fuel) else "") else tr("Empty")
         if (lockout.isLocked) info[tr("Lockout")] = lockout.describe()
+        mods.eln.misc.PortLabels.addTo(info, listOf(
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.front(), mods.eln.misc.PortLabels.Kind.LOADS, tr("Power"), portConnected(front)),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.left(), mods.eln.misc.PortLabels.Kind.SIGNAL_IN, tr("Start signal"), portConnected(front.left())),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.right(), mods.eln.misc.PortLabels.Kind.SIGNAL_OUT, tr("Running signal"), portConnected(front.right()))
+        ))
         return info
     }
+
+    private fun portConnected(side: Direction, lrdu: LRDU = LRDU.Down) = node?.lrduCubeMask?.get(side, lrdu) == true
 
     override fun networkSerialize(stream: DataOutputStream) {
         super.networkSerialize(stream)
@@ -423,7 +432,8 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         state = State.entries.getOrElse(nbt.getInt("state")) { State.STOPPED }
         fault = nbt.getString("fault")
         emf = nbt.getDouble("emf")
-        fuelHeat = nbt.getDouble("fuelHeat")
+        // Sets of testing.6 to .7 counted a full tank many times too big.
+        fuelHeat = min(nbt.getDouble("fuelHeat"), fuelCapacity)
         fuel = mods.eln.fluid.FluidNames.find(nbt.getString("fuel")) ?: Fluids.EMPTY
         lockout.readFromNBT(nbt)
     }
@@ -465,16 +475,16 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         const val REGULATOR_TIME = 0.8
         /** Seconds above 110 % of its rating before it trips. */
         const val OVERLOAD_TIME = 5.0
-        /** Of the fuel's heat, what becomes electricity. */
-        const val EFFICIENCY = 0.38
+        /**
+         * The electricity from a joule of the fuel registry's heat. Its heat values are scaled for the game; this
+         * gives about 3 kJ for a millibucket of diesel, a little less than the fuel generators, so a small set at
+         * full load drinks a bucket in about two and a half minutes.
+         */
+        const val ENERGY_PER_HEAT = 1.15
         /** The most it gives, for a moment, as a multiple of its rating. */
         const val PEAK = 1.3
         /** What it burns running with no load, as a fraction of its rating. */
         const val IDLE_FRACTION = 0.08
-        /** The heat of a millibucket of diesel, in J (about 35 MJ a litre), which sizes the tank. */
-        const val DIESEL_HEAT_PER_MB = 35e3
-        /** The heat of solid fuel per tick it burns in a furnace, in J: 24 MJ for coal. */
-        const val SOLID_HEAT_PER_TICK = 15e3
     }
 }
 

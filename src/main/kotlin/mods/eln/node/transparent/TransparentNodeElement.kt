@@ -245,6 +245,16 @@ abstract class TransparentNodeElement(@JvmField var node: TransparentNode?, @Jvm
     open fun getElectricalLoad(side: Direction, lrdu: LRDU): ElectricalLoad? = null
     open fun getThermalLoad(side: Direction, lrdu: LRDU): ThermalLoad? = null
     open fun getConnectionMask(side: Direction, lrdu: LRDU): Int = 0
+
+    /** The ghost blocks that take cables, as offsets from the node block in the world. */
+    open fun ghostPortOffsets(): List<IntArray> = emptyList()
+
+    /**
+     * For a cable on the [side] face (at [lrdu]) of the ghost block at offset ([dx], [dy], [dz]): the side and LRDU
+     * of this element it joins as, given to [getElectricalLoad] and [getConnectionMask]; null if it does not. Use
+     * keys no cable can reach on the node block itself, such as the face towards the ghost.
+     */
+    open fun ghostPort(dx: Int, dy: Int, dz: Int, side: Direction, lrdu: LRDU): Pair<Direction, LRDU>? = null
     open fun multiMeterString(side: Direction): String = ""
     open fun thermoMeterString(side: Direction): String = ""
 

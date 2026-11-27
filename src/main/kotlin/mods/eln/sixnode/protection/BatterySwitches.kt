@@ -284,8 +284,15 @@ class BatteryManagementElement(sixNode: SixNode, side: Direction, descriptor: Si
         info[tr("Battery voltage")] = Utils.plotVolt("", batteryLoad.voltage)
         info[tr("Current")] = Utils.plotAmpere("", contact.current)
         info[tr("Charge estimate")] = Utils.plotPercent("", logic.chargeEstimate(batteryLoad.voltage))
+        mods.eln.misc.PortLabels.addTo(info, listOf(
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.front(), mods.eln.misc.PortLabels.Kind.BATTERY, tr("Battery"), portConnected(front)),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.back(), mods.eln.misc.PortLabels.Kind.LOADS, tr("Load and charger"), portConnected(front.inverse())),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.left(), mods.eln.misc.PortLabels.Kind.SIGNAL_OUT, tr("Charge signal"), portConnected(front.left()))
+        ))
         return info
     }
+
+    private fun portConnected(lrdu: LRDU) = sixNode?.lrduElementMask?.get(side, lrdu) == true
 
     override fun serializeState(stream: DataOutputStream) {
         stream.writeByte(logic.state.ordinal)
@@ -591,8 +598,16 @@ class TransferSwitchElement(sixNode: SixNode, side: Direction, descriptor: SixNo
         info[tr("Mains")] = Utils.plotVolt("", primaryLoad.voltage)
         info[tr("Backup")] = Utils.plotVolt("", backupLoad.voltage)
         info[tr("Output current")] = Utils.plotAmpere("", primaryContact.current + backupContact.current)
+        mods.eln.misc.PortLabels.addTo(info, listOf(
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.front(), mods.eln.misc.PortLabels.Kind.LOADS, tr("Load"), portConnected(front)),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.back(), mods.eln.misc.PortLabels.Kind.GRID, tr("Mains"), portConnected(front.inverse())),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.left(), mods.eln.misc.PortLabels.Kind.SUPPLY, tr("Backup"), portConnected(front.left())),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.right(), mods.eln.misc.PortLabels.Kind.SIGNAL_OUT, tr("Backup signal"), portConnected(front.right()))
+        ))
         return info
     }
+
+    private fun portConnected(lrdu: LRDU) = sixNode?.lrduElementMask?.get(side, lrdu) == true
 
     override fun serializeState(stream: DataOutputStream) {
         stream.writeByte(applied.ordinal)

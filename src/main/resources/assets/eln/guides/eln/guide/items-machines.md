@@ -257,6 +257,69 @@ Finds ores around it.
 
 Pipe for the autominer to dig down with.  
 
+## LiFePO4 Cell Pack
+
+<ItemImage id="eln:lifepo4_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Lead-Acid Cell Pack
+
+<ItemImage id="eln:lead_acid_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Nickel-Cadmium Cell Pack
+
+<ItemImage id="eln:nickel_cadmium_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Lithium-Ion Cell Pack
+
+<ItemImage id="eln:lithium_ion_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Capacity Oriented LiFePO4 Cell Pack
+
+<ItemImage id="eln:capacity_oriented_lifepo4_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Current Oriented LiFePO4 Cell Pack
+
+<ItemImage id="eln:current_oriented_lifepo4_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Life Oriented LiFePO4 Cell Pack
+
+<ItemImage id="eln:life_oriented_lifepo4_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
 ## Machine Booster
 
 <ItemImage id="eln:machine_booster" />

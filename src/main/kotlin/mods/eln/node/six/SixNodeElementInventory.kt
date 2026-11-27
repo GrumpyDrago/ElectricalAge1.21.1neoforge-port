@@ -32,11 +32,23 @@ class SixNodeElementInventory : IInventory, INBTTReady {
     }
 
     override fun getStackInSlot(slot: Int): ItemStack? {
-        return if (slot >= inv.size) null else inv[slot]
+        if (slot >= inv.size) return null
+        // A stack used up in place is an empty slot, not one a machine cannot put its output in.
+        val stack = inv[slot]
+        if (stack != null && stack.isEmpty) inv[slot] = null
+        return inv[slot]
     }
 
     override fun decrStackSize(slot: Int, amt: Int): ItemStack? {
         var stack = getStackInSlot(slot)
+        if (amt <= 0) {
+            // 1.7.10 code grew a stack with a negative amount. Split by a negative amount, a 1.21 stack gives an
+            // empty one, and the slot was cleared with it: machines lost their output every second item.
+            if (amt < 0 && stack != null && !stack.isEmpty) {
+                stack.count = minOf(stack.count - amt, minOf(stack.maxStackSize, inventoryStackLimit))
+            }
+            return null
+        }
         if (stack != null) {
             if (stack.count <= amt) {
                 setInventorySlotContents(slot, null)

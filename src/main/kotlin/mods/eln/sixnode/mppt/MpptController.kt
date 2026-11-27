@@ -230,8 +230,20 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
         "outputPower" to outputPower,
         "chargeVoltage" to effectiveChargeVoltage,
         "batteries" to bankSize,
-        "energy" to energy
+        "energy" to energy,
+        "energyToday" to energyToday,
+        "exporting" to exporting,
+        "curtailment" to 1 - voltWatt
     )
+
+    override fun computerActions() = if (desc.isInverter) listOf("setExporting(on): lets it feed its output, or not") else emptyList()
+
+    override fun computerCall(action: String, args: List<Any?>): Any? {
+        if (action != "setExporting" || !desc.isInverter) throw IllegalArgumentException("no action $action")
+        exporting = mods.eln.node.ComputerControllable.flag(args, 0, "on")
+        needPublish()
+        return true
+    }
     private val desc = descriptor as MpptControllerDescriptor
 
     val inLoad = NbtElectricalLoad("inLoad")
@@ -278,6 +290,15 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
     /** Energy delivered to the battery, in J. */
     var energy = 0.0
         private set
+    /** The same, since the start of this Minecraft day. */
+    var energyToday = 0.0
+        private set
+    private var day = -1L
+    /** For an inverter: whether it may feed its output (from SCADA or a computer). */
+    var exporting = true
+    /** For a grid-tie inverter: the fraction of its power the grid voltage lets it give (volt-watt). */
+    var voltWatt = 1.0
+        private set
 
     init {
         electricalLoadList.add(inLoad)
@@ -298,13 +319,24 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
     private fun step(dt: Double) {
         val delivered = outputPower
         energy += delivered * dt
+        val c = sixNode?.coordinate
+        val today = if (c != null && c.worldExist) c.world().dayTime / 24000L else day
+        if (today != day) {
+            day = today
+            energyToday = 0.0
+        }
+        energyToday += delivered * dt
+        // A grid-tie inverter backs off as the grid voltage rises, so many of them do not push a weak line too high.
+        voltWatt = if (desc.isInverter && desc.gridTie && gridPresent) ((mods.eln.transparentnode.inverter.PowerInverterElement.VOLT_WATT_END -
+            outSource.restVoltage / desc.inverterVoltage) / (mods.eln.transparentnode.inverter.PowerInverterElement.VOLT_WATT_END -
+            mods.eln.transparentnode.inverter.PowerInverterElement.VOLT_WATT_START)).coerceIn(0.0, 1.0) else 1.0
         bankSize = if (!desc.isInverter && batteryConnected) MpptLogic.bankSize(outSource.restVoltage, Eln.LVU) else 0
         bankVoltage = if (!desc.isInverter && batteryConnected) MpptLogic.bankVoltage(outSource.restVoltage, Eln.LVU) else 0.0
-        val target = if (outputReady) effectiveChargeVoltage else 0.0
+        val target = if (outputReady && (exporting || !desc.isInverter)) effectiveChargeVoltage else 0.0
         // With no battery (or no grid) there is nowhere to put the power: take little from the panels, as when full.
         val limited = target <= 0 || (commanded > 5 && delivered < 0.9 * commanded)
         if (logic.step(dt, inLoad.voltage, limited)) inResistor.resistance = logic.inputResistance
-        commanded = if (target > 0) max(0.0, inputPower * desc.efficiency - desc.standbyPower) else 0.0
+        commanded = if (target > 0) max(0.0, inputPower * desc.efficiency - desc.standbyPower) * voltWatt else 0.0
         outSource.power = commanded
         outSource.setMaximumVoltage(target)
         outSource.setMaximumCurrent(currentLimit)
@@ -359,9 +391,24 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
         }
         info[tr("Input")] = Utils.plotVolt("", inLoad.voltage) + Utils.plotPower(" ", inputPower)
         info[tr("Output")] = Utils.plotVolt("", outLoad.voltage) + Utils.plotPower(" ", outputPower)
+        if (desc.isInverter && !exporting) info[tr("Export")] = tr("Off, by SCADA or a computer")
+        if (voltWatt < 0.99) info[tr("Backing off")] = tr("The grid voltage is high")
+        info[tr("Produced today")] = Utils.plotEnergy("", energyToday)
         info[tr("Energy delivered")] = Utils.plotEnergy("", energy)
+        mods.eln.misc.PortLabels.addTo(info, listOf(
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.front(), mods.eln.misc.PortLabels.Kind.SOLAR, tr("Panels"), portConnected(front)),
+            when {
+                !desc.isInverter -> mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.back(), mods.eln.misc.PortLabels.Kind.BATTERY, tr("Battery"), portConnected(front.inverse()))
+                desc.gridTie -> mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.back(), mods.eln.misc.PortLabels.Kind.GRID, tr("Grid"), portConnected(front.inverse()))
+                else -> mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.back(), mods.eln.misc.PortLabels.Kind.LOADS, tr("Loads"), portConnected(front.inverse()))
+            },
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.left(), mods.eln.misc.PortLabels.Kind.SIGNAL_OUT, tr("Power signal"), portConnected(front.left())),
+            mods.eln.misc.PortLabels.Port(mods.eln.misc.PortLabels.right(), mods.eln.misc.PortLabels.Kind.NEGATIVE, tr("Negative"), portConnected(front.right()))
+        ))
         return info
     }
+
+    private fun portConnected(lrdu: LRDU) = sixNode?.lrduElementMask?.get(side, lrdu) == true
 
     override fun hasGui() = true
 
@@ -399,6 +446,9 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
             .let { if (abs(it - Eln.LVU * 1.05) < 1e-6) 0.0 else it }
         if (nbt.contains("currentLimit")) currentLimit = nbt.getDouble("currentLimit")
         energy = nbt.getDouble("energy")
+        energyToday = nbt.getDouble("energyToday")
+        day = nbt.getLong("day")
+        exporting = !nbt.contains("exporting") || nbt.getBoolean("exporting")
     }
 
     override fun writeToNBT(nbt: CompoundTag) {
@@ -407,6 +457,9 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
         nbt.putDouble("chargeVoltage", chargeVoltage)
         nbt.putDouble("currentLimit", currentLimit)
         nbt.putDouble("energy", energy)
+        nbt.putDouble("energyToday", energyToday)
+        nbt.putLong("day", day)
+        nbt.putBoolean("exporting", exporting)
     }
 
     companion object {

@@ -25,6 +25,19 @@ item_ids:
   - eln:current_oriented_lifepo4_battery
   - eln:life_oriented_lifepo4_battery
   - eln:battery_container
+  - eln:lead_acid_battery_container
+  - eln:nickel_cadmium_battery_container
+  - eln:lithium_ion_battery_container
+  - eln:capacity_oriented_battery_container
+  - eln:current_oriented_battery_container
+  - eln:life_oriented_battery_container
+  - eln:lifepo4_cell_pack
+  - eln:lead_acid_cell_pack
+  - eln:nickel_cadmium_cell_pack
+  - eln:lithium_ion_cell_pack
+  - eln:capacity_oriented_lifepo4_cell_pack
+  - eln:current_oriented_lifepo4_cell_pack
+  - eln:life_oriented_lifepo4_cell_pack
 ---
 
 # Batteries
@@ -75,15 +88,38 @@ Lithium-ion cells above 80 °C heat themselves faster and faster (thermal runawa
 
 ## Cooling
 
-Batteries shed their heat several times faster with water or ice next to them: each block of water beside one adds
-as much as the air does, ice twice that, blue ice four times. A battery bank in a pool, or packed with ice, can be
-worked harder before it vents. Jade shows how much faster it cools.
+Every battery stays cool enough on its own up to its rated power, even on a hot day: cooling is never needed, but it
+helps. Batteries shed their heat several times faster with water or ice next to them: each block of water beside one
+adds as much as the air does, ice twice that, blue ice four times. A battery bank in a pool, or packed with ice, can
+be worked past its rating, or in a desert, before it vents. Jade says when a battery is running warm, and how much
+faster it cools.
 
 ## Battery container
 
-<ItemImage id="eln:battery_container" />
+<Row>
+  <ItemImage id="eln:battery_container" />
+  <ItemImage id="eln:lead_acid_battery_container" />
+  <ItemImage id="eln:nickel_cadmium_battery_container" />
+  <ItemImage id="eln:lithium_ion_battery_container" />
+</Row>
 
 A grid-scale LiFePO4 bank: 800 V, 100 kW for about twelve minutes, four blocks long and two high. Its + and - are on
 the sides of its front block. It has liquid cooling built in, and a **battery management system**: it cuts itself off
 when it is flat and discharging, full and charging, or shorted, and every couple of seconds checks whether the current
 would now go the allowed way, so a charger brings a flat bank back by itself.
+
+The other chemistries come in containers too, at 800 V like it: **lead-acid** (50 kW for 14 minutes, cheap, wears
+fastest), **nickel-cadmium** (67 kW for 8 minutes, long-lived) and **lithium-ion** (67 kW for 18 minutes: as much
+energy at less power, and it wears faster). And the LiFePO4 container in three variants, all at 800 V: **capacity
+oriented** (half the power for four times as long), **current oriented** (twice the power for a quarter of the time)
+and **life oriented** (never wears).
+
+Containers are a big build: six batteries make a **cell pack** (a crafting part, which cannot be placed), and a
+container takes three cell packs of its kind, a battery management system, two 800V supply cables and iron plates.
+
+<Row>
+  <ItemImage id="eln:lifepo4_cell_pack" />
+  <ItemImage id="eln:lead_acid_cell_pack" />
+  <ItemImage id="eln:nickel_cadmium_cell_pack" />
+  <ItemImage id="eln:lithium_ion_cell_pack" />
+</Row>

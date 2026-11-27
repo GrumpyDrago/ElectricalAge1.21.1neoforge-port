@@ -348,6 +348,8 @@ public class Eln {
     public double ledLampLife;
     public double halogenLampLife;
     public double fuelGeneratorTankCapacity = 20 * 60;
+    /** How much faster than standard generator sets burn their fuel. */
+    public double generatorSetFuelFactor = 1;
     public int replicatorRegistrationId = -1;
 
     public static BrushDescriptor whiteDesc;

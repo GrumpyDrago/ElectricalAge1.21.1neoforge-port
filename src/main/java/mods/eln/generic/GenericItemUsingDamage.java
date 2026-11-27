@@ -28,6 +28,11 @@ public class GenericItemUsingDamage<Descriptor extends GenericItemUsingDamageDes
     }
 
     private void create(int damage, Descriptor descriptor) {
+        Descriptor taken = subItemList.get(damage);
+        if (taken != null) {
+            throw new IllegalStateException("Id " + (damage >> 6) + ":" + (damage & 63) + " of " + descriptor.name
+                + " is already taken by " + taken.name);
+        }
         subItemList.put(damage, descriptor);
         descriptors.add(descriptor);
         SharedDescriptorItem item = new SharedDescriptorItem(this, damage, descriptor, maxStackSize);
