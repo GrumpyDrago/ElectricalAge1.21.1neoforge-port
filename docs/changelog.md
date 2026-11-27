@@ -1,5 +1,7 @@
 ## 2.0.0-testing.10
 
+- Conduits: the colour band of a side no longer flickers against the cable joining there; shift-click in the
+  conduit screen goes back a colour
 - Cable colours: sneak and scroll with cables in hand to pick the colour they are placed in
 - Achievements: an Electrical Age advancement tab (wired house, first trip, black start, off the grid, grid storage,
   long distance, control room, solar farm, safety third and more)

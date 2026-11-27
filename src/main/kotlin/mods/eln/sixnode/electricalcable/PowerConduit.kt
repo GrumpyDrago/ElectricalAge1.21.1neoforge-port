@@ -241,9 +241,20 @@ class PowerConduitRender(entity: SixNodeEntity, side: Direction, descriptor: Six
             UtilsClient.bindTexture(desc.plugRender.cableTexture)
             val mask = LRDUMask()
             mask[lrdu] = true
-            CableRender.drawCable(desc.plugRender, mask, CableRender.connectionType(this, side), desc.render.widthDiv2 * 1.2f)
+            // A collar, short of the edge of the block: what joins there (a cable, its widened end) draws up to the
+            // edge and a little into this block, and two faces in the same place flicker.
+            CableRender.drawCable(desc.plugRender, mask, collar, desc.render.widthDiv2)
         }
         GL11.glColor3f(1f, 1f, 1f)
+    }
+
+    /** The band of a side: from [COLLAR_START] of a block from the middle to [COLLAR_END] pixels short of its edge. */
+    private val collar = mods.eln.cable.CableRenderType().apply {
+        for (i in 0 until 4) {
+            startAt[i] = COLLAR_START
+            method[i] = mods.eln.cable.CableRenderTypeMethodType.Internal
+            endAt[i] = COLLAR_END
+        }
     }
 
     override fun publishUnserialize(stream: DataInputStream) {
@@ -261,6 +272,12 @@ class PowerConduitRender(entity: SixNodeEntity, side: Direction, descriptor: Six
     override fun newGuiDraw(side: Direction, player: Player): Screen = PowerConduitGui(this)
 
     fun directionOf(lrdu: LRDU): Direction = side.applyLRDU(lrdu)
+
+    companion object {
+        const val COLLAR_START = 0.2f
+        /** In pixels: past what a cable joining here draws into this block (its widened end, up to about 2.5). */
+        const val COLLAR_END = 3.5f
+    }
 }
 
 class PowerConduitGui(private val render: PowerConduitRender) : GuiScreenEln() {
@@ -301,8 +318,10 @@ class PowerConduitGui(private val render: PowerConduitRender) : GuiScreenEln() {
         for (lrdu in LRDU.values()) {
             val i = lrdu.toInt()
             if (`object` === buttons[i]) {
-                // Off, then the eight lines, round and round.
-                val next = (render.sideLine[i] + 2) % (PowerBundle.LINES + 1) - 1
+                // Off, then the eight lines, round and round; shift goes back.
+                val n = PowerBundle.LINES + 1
+                val step = if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) -1 else 1
+                val next = (render.sideLine[i] + 1 + step + n) % n - 1
                 render.sideLine[i] = next
                 render.clientSetDouble(PowerConduitElement.SET_SIDE.toByte(), ((i shl 4) + next + 1).toDouble())
             }

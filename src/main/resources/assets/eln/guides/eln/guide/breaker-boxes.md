@@ -39,7 +39,7 @@ A breaker box is a house's consumer unit: one supply in, eight circuits out, eac
 1. Feed the front of the box with the **supply cable** of its voltage; an ordinary cable only carries one line's worth.
 2. Run the **power conduit** of the same voltage from its back. Conduits join each other line for line.
 3. Where a conduit meets a machine or a cable, **open the conduit** (use it with an empty hand) and pick the line each
-   side joins: **black, red, orange, yellow, green, blue, purple, white**, or off. A band in that colour shows on the
+   side joins: **black, red, orange, yellow, green, blue, purple, white**, or off (shift-click goes back a colour). A band in that colour shows on the
    conduit where it joins; change it any time.
 
 In the box's screen, switch breakers on and off and set their ratings (shift-click to lower). A breaker trips within
