@@ -279,3 +279,62 @@ temperature to at least 40 °C above it. Hot spots show long before anything bur
 
 The models and textures are made by `script/expansion_models.py`, in plain Python. They can be replaced by Blender
 exports with the same part names; see the script for the parts each one needs.
+
+## Generator sets (2.0.0-testing.6)
+
+`transparentnode/genset/GeneratorSet.kt`. The output is a `PowerSource` whose `maxVoltage` ramps from 0 to the
+nominal voltage over the 3 s crank, limited to 1.3 times the rated power; above 1.1 times for 5 s it trips (FAULT,
+alarm `overload`). Fuel is held as heat in joules: fluids by `FuelRegistry` heat per mB (buckets or pipes), solid
+fuel by burn time × 15 kJ. Pins: power at the front, a rising edge on the left starts it, the right is high while
+running. Lockable; computers and SCADA use `setRunning`. A `PowerSource` holds its voltage up to its power limit, so
+there is no dip-and-recover when a load is switched on; a governor model would come with grid frequency.
+
+## Battery cooling and the battery container (2.0.0-testing.6)
+
+Every 2 s a battery counts the water and ice blocks beside it (water +1, ice +2, packed +3, blue +4, on top of the
+descriptor's `builtInCooling`) and divides its thermal resistance by that. The Battery Container (battery subId 28)
+has `builtInCooling = 6` and `builtInBms = true`: the BMS opens the battery (high impedance) when it is flat and
+discharging, full and charging, or over `IMax`, and every 2 s closes it for 4 steps to look at the current direction.
+The battery's own heater is not run while it is open or vented (the current through 1e9 Ω would otherwise heat it).
+
+## Solar inverters (2.0.0-testing.6)
+
+`MpptController` with `inverterVoltage`: it tracks the panels as before, and regulates its output to that voltage
+(×1.04 for a grid-tie inverter, so it pushes power in). A grid-tie inverter only runs while its output sees a grid
+(rest voltage within 0.85-1.1 of nominal through less than 1 kΩ): anti-islanding.
+
+## Reclosers and fuse cutouts (2.0.0-testing.6)
+
+`gridnode/sectionalizer/Sectionalizer.kt`: utility poles with a contact between a supply side and a load side. The
+first link goes to the supply side, the others to the load side. The recloser uses `OvercurrentRelayLogic` (three
+recloses 3 s apart, instantaneous at 6×); the cutout has a fuse (I²t, 20 A) that a hook stick and a cutout fuse
+replace. Both raise alarms and take `setClosed` from computers and SCADA.
+
+## Alarms (2.0.0-testing.6)
+
+`node/ElnAlarms.kt` is a bus: relays, breaker boxes, substations, batteries, generator sets, reclosers and cutouts
+call `ElnAlarms.raise(element, kind, detail)`. The CC: Tweaked integration listens and queues `eln_alarm` events on the
+computers attached to that block.
+
+## Grid map and cable router (2.0.0-testing.6)
+
+The grid map item asks the server (`packetGridMap`) for the grid elements within 512 blocks and their links, and draws
+them in `client/GridMapScreen.kt`. The cable router (`item/CableRouter.kt`) lays an L-shaped run (x, then z) of up to
+64 cables between two clicked block tops at the same height, taking the cable from the off hand or the inventory.
+
+## Performance (2.0.0-testing.6)
+
+`-Deln.stress=100 -Deln.stressJfr=<file>` on `runGameTestServer` builds about 5,400 nodes and records a JFR profile.
+Before this batch two things grew with the square of the world: every power bundle cable searched its whole network
+each period to find a breaker box (now one search per network per period marks them all), and every SCADA monitor
+scanned all loaded nodes for transmitters (now transmitters register in a live set, and look their neighbours up by
+coordinate). With those gone the profile is flat: 4.1 ms average tick, 2.6 ms median, 14.8 ms at the 99th percentile,
+mostly the matrix solver.
+
+## Dedicated servers (2.0.0-testing.6)
+
+The game tests run on a dedicated-server distribution, so every part of the expansion loads and runs without client
+classes. Client-only code (renders, screens, the grid map screen, sounds) is behind `FMLEnvironment.dist` checks, and
+packets are not sent to players whose client lacks the mod's channel. Not tested yet: two real clients on one server
+(`runServer` needs the Minecraft EULA accepted by the user).
+

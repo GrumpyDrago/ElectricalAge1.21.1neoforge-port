@@ -140,6 +140,7 @@ object TransparentNodeRegistration {
         registerTransparentNodeMisc(65)
         registerTurret(66)
         registerFuelGenerator(67)
+        registerGeneratorSets(72)
         registerFloodlight(68)
         registerFestive(69)
         registerFab(70)
@@ -1111,6 +1112,26 @@ object TransparentNodeRegistration {
         chemistry(10, TR_NAME(I18N.Type.NONE, "Lithium-Ion Battery"), BatteryChemistry.LITHIUM_ION, 2.0, 1.5, 0.97, 2.0, 130.0)
         chemistry(11, TR_NAME(I18N.Type.NONE, "LiFePO4 Battery"), BatteryChemistry.LITHIUM_IRON_PHOSPHATE, 3.0, 1.0, 0.97, 6.0, 90.0)
 
+        // The battery container, added on the expansion-testing branch: a grid-scale LiFePO4 bank at 800 V, four blocks
+        // long and two high, with liquid cooling and a BMS built in. 100 kW for about 12 minutes.
+        run {
+            val desc = BatteryDescriptor(
+                TR_NAME(I18N.Type.NONE, "Battery Container"), "BatteryContainer", 0.5, true, true,
+                BatteryChemistry.LITHIUM_IRON_PHOSPHATE.voltageFunction, Eln.HVU, 100e3 * 1.2, 0.0, 100e3,
+                720.0 * instance.batteryCapacityFactor, 0.97, instance.stdBatteryHalfLife * 6, heatTIme * 1.5, 90.0, -100.0
+            )
+            desc.chemistry = BatteryChemistry.LITHIUM_IRON_PHOSPHATE
+            desc.setRenderSpec("container")
+            desc.setCurrentDrop(desc.electricalU * 1.2, desc.electricalStdP * 1.0)
+            desc.builtInCooling = 6.0
+            desc.builtInBms = true
+            val g = GhostGroup()
+            g.addRectangle(0, 3, 0, 1, 0, 0)
+            g.removeElement(0, 0, 0)
+            desc.ghostGroup = g
+            transparentNodeItem.addDescriptor(28 + (id shl 6), desc)
+        }
+
         // The four variants of the classic batteries, for each chemistry: the same multiples of their own
         // chemistry as the classic ones are of the cost oriented battery.
         chemistry(12, TR_NAME(I18N.Type.NONE, "Capacity Oriented Lead-Acid Battery"), BatteryChemistry.LEAD_ACID, 1.5, 1.2, 0.9, 1.5, 60.0, Variant.CAPACITY)
@@ -1265,6 +1286,30 @@ object TransparentNodeRegistration {
             g.addRectangle(1, 1, 0, 1, -1, 1)
             desc.ghostGroup = g
             transparentNodeItem.addDescriptor(subId + (id shl 6), desc)
+        }
+    }
+
+    /** Diesel generator sets, added on the expansion-testing branch: the node at the front, three blocks long. */
+    private fun registerGeneratorSets(id: Int) {
+        fun ghosts(): GhostGroup {
+            val g = GhostGroup()
+            g.addRectangle(0, 2, 0, 1, 0, 0)
+            g.removeElement(0, 0, 0)
+            return g
+        }
+        run {
+            val d = mods.eln.transparentnode.genset.GeneratorSetDescriptor(
+                TR_NAME(I18N.Type.NONE, "Small Diesel Generator"), Eln.obj.getObj("GensetSmall"), Eln.HVU, 20e3, 8000
+            ) { instance.highVoltageSupplyCableDescriptor }
+            d.ghostGroup = ghosts()
+            transparentNodeItem.addDescriptor(0 + (id shl 6), d)
+        }
+        run {
+            val d = mods.eln.transparentnode.genset.GeneratorSetDescriptor(
+                TR_NAME(I18N.Type.NONE, "Large Diesel Generator"), Eln.obj.getObj("GensetLarge"), Eln.VVU, 120e3, 32000
+            ) { instance.veryHighVoltageSupplyCableDescriptor }
+            d.ghostGroup = ghosts()
+            transparentNodeItem.addDescriptor(1 + (id shl 6), d)
         }
     }
 
@@ -1536,6 +1581,20 @@ object TransparentNodeRegistration {
             g.addElement(0, 3, 0)
             descriptor.ghostGroup = g
             transparentNodeItem.addDescriptor(subId + (id shl 6), descriptor)
+        }
+        // Recloser and fuse cutout poles, added on the expansion-testing branch: utility poles for 12.8 kV lines.
+        for ((sub, recloser) in listOf(11 to true, 12 to false)) {
+            val name = if (recloser) TR_NAME(I18N.Type.NONE, "Recloser Pole") else TR_NAME(I18N.Type.NONE, "Fuse Cutout Pole")
+            val d = mods.eln.gridnode.sectionalizer.SectionalizerDescriptor(
+                name, Eln.obj.getObj("UtilityPole"), Eln.obj.getObj(if (recloser) "PoleRecloser" else "PoleCutout"),
+                instance.highVoltageCableDescriptor, recloser, 12800.0, 20.0
+            )
+            val g = GhostGroup()
+            g.addElement(0, 1, 0)
+            g.addElement(0, 2, 0)
+            g.addElement(0, 3, 0)
+            d.ghostGroup = g
+            transparentNodeItem.addDescriptor(sub + (id shl 6), d)
         }
         // Substations, added on the expansion-testing branch: three blocks wide, deep and high, with the node at the
         // middle of the front edge.

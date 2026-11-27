@@ -28,6 +28,7 @@ object ComputerCraftIntegration {
         event.registerBlockEntity(PeripheralCapability.get(), ElnBlockEntities.sixNode) { entity, _ -> NodePeripheral(entity) }
         event.registerBlockEntity(PeripheralCapability.get(), ElnBlockEntities.transparentNode) { entity, _ -> NodePeripheral(entity) }
         event.registerBlockEntity(PeripheralCapability.get(), ElnBlockEntities.transparentNodeWithFluid) { entity, _ -> NodePeripheral(entity) }
+        mods.eln.node.ElnAlarms.listeners.add(mods.eln.node.ElnAlarms.Listener { alarm -> NodePeripheral.deliver(alarm) })
     }
 }
 
@@ -123,7 +124,33 @@ private class NodePeripheral(private val entity: NodeBlockEntity) : IDynamicPeri
 
     override fun equals(other: IPeripheral?): Boolean = other is NodePeripheral && other.entity === entity
 
+    override fun attach(computer: IComputerAccess) {
+        attached.computeIfAbsent(key(entity)) { java.util.concurrent.CopyOnWriteArraySet() }.add(computer)
+    }
+
+    override fun detach(computer: IComputerAccess) {
+        attached[key(entity)]?.remove(computer)
+    }
+
     companion object {
+        /** The computers attached to each block, by its place, to hear its alarms. */
+        private val attached = java.util.concurrent.ConcurrentHashMap<String, MutableSet<IComputerAccess>>()
+
+        private fun key(entity: NodeBlockEntity): String {
+            val level = entity.level
+            return "${level?.dimension()?.location()}:${entity.blockPos.x},${entity.blockPos.y},${entity.blockPos.z}"
+        }
+
+        /** Queues an "eln_alarm" event, with the face of the part (or "block"), the kind and the detail. */
+        fun deliver(alarm: mods.eln.node.ElnAlarms.Alarm) {
+            val c = alarm.coordinate
+            val level = if (c.worldExist) c.world() else return
+            val k = "${level.dimension().location()}:${c.x},${c.y},${c.z}"
+            for (computer in attached[k] ?: return) {
+                computer.queueEvent("eln_alarm", computer.attachmentName, alarm.face ?: "block", alarm.kind, alarm.detail)
+            }
+        }
+
         val METHODS = arrayOf("getParts", "getInfo", "getValues", "getActions", "call")
         val FACES = linkedMapOf(
             "down" to Direction.YN, "up" to Direction.YP, "north" to Direction.ZN,

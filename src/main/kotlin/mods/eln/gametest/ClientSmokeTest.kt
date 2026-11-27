@@ -421,6 +421,13 @@ object ClientSmokeTest {
         later { shot("exp_generators") }
         later(30) { look(x0 + 25.5, GROUND + 4.0, z + 1.0, 0f, 35f) }
         later(10) { shot("exp_substations") }
+        later(30) { look(x0 + 14.0, GROUND + 4.0, z + 14.0, 0f, 30f) }
+        later(20) { shot("exp_new_parts") }
+        later(30) { look(x0 + 22.0, GROUND + 9.0, z + 18.0, 0f, 35f) }
+        later(30) { shot("exp_grid_chain") }
+        later(5) { onServer { _, player -> mods.eln.item.GridMap.send(player) } }
+        later(20) { shot("exp_grid_map") }
+        later(5) { mc.setScreen(null) }
         // The thermal camera, with one battery hot and one warm.
         later(10) {
             mc.options.hideGui = false
@@ -471,7 +478,7 @@ object ClientSmokeTest {
     }
 
     private fun buildShowcase(level: ServerLevel, player: ServerPlayer, parts: List<String>, x0: Int, z: Int) {
-        for (x in x0 - 4..x0 + 40) for (dz in -6..16) {
+        for (x in x0 - 4..x0 + 48) for (dz in -6..40) {
             level.setBlock(BlockPos(x, GROUND - 1, z + dz), Blocks.SMOOTH_STONE.defaultBlockState(), 2)
         }
         fun six(name: String, x: Int, zz: Int): SixNode? {
@@ -562,6 +569,38 @@ object ClientSmokeTest {
         for ((x, name) in listOf(x0 + 22 to "Distribution Substation", x0 + 28 to "Step-Up Substation")) {
             if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 6, 1)) {
                 Eln.logger.error("SMOKE could not place {}", name)
+            }
+        }
+        // The new machines and poles, in a row.
+        for ((x, name) in listOf(x0 + 2 to "Small Diesel Generator", x0 + 6 to "Large Diesel Generator", x0 + 10 to "Battery Container",
+            x0 + 16 to "Recloser Pole", x0 + 19 to "Fuse Cutout Pole")) {
+            if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 20, 1)) {
+                Eln.logger.error("SMOKE could not place {}", name)
+            }
+        }
+        for ((x, name) in listOf(x0 + 22 to "High Voltage Sign", x0 + 23 to "Arc Flash Sign", x0 + 24 to "Authorized Personnel Only Sign",
+            x0 + 25 to "Lockout Sign", x0 + 27 to "200V Grid-Tie Solar Inverter")) {
+            six(name, x, z + 20)?.getElement(Direction.YN)?.front = east
+        }
+        // A grid: step-up substation, a transmission tower, a distribution substation, a recloser and a cutout pole.
+        val chain = listOf(x0 + 2 to "Step-Up Substation", x0 + 12 to "Transmission Tower", x0 + 22 to "Distribution Substation",
+            x0 + 32 to "Recloser Pole", x0 + 40 to "Fuse Cutout Pole")
+        val grid = ArrayList<mods.eln.gridnode.GridElement>()
+        for ((x, name) in chain) {
+            if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 32, 1)) {
+                Eln.logger.error("SMOKE could not place {}", name)
+                continue
+            }
+            (NodeManager.instance!!.nodeList.filterIsInstance<TransparentNode>()
+                .firstOrNull { it.coordinate.x == x && it.coordinate.y == GROUND && it.coordinate.z == z + 32 }?.element as? mods.eln.gridnode.GridElement)
+                ?.let { grid.add(it) }
+        }
+        for (i in 0 until grid.size - 1) {
+            val sides = mods.eln.gridnode.GridElement.chooseSides(grid[i], Direction.YP, grid[i + 1], Direction.YP) ?: continue
+            try {
+                mods.eln.gridnode.GridLink.addLink(grid[i], grid[i + 1], sides.first, sides.second, Eln.instance.highVoltageCableDescriptor, 10)
+            } catch (e: Exception) {
+                Eln.logger.error("SMOKE could not link {}", e.toString())
             }
         }
         for ((x, name) in listOf(x0 + 2 to "Monocrystalline Solar Panel", x0 + 12 to "Permanent-Magnet Wind Turbine")) {

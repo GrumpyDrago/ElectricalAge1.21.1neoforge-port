@@ -174,9 +174,17 @@ class MpptControllerDescriptor(
     val maxInputVoltage: Double,
     val maxInputCurrent: Double,
     val maxOutputCurrent: Double,
-    val defaultChargeVoltage: Double
+    val defaultChargeVoltage: Double,
+    /**
+     * For solar inverters: the voltage they feed, instead of charging a battery (0 for the charge controller). A
+     * grid-tie inverter pushes its power into a grid that is already there, and stops without one (anti-islanding),
+     * so it never powers a line someone is working on; an off-grid one makes its own supply.
+     */
+    val inverterVoltage: Double = 0.0,
+    val gridTie: Boolean = false
 ) : PartsDescriptor(name, MpptControllerElement::class.java, MpptControllerRender::class.java, obj,
     listOf("case", "ledsun", "ledcharge", "ledfull")) {
+    val isInverter get() = inverterVoltage > 0
 
     /** Efficiency at high load, and what it uses to run. */
     val efficiency = 0.975
@@ -192,6 +200,16 @@ class MpptControllerDescriptor(
 
     override fun addInformation(itemStack: ItemStack, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
+        if (isInverter) {
+            list.add(Utils.plotVolt(tr("Output voltage: "), inverterVoltage))
+            if (gridTie) list.addAll(tr("Feeds the power of solar panels into a grid\nat their maximum power point. Stops when the\ngrid is down, so it never powers a dead line.").split("\n"))
+            else list.addAll(tr("Makes its own supply from solar panels, at\ntheir maximum power point, with no grid.").split("\n"))
+            list.add(tr("Front: + of the panels. Back: + of the output."))
+            list.add(tr("Right: common negative. Left: power signal."))
+            list.add(Utils.plotVolt(tr("Maximum input voltage: "), maxInputVoltage))
+            list.add(Utils.plotPercent(tr("Efficiency: "), efficiency))
+            return
+        }
         list.addAll(tr("Charges a battery from solar panels or a wind turbine\nat their maximum power point, whatever the battery voltage.").split("\n"))
         list.add(tr("Front: + of the panels or turbine. Back: + of the battery."))
         list.add(tr("Right: common negative, for the - of both. Left: power signal."))
@@ -236,10 +254,23 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
     var bankVoltage = 0.0
         private set
     val effectiveChargeVoltage
-        get() = if (chargeVoltage > 0) chargeVoltage
-        else min(bankVoltage * MpptLogic.AUTO_CHARGE_RATIO, desc.maxInputVoltage)
+        get() = when {
+            // A grid-tie inverter pushes a little above the grid, to send its power into it.
+            desc.isInverter -> desc.inverterVoltage * (if (desc.gridTie) GRID_TIE_PUSH else 1.0)
+            chargeVoltage > 0 -> chargeVoltage
+            else -> min(bankVoltage * MpptLogic.AUTO_CHARGE_RATIO, desc.maxInputVoltage)
+        }
     /** Whether a battery is on the output: false too when its negative is not connected. */
     val batteryConnected get() = outSource.restResistance < 1000 && outSource.restVoltage > 0.3 * Eln.LVU
+    /** For a grid-tie inverter, whether there is a grid at its voltage to feed. */
+    val gridPresent get() = outSource.restResistance < 1000 &&
+        outSource.restVoltage in (desc.inverterVoltage * 0.85)..(desc.inverterVoltage * 1.1)
+    /** Whether it has somewhere to put its power. */
+    private val outputReady get() = when {
+        !desc.isInverter -> batteryConnected
+        desc.gridTie -> gridPresent
+        else -> true
+    }
     private var shownMode = logic.mode
     private var shownBank = 0
     private var commanded = 0.0
@@ -267,11 +298,11 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
     private fun step(dt: Double) {
         val delivered = outputPower
         energy += delivered * dt
-        bankSize = if (batteryConnected) MpptLogic.bankSize(outSource.restVoltage, Eln.LVU) else 0
-        bankVoltage = if (batteryConnected) MpptLogic.bankVoltage(outSource.restVoltage, Eln.LVU) else 0.0
-        val target = effectiveChargeVoltage
-        // With no battery there is nowhere to put the power: take little from the panels, as when full.
-        val limited = target <= 0 || !batteryConnected || (commanded > 5 && delivered < 0.9 * commanded)
+        bankSize = if (!desc.isInverter && batteryConnected) MpptLogic.bankSize(outSource.restVoltage, Eln.LVU) else 0
+        bankVoltage = if (!desc.isInverter && batteryConnected) MpptLogic.bankVoltage(outSource.restVoltage, Eln.LVU) else 0.0
+        val target = if (outputReady) effectiveChargeVoltage else 0.0
+        // With no battery (or no grid) there is nowhere to put the power: take little from the panels, as when full.
+        val limited = target <= 0 || (commanded > 5 && delivered < 0.9 * commanded)
         if (logic.step(dt, inLoad.voltage, limited)) inResistor.resistance = logic.inputResistance
         commanded = if (target > 0) max(0.0, inputPower * desc.efficiency - desc.standbyPower) else 0.0
         outSource.power = commanded
@@ -315,7 +346,8 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
             MpptLogic.Mode.IDLE -> tr("Waiting for input")
             MpptLogic.Mode.OVERVOLTAGE -> tr("Input voltage too high")
             else -> when {
-                !batteryConnected -> tr("No battery: connect its + to the back and its - to the right")
+                desc.isInverter && desc.gridTie && !gridPresent -> tr("No grid: a grid-tie inverter stops without one")
+                !desc.isInverter && !batteryConnected -> tr("No battery: connect its + to the back and its - to the right")
                 logic.mode == MpptLogic.Mode.TRACKING -> tr("Tracking the maximum power point")
                 else -> tr("Battery full or at the current limit")
             }
@@ -379,6 +411,8 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
 
     companion object {
         const val SET_CHARGE_VOLTAGE = 1
+        /** How far above the grid a grid-tie inverter pushes, to feed it. */
+        const val GRID_TIE_PUSH = 1.04
         const val SET_CURRENT_LIMIT = 2
     }
 }

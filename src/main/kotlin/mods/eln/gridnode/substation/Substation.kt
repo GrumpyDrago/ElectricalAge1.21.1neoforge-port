@@ -157,8 +157,14 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         // Copper losses heat the oil, which the radiators cool, with a time constant of a minute.
         val load = max(abs(highCurrent) / desc.highCurrent, abs(lowCurrent) / desc.lowCurrent)
         oilRise += dt * (RATED_RISE * load * load - oilRise) / OIL_TIME
-        if (oilRise > TRIP_RISE) overheated = true
-        if (abs(highLoad.voltage) > desc.highVoltage * 1.2 || abs(lowLoad.voltage) > desc.lowVoltage * 1.2) overvoltage = true
+        if (oilRise > TRIP_RISE && !overheated) {
+            overheated = true
+            mods.eln.node.ElnAlarms.raise(this, "overheated", "Transformer overheated")
+        }
+        if (!overvoltage && (abs(highLoad.voltage) > desc.highVoltage * 1.2 || abs(lowLoad.voltage) > desc.lowVoltage * 1.2)) {
+            overvoltage = true
+            mods.eln.node.ElnAlarms.raise(this, "overvoltage", "Overvoltage")
+        }
 
         val blocked = lockout.isLocked || overheated || overvoltage
         highRelay.step(dt, highCurrent, blocked)
@@ -171,12 +177,14 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         val low = lowRelay.closed
         if (high != highWasClosed) {
             if (!high) ArcFlash.interrupt(coordinate(), highLoad.voltage, highCurrent, desc.highCurrent)
+            if (!high && highRelay.state != OvercurrentRelayLogic.State.OPEN) mods.eln.node.ElnAlarms.raise(this, "tripped", "High voltage breaker tripped at %.0f A".format(highRelay.lastTripCurrent))
             highWasClosed = high
             setBreaker(highBreaker, high)
             breakerSound()
         }
         if (low != lowWasClosed) {
             if (!low) ArcFlash.interrupt(coordinate(), lowLoad.voltage, lowCurrent, desc.lowCurrent)
+            if (!low && lowRelay.state != OvercurrentRelayLogic.State.OPEN) mods.eln.node.ElnAlarms.raise(this, "tripped", "Low voltage breaker tripped at %.0f A".format(lowRelay.lastTripCurrent))
             lowWasClosed = low
             setBreaker(lowBreaker, low)
             breakerSound()

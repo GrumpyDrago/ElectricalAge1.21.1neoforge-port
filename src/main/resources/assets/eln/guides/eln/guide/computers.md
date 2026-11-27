@@ -26,3 +26,18 @@ for _, b in ipairs(box.getValues("down").breakers) do
 end
 box.call("down", "setBreaker", 2, false)
 ```
+
+Generator sets answer `call("setRunning", true)` to start and `false` to stop.
+
+## Alarms
+
+When something goes wrong, the computers attached to the block hear it at once as an `eln_alarm` event, with the name
+of the peripheral, the face of the part (or `block`), what happened (`tripped`, `blown`, `vented`, `overheated`,
+`overvoltage`, `overload`, `out_of_fuel`) and a description:
+
+```lua
+while true do
+  local _, side, face, kind, detail = os.pullEvent("eln_alarm")
+  print(kind .. ": " .. detail)
+end
+```

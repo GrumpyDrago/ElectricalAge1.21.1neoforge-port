@@ -112,7 +112,7 @@ object ScadaDevices {
     fun alarm(element: Any): Boolean {
         val values = (element as? ComputerControllable)?.computerValues() ?: return false
         if (values["vented"] == true || values["overheated"] == true || values["overvoltage"] == true) return true
-        if (values.values.any { it == "locked_out" || it == "tripped" }) return true
+        if (values.values.any { it == "locked_out" || it == "tripped" || it == "fault" }) return true
         @Suppress("UNCHECKED_CAST")
         val breakers = values["breakers"] as? List<Map<String, Any?>>
         return breakers?.any { it["state"] == "tripped" } == true
@@ -130,7 +130,10 @@ object ScadaDevices {
                 val closed = values["closed"] == true
                 listOf(Control(tr("Breaker"), closed) { c.computerCall(if (closed) "trip" else "close", emptyList()) })
             }
-            else -> if (c.computerActions().any { it.startsWith("setClosed") }) {
+            else -> if (c.computerActions().any { it.startsWith("setRunning") }) {
+                val running = values["running"] == true
+                listOf(Control(tr("Run"), running) { c.computerCall("setRunning", listOf(!running)) })
+            } else if (c.computerActions().any { it.startsWith("setClosed") }) {
                 val closed = values["closed"] == true
                 listOf(Control(tr("Switch"), closed) { c.computerCall("setClosed", listOf(!closed)) })
             } else emptyList()
@@ -195,14 +198,29 @@ class ScadaTransmitterElement(sixNode: SixNode, side: Direction, descriptor: Six
     var channel = "SCADA"
         private set
 
+    // Monitors look transmitters up here, instead of going through every node of the world.
+    override fun connectJob() {
+        super.connectJob()
+        live.add(this)
+    }
+
+    override fun disconnectJob() {
+        super.disconnectJob()
+        live.remove(this)
+    }
+
     /** The devices near it, other than SCADA parts, up to eight. */
     fun devices(): List<DeviceRef> {
         val c = sixNode?.coordinate ?: return emptyList()
         val r = ScadaTransmitterDescriptor.RANGE
         val found = ArrayList<DeviceRef>()
-        for (node in NodeManager.instance?.nodeList ?: return emptyList()) {
-            val n = node.coordinate
-            if (n.dimension != c.dimension || Math.abs(n.x - c.x) > r || Math.abs(n.y - c.y) > r || Math.abs(n.z - c.z) > r) continue
+        val manager = NodeManager.instance ?: return emptyList()
+        // The blocks around it, looked up one by one: a handful of lookups instead of every node of the world.
+        val near = ArrayList<mods.eln.node.NodeBase>()
+        for (dx in -r..r) for (dy in -r..r) for (dz in -r..r) {
+            manager.getNodeFromCoordonate(Coordinate(c.x + dx, c.y + dy, c.z + dz, c.dimension))?.let { near.add(it) }
+        }
+        for (node in near) {
             val elements: List<Any> = when (node) {
                 is SixNode -> Direction.entries.mapNotNull { node.getElement(it) }
                 is TransparentNode -> listOfNotNull(node.element)
@@ -253,6 +271,9 @@ class ScadaTransmitterElement(sixNode: SixNode, side: Direction, descriptor: Six
 
     companion object {
         const val SET_CHANNEL = 1
+
+        /** The transmitters loaded in the world. */
+        val live: MutableSet<ScadaTransmitterElement> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
     }
 }
 
@@ -357,12 +378,10 @@ class ScadaMonitorElement(sixNode: SixNode, side: Direction, descriptor: SixNode
         if (channel.isEmpty()) return emptyList()
         val c = sixNode?.coordinate ?: return emptyList()
         val out = ArrayList<DeviceRef>()
-        for (node in NodeManager.instance?.nodeList ?: return emptyList()) {
-            if (node !is SixNode || node.coordinate.dimension != c.dimension || node.coordinate.trueDistanceTo(c) > WIRELESS_RANGE) continue
-            for (dir in Direction.entries) {
-                val t = node.getElement(dir) as? ScadaTransmitterElement ?: continue
-                if (t.channel == channel) out.addAll(t.devices())
-            }
+        for (t in ScadaTransmitterElement.live) {
+            val tc = t.sixNode?.coordinate ?: continue
+            if (t.channel != channel || tc.dimension != c.dimension || tc.trueDistanceTo(c) > WIRELESS_RANGE) continue
+            out.addAll(t.devices())
         }
         return out
     }

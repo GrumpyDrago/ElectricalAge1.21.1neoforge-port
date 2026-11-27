@@ -1077,6 +1077,204 @@ def battery_variant_icons():
             c.save(os.path.join(ICONS, '%soriented%sbattery.png' % (variant, chemistry)))
 
 
+def warning_signs():
+    """Safety signs: each a thin plate with a 32x32 pictogram, all on one texture (parts highvoltage, arcflash,
+    noentry, lockout)."""
+    c = Canvas(128, 64)
+    c.rect(0, 32, 128, 64, (90, 92, 96), 4)
+    black = (20, 20, 22)
+    yellow = (245, 200, 30)
+
+    def triangle(x0, fill):
+        for y in range(3, 30):
+            half = (y - 3) * 13 // 27
+            for x in range(16 - half, 17 + half):
+                edge = y > 27 or x <= 16 - half + 1 or x >= 16 + half - 1
+                c.set(x0 + x, y, black if edge else fill)
+
+    # High voltage: a yellow triangle with a bolt.
+    c.rect(0, 0, 32, 32, WHITE)
+    triangle(0, yellow)
+    for (a, b) in ((17, 10), (15, 17), (18, 17), (14, 25)):
+        pass
+    c.line(17, 10, 13, 18, black)
+    c.line(18, 10, 14, 18, black)
+    c.line(13, 18, 19, 18, black)
+    c.line(19, 18, 14, 26, black)
+    c.line(18, 18, 13, 26, black)
+    # Arc flash: a starburst.
+    c.rect(32, 0, 64, 32, WHITE)
+    triangle(32, yellow)
+    for dx, dy in ((0, -6), (5, -4), (6, 1), (4, 5), (-4, 5), (-6, 1), (-5, -4)):
+        c.line(48, 19, 48 + dx, 19 + dy, black)
+    c.disc(48, 19, 1.5, (230, 80, 20))
+    # Authorized personnel only: a no entry sign.
+    c.rect(64, 0, 96, 32, WHITE)
+    c.disc(80, 16, 13, (200, 30, 30))
+    c.rect(71, 14, 90, 19, WHITE)
+    # Lockout: a red sign with a white padlock.
+    c.rect(96, 0, 128, 32, (200, 30, 30))
+    c.frame(96, 0, 128, 32, (235, 70, 60), (120, 15, 15))
+    c.rect(106, 6, 118, 8, WHITE)
+    c.rect(106, 6, 108, 14, WHITE)
+    c.rect(116, 6, 118, 14, WHITE)
+    c.rect(103, 13, 121, 26, WHITE)
+    c.rect(111, 17, 113, 22, (200, 30, 30))
+    m = Model('warningsign', 128, 64)
+    back = (0, 32, 128, 64)
+    for i, part in enumerate(('highvoltage', 'arcflash', 'noentry', 'lockout')):
+        tex = dict.fromkeys('xyYzZ', back)
+        tex['X'] = (i * 32, 0, i * 32 + 32, 32)
+        m.box(part, 'main', (0.0, -0.3, -0.3), (0.02, 0.3, 0.3), tex)
+    m.write('warningsign', {'main': 'warningsign.png'})
+    c.save(os.path.join(MODEL, 'warningsign', 'warningsign.png'))
+    for i, name in enumerate(('highvoltagesign', 'arcflashsign', 'authorizedpersonnelonlysign', 'lockoutsign')):
+        def draw(icon, i=i):
+            for y in range(32):
+                for x in range(32):
+                    icon.set(x, y, c.get(i * 32 + x, y))
+        icon(name, draw)
+
+
+def generator_set(folder, icon_name, body):
+    """A diesel generator set: a long enclosure with louvres, a radiator grille at the back (+x), an exhaust stack on
+    top, and a control panel with the running lamp (part lamp) at the front (-x), where the power comes out. The node
+    block is at the front; the set runs back over two more blocks and is two blocks high."""
+    c = Canvas(64, 64)
+    s = swatches(c, [('body', body, 5), ('dark', BLACK, 3), ('louvre', tuple(max(0, v - 50) for v in body), 3),
+                     ('steel', STEEL, 6), ('green', GREEN, 0), ('panel', (40, 44, 48), 3), ('brass', BRASS, 8),
+                     ('rust', (90, 60, 40), 8), ('white', WHITE, 0)])
+    m = Model(folder, 64, 64)
+    m.box('main', 'main', (-0.45, -0.5, -0.45), (2.45, -0.4, 0.45), s['dark'])
+    m.box('main', 'main', (-0.4, -0.4, -0.42), (2.4, 1.3, 0.42), s['body'])
+    for x in [0.2 + 0.25 * i for i in range(8)]:
+        for z, f in ((-0.425, 'z'), (0.425, 'Z')):
+            m.box('main', 'main', (x, 0.4, min(z, z + 0.005)), (x + 0.15, 1.1, max(z, z + 0.005)), s['louvre'], faces=f)
+    m.box('main', 'main', (2.4, -0.3, -0.38), (2.45, 1.2, 0.38), s['dark'])
+    for y in [-0.2 + 0.12 * i for i in range(12)]:
+        m.box('main', 'main', (2.45, y, -0.36), (2.47, y + 0.04, 0.36), s['steel'], faces='X')
+    m.cylinder('main', 'main', 'y', (1.9, 1.3, 0.0), 0.08, 0.6, s['rust'], s['dark'])
+    m.box('main', 'main', (-0.45, 0.4, -0.3), (-0.4, 1.1, 0.3), s['panel'])
+    m.box('main', 'main', (-0.46, 0.75, -0.2), (-0.45, 1.0, 0.1), s['white'], faces='x')
+    m.box('lamp', 'main', (-0.47, 0.8, 0.15), (-0.45, 0.9, 0.25), s['green'])
+    m.box('main', 'main', (-0.47, -0.4, -0.12), (-0.4, -0.2, 0.12), s['brass'])
+    m.write(folder, {'main': folder + '.png'})
+    c.save(os.path.join(MODEL, folder, folder + '.png'))
+
+    def draw(i):
+        i.rect(1, 10, 31, 27, body)
+        i.frame(1, 10, 31, 27, tuple(min(255, v + 40) for v in body), tuple(max(0, v - 70) for v in body))
+        for x in range(8, 27, 3):
+            i.rect(x, 14, x + 2, 22, tuple(max(0, v - 50) for v in body))
+        i.rect(23, 3, 26, 10, (90, 60, 40))
+        i.rect(2, 13, 6, 19, (40, 44, 48))
+        i.rect(3, 14, 5, 15, GREEN)
+        i.rect(1, 27, 31, 29, BLACK)
+    icon(icon_name, draw)
+
+
+def pole_devices():
+    """Devices hung on a utility pole, below its crossarm on the +x side: a recloser (a grey tank with a green closed
+    and a red open lamp) and a fuse cutout (a porcelain insulator and a fuse tube, which swings down on its bottom
+    hinge when the fuse blows)."""
+    c = Canvas(64, 64)
+    s = swatches(c, [('tank', (150, 155, 160), 6), ('dark', BLACK, 3), ('green', GREEN, 0), ('red', RED, 0),
+                     ('porcelain', (120, 70, 45), 6), ('tube', (200, 190, 150), 5), ('steel', STEEL_DARK, 5)])
+    m = Model('polerecloser', 64, 64)
+    m.box('body', 'main', (0.15, 2.45, -0.2), (0.55, 3.0, 0.2), s['tank'])
+    m.box('body', 'main', (0.15, 2.85, -0.05), (0.18, 3.35, 0.05), s['steel'])
+    for z in (-0.12, 0.12):
+        m.cylinder('body', 'main', 'y', (0.35, 3.0, z), 0.04, 0.2, s['porcelain'], s['porcelain'])
+    m.box('lampclosed', 'main', (0.55, 2.82, -0.08), (0.57, 2.9, 0.0), s['green'])
+    m.box('lampopen', 'main', (0.55, 2.82, 0.03), (0.57, 2.9, 0.11), s['red'])
+    m.write('polerecloser', {'main': 'polerecloser.png'})
+    c.save(os.path.join(MODEL, 'polerecloser', 'polerecloser.png'))
+
+    m = Model('polecutout', 64, 64)
+    m.box('body', 'main', (0.15, 2.9, -0.04), (0.42, 2.96, 0.04), s['steel'])
+    m.cylinder('body', 'main', 'y', (0.45, 2.7, 0.0), 0.05, 0.45, s['porcelain'], s['porcelain'])
+    m.box('tube', 'main', (0.52, 2.68, -0.025), (0.57, 3.1, 0.025), s['tube'])
+    m.box('tube', 'main', (0.51, 3.08, -0.035), (0.58, 3.13, 0.035), s['dark'])
+    m.float('tube', 'originX', 0.545)
+    m.float('tube', 'originY', 2.68)
+    m.float('tube', 'originZ', 0.0)
+    m.float('tube', 'alphaOpen', -55)
+    m.write('polecutout', {'main': 'polecutout.png'})
+    c.save(os.path.join(MODEL, 'polecutout', 'polecutout.png'))
+
+    def pole(i, device):
+        i.rect(14, 2, 17, 31, (110, 80, 50))
+        i.rect(5, 4, 27, 6, (110, 80, 50))
+        device(i)
+
+    icon('recloserpole', lambda i: pole(i, lambda j: (j.rect(17, 9, 25, 16, (150, 155, 160)), j.rect(21, 11, 23, 13, GREEN))))
+    icon('fusecutoutpole', lambda i: pole(i, lambda j: (j.rect(18, 8, 20, 16, (120, 70, 45)), j.rect(21, 8, 23, 17, (200, 190, 150)))))
+
+    def stick(i):
+        i.line(2, 14, 13, 3, (120, 90, 60))
+        i.line(3, 14, 14, 3, (120, 90, 60))
+        i.rect(12, 1, 15, 4, (60, 60, 64))
+        i.rect(3, 11, 6, 14, (30, 30, 34))
+    icon('hookstick', stick, size=16, folder=ITEMS)
+
+    def fuse(i):
+        i.rect(6, 2, 10, 14, (200, 190, 150))
+        i.rect(5, 1, 11, 3, (60, 60, 64))
+        i.rect(5, 13, 11, 15, (60, 60, 64))
+    icon('cutoutfuse', fuse, size=16, folder=ITEMS)
+
+    def gridmap(i):
+        i.rect(1, 2, 15, 14, (230, 220, 190))
+        i.frame(1, 2, 15, 14, (245, 240, 220), (150, 130, 90))
+        i.line(3, 11, 7, 6, (120, 120, 130))
+        i.line(7, 6, 12, 8, (120, 120, 130))
+        i.rect(2, 10, 4, 12, (220, 38, 38))
+        i.rect(6, 5, 8, 7, (147, 51, 234))
+        i.rect(11, 7, 13, 9, (37, 99, 235))
+    icon('gridmap', gridmap, size=16, folder=ITEMS)
+
+    def router(i):
+        i.line(3, 13, 11, 5, (120, 90, 60))
+        i.line(4, 13, 12, 5, (120, 90, 60))
+        i.rect(10, 2, 15, 7, (60, 62, 66))
+        i.line(1, 4, 9, 4, (40, 40, 44))
+        i.line(1, 5, 9, 5, (200, 120, 40))
+    icon('cablerouter', router, size=16, folder=ITEMS)
+
+
+def battery_container():
+    """The battery container: a white shipping container of battery racks, four blocks long (+x) and two high, with
+    a cooling unit at its back and its terminals at the front, as a battery model of type B (main, plugPlus,
+    plugMinus, battery_container)."""
+    c = Canvas(64, 64)
+    s = swatches(c, [('body', (225, 228, 230), 4), ('rib', (190, 194, 198), 4), ('dark', BLACK, 3),
+                     ('fan', (90, 95, 100), 4), ('green', GREEN, 0), ('brass', BRASS, 8), ('red', RED, 0),
+                     ('label', (60, 120, 200), 0)])
+    m = Model('batterycontainer', 64, 64)
+    m.box('main', 'main', (-0.45, -0.5, -0.47), (3.45, 1.4, 0.47), s['body'])
+    for x in [-0.3 + 0.25 * i for i in range(15)]:
+        for z, f in ((-0.475, 'z'), (0.47, 'Z')):
+            m.box('main', 'main', (x, -0.45, min(z, z + 0.005)), (x + 0.06, 1.35, max(z, z + 0.005)), s['rib'], faces=f)
+    m.box('main', 'main', (3.45, -0.2, -0.4), (3.5, 1.2, 0.4), s['fan'])
+    for y in (0.1, 0.7):
+        m.cylinder('main', 'main', 'x', (3.5, y + 0.2, 0.0), 0.22, 0.02, s['dark'], s['dark'])
+    m.box('main', 'main', (-0.46, 0.6, -0.3), (-0.45, 1.1, 0.3), s['label'], faces='x')
+    m.box('battery_container', 'main', (-0.47, 0.2, -0.1), (-0.45, 0.35, 0.1), s['green'])
+    m.box('plugPlus', 'main', (-0.2, -0.45, -0.5), (0.2, -0.25, -0.47), s['red'])
+    m.box('plugMinus', 'main', (-0.2, -0.45, 0.47), (0.2, -0.25, 0.5), s['dark'])
+    m.write('batterycontainer', {'main': 'batterycontainer.png'}, strings={'type': 'B'})
+    c.save(os.path.join(MODEL, 'batterycontainer', 'batterycontainer.png'))
+
+    def draw(i):
+        i.rect(1, 9, 31, 27, (225, 228, 230))
+        i.frame(1, 9, 31, 27, (245, 245, 245), (150, 152, 156))
+        for x in range(4, 30, 3):
+            i.rect(x, 11, x + 1, 25, (190, 194, 198))
+        i.rect(3, 13, 9, 18, (60, 120, 200))
+        i.rect(27, 12, 30, 24, (90, 95, 100))
+    icon('batterycontainer', draw)
+
+
 def thermal_camera():
     def draw(i):
         i.rect(2, 4, 14, 12, (60, 62, 66))
@@ -1118,4 +1316,16 @@ if __name__ == '__main__':
     substation('substationstepup', 'step-upsubstation', ORANGE)
     scada()
     battery_variant_icons()
+    warning_signs()
+    pole_devices()
+    battery_container()
+    # Solar inverters: the MPPT controller's model, in white with an orange band.
+    copy_model('mpptcontroller', 'mpptcontroller', 'solarinverter', 'solarinverter', {'mpptcontroller.png': 'solarinverter.png'})
+    recolour(os.path.join(MODEL, 'mpptcontroller', 'mpptcontroller.png'), os.path.join(MODEL, 'solarinverter', 'solarinverter.png'),
+             lambda x, y, p: [min(255, p[2] + 120), min(255, p[1] + 110), min(255, p[0] + 60), p[3]] if p[2] > p[0] + 40 else p)
+    for name in ('200vgrid-tiesolarinverter', '800vgrid-tiesolarinverter', '200voff-gridsolarinverter'):
+        recolour(os.path.join(ICONS, 'mpptchargecontroller.png'), os.path.join(ICONS, name + '.png'),
+                 lambda x, y, p: [min(255, p[2] + 120), min(255, p[1] + 110), min(255, p[0] + 60), p[3]] if p[2] > p[0] + 40 else p)
+    generator_set('gensetsmall', 'smalldieselgenerator', (60, 120, 70))
+    generator_set('gensetlarge', 'largedieselgenerator', (220, 175, 30))
     print('done')

@@ -550,6 +550,32 @@ Condition: New
 <ItemImage id="eln:arithmetic_logic_unit" />
 
 
+## Small Diesel Generator
+
+<ItemImage id="eln:small_diesel_generator" />
+
+Nominal voltage: 800V  
+Rated power:  20.0kW  
+Burns diesel, gasoline or gas, poured in with  
+buckets or pipes, or coal and other solid fuel.  
+Front: power. Left: start signal.  
+Right: running signal.  
+
+More: [renewables](renewables.md).
+
+## Large Diesel Generator
+
+<ItemImage id="eln:large_diesel_generator" />
+
+Nominal voltage: 3.20kV  
+Rated power:  120KW  
+Burns diesel, gasoline or gas, poured in with  
+buckets or pipes, or coal and other solid fuel.  
+Front: power. Left: start signal.  
+Right: running signal.  
+
+More: [renewables](renewables.md).
+
 ## Copper Ore
 
 <ItemImage id="eln:copper_ore" />

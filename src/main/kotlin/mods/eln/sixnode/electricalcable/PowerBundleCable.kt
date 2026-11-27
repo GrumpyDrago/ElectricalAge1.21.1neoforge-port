@@ -71,22 +71,26 @@ interface PowerBundle {
          * Whether a breaker box is on the bundle network of [start]: follows the bundle cables it connects to, in
          * neighbouring blocks and on the other faces of its own block, up to [SEARCH_LIMIT] of them.
          */
-        fun reachesBreakerBox(start: SixNodeElement): Boolean {
+        fun reachesBreakerBox(start: SixNodeElement): Boolean = network(start).second
+
+        /** The bundles joined to [start] (with it), and whether a breaker box is among their neighbours. */
+        fun network(start: SixNodeElement): kotlin.Pair<Set<SixNodeElement>, Boolean> {
             val seen = HashSet<SixNodeElement>()
             val queue = ArrayDeque<SixNodeElement>()
             queue.add(start)
             seen.add(start)
+            var box = false
             while (queue.isNotEmpty() && seen.size <= SEARCH_LIMIT) {
                 val element = queue.removeFirst()
                 val node = element.sixNode ?: continue
                 for (c in node.nodeConnectionList) {
                     for (other in connected(c, element)) {
-                        if (other is BreakerBoxElement) return true
+                        if (other is BreakerBoxElement) box = true
                         if (other is PowerBundleCableElement && seen.add(other)) queue.add(other)
                     }
                 }
             }
-            return false
+            return seen to box
         }
 
         /** The element at the other end of [c] from [element], if [element] is one of its ends. */
@@ -157,12 +161,10 @@ class PowerBundleCableElement(sixNode: SixNode?, side: Direction?, descriptor: S
         slowProcessList.add(IProcess { dt ->
             sinceCheck += dt
             if (sinceCheck >= CHECK_PERIOD) {
-                sinceCheck = 0.0
-                val fed = PowerBundle.reachesBreakerBox(this)
-                if (fed != fedByBreakerBox) {
-                    fedByBreakerBox = fed
-                    needPublish()
-                }
+                // One search tells every bundle of the network, so a network is searched once a period, not once
+                // for each of its bundles.
+                val (bundles, fed) = PowerBundle.network(this)
+                for (b in bundles) (b as? PowerBundleCableElement)?.setFed(fed)
             }
         })
     }
@@ -173,6 +175,14 @@ class PowerBundleCableElement(sixNode: SixNode?, side: Direction?, descriptor: S
      */
     var fedByBreakerBox = false
         private set
+
+    private fun setFed(fed: Boolean) {
+        sinceCheck = 0.0
+        if (fed != fedByBreakerBox) {
+            fedByBreakerBox = fed
+            needPublish()
+        }
+    }
     // Spread the checks of many bundles over time.
     private var sinceCheck = Math.random() * CHECK_PERIOD
 

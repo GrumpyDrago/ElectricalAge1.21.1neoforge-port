@@ -6,6 +6,10 @@ item_ids:
   - eln:overcurrent_protection_relay
   - eln:battery_management_system
   - eln:automatic_transfer_switch
+  - eln:high_voltage_sign
+  - eln:arc_flash_sign
+  - eln:authorized_personnel_only_sign
+  - eln:lockout_sign
 ---
 
 # Protection
@@ -39,3 +43,14 @@ With a battery, a charger and a battery management system it makes a UPS.
 When a switch opens, the current jumps the gap as an arc for a moment. Within its rating that is a spark. Breaking a
 fault (over twice the rating, more than 5 kW) makes an **arc flash**: light, molten metal and smoke that burn and blind
 whoever stands close, up to five blocks away at high voltage. Stand back from breakers on circuits that may be shorted.
+
+## Warning signs
+
+<Row>
+  <ItemImage id="eln:high_voltage_sign" />
+  <ItemImage id="eln:arc_flash_sign" />
+  <ItemImage id="eln:authorized_personnel_only_sign" />
+  <ItemImage id="eln:lockout_sign" />
+</Row>
+
+Signs for walls, doors and fences: high voltage, arc flash hazard, authorized personnel only, and lockout in progress.

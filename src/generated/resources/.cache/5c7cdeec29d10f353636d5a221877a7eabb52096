@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-26T23:03:45.5315318	Electrical Age assets and data
+// 1.21.1	2026-11-27T00:07:43.7074924	Electrical Age assets and data
 f9e1fbf3c707c65831b94091f76012c25d9274d4 assets/eln/blockstates/arc_clay_block.json
 728a176cb7d6580d79a788dad0cb2a8c02782b5a assets/eln/blockstates/arc_metal_block.json
 3f3711dc8a63efa9eac0ed4942886027c0f1f674 assets/eln/blockstates/cinnabar_ore.json
@@ -37,12 +37,14 @@ b9dbd2d1924cd32d50c3a9f4016b95e09c3096c3 assets/eln/models/item/200v_active_ther
 bebc60c9b0a97e40e61416149187c45dd3199b83 assets/eln/models/item/200v_emergency_lamp.json
 fa72c790553b192a85bc5a902385f7f19d4b721c assets/eln/models/item/200v_farming_lamp.json
 bfcc9275aa6f3cdca8232149bdcc29bd7bc270d9 assets/eln/models/item/200v_fuel_generator.json
+9dc7cb19fabea453bf8cd89987337c6eaf92532a assets/eln/models/item/200v_grid_tie_solar_inverter.json
 b020a03436000155e52d012b44ea48b92bcf9c2e assets/eln/models/item/200v_halogen_bulb.json
 6f9d7d14a65064d657f54bdfd33f8f0ca0c53054 assets/eln/models/item/200v_incandescent_light_bulb.json
 bfcf04136110ece5cbcfb5c4cf310a5092019e0e assets/eln/models/item/200v_iron_heating_element.json
 9aff3f4c840c74ed7562daca51c961e35750773d assets/eln/models/item/200v_led_bulb.json
 2544121254fa97b9b95d89ddde8c44ad03003c6e assets/eln/models/item/200v_macerator.json
 0350450c8f0a845fc43b06851133699efbdda0c0 assets/eln/models/item/200v_magnetizer.json
+42870228f04cba7466e9b02fb83476f5eea81039 assets/eln/models/item/200v_off_grid_solar_inverter.json
 954f283456b8d5215060ab2f73e83b21400be846 assets/eln/models/item/200v_plate_machine.json
 42503211beeae9ff6d9ef24b48d630a8395f327c assets/eln/models/item/200v_power_bundle_cable.json
 f0f4180aee7a04b841eff85685ec6dd9205fa764 assets/eln/models/item/200v_supply_cable.json
@@ -79,6 +81,7 @@ cc0ec133123992d0ebf77a3189c75a805ddba6e4 assets/eln/models/item/50v_tungsten_hea
 d88eb30952f01da4f214c02932f4858948c908af assets/eln/models/item/50v_turbine.json
 92f8844c956db1317e55b5e02157ffb586eeac47 assets/eln/models/item/800v_breaker_box.json
 6566d104811d9242a4bd4d5f9cb0260cdd1df90e assets/eln/models/item/800v_defence_turret.json
+7fef2e04d2c9e35923151843205180f656773fae assets/eln/models/item/800v_grid_tie_solar_inverter.json
 c389c75598fb6afb2228929d9c618090f76ffdc3 assets/eln/models/item/800v_power_bundle_cable.json
 cce5d02f31bc51d5f67106dd7db574a4b5cab0a9 assets/eln/models/item/800v_supply_cable.json
 d1a8815e13061f745040a7149c7e6cd1f04b6ecf assets/eln/models/item/800v_tungsten_heating_element.json
@@ -99,21 +102,25 @@ a761473e6aeb924cc240cf6db8faca566c8fa3a8 assets/eln/models/item/analog_vumeter.j
 801159ab102441fb0f487bc1ccf773101065c35b assets/eln/models/item/animal_filter.json
 df25ff6c5d32ad5060413325e58105be86a993fb assets/eln/models/item/arc_clay_block.json
 29a4b76bb48cece42ab7c2a61af59b49792d91ae assets/eln/models/item/arc_clay_ingot.json
+d9b4eeef5d4a269485e2b30057f411771bec1513 assets/eln/models/item/arc_flash_sign.json
 e124037cf64a28313b60ec4d7c2ac7a57a540e0a assets/eln/models/item/arc_metal_block.json
 30e64ceb49ed0bc240d2cd98c603848b5af38d62 assets/eln/models/item/arc_metal_ingot.json
 dfce41da73d73d79294e0e1303f9ca915ef9855e assets/eln/models/item/arithmetic_logic_unit.json
+0b812c3d061819054fb6a6bb2c627e5d0a17371a assets/eln/models/item/authorized_personnel_only_sign.json
 32b493c609811721b5d7ca13a1fec5e10e9291d1 assets/eln/models/item/automatic_transfer_switch.json
 7ba89cf0e60f35530c951a1704d5b153369ef183 assets/eln/models/item/auto_miner.json
 e20f6a889e9b912da8e5c57abd2f375cdcbcf30d assets/eln/models/item/average_electrical_drill.json
 6cc835bd1c80c7fb436c589c3fcbafa0fb7ad6c9 assets/eln/models/item/average_ferromagnetic_core.json
 a61438c4d9de108ce56db69f415309fa39c88ae8 assets/eln/models/item/basic_floodlight.json
 6b81f451203ead5dca62fd1fd3f8793945a2d3cb assets/eln/models/item/basic_magnet.json
+7cb2bc5db69880b64b5adc03cc855da12a61f84b assets/eln/models/item/battery_container.json
 2ea7f8d2f80379359bc8f87ff25c1e50aa332eb2 assets/eln/models/item/battery_management_system.json
 bb0542bd187b33f1ea919f0d67075403f5478e19 assets/eln/models/item/big_fuel_burner.json
 9758e76f270bd5d72297ce550a4973c5a6008712 assets/eln/models/item/black_brush.json
 38840343597aa7f59057bc9c6ce55a488b5935f4 assets/eln/models/item/blown_lead_fuse.json
 4a0eef19be6e684726baa5c3fe07352a27f1049e assets/eln/models/item/blue_brush.json
 7d081a933d9ee70d77df07e7ceb69bea6a6d2edf assets/eln/models/item/brown_brush.json
+262426a17a8e955677a68ea7f390255229b4373b assets/eln/models/item/cable_router.json
 5f41f372ed7dfab8ebb5769fedd70d449ca775df assets/eln/models/item/canister_of_arc_water.json
 bf17c0dd430f56b7be618c40ea04c59475064eb1 assets/eln/models/item/canister_of_water.json
 ee4b2a763dbd48f7d985c30066262698a32eb22f assets/eln/models/item/capacity_oriented_battery.json
@@ -164,6 +171,7 @@ c1a0cf392e3f5f9770e56a3cc36e69ad5b639c1b assets/eln/models/item/current_oriented
 384809b669ae8968832b85251579623df61106b3 assets/eln/models/item/current_oriented_lithium_ion_battery.json
 67d54cb055f12bb40c40c26eb62433be1fb6228d assets/eln/models/item/current_oriented_nickel_cadmium_battery.json
 b62d4ce9535ad4e07ad51a154722af3e16df4a93 assets/eln/models/item/current_source.json
+9c83032a5098d8cfbb0fa9c088d19fdbc6ff9900 assets/eln/models/item/cutout_fuse.json
 84c93b69f12191f1034153eb8847087b3ba6a621 assets/eln/models/item/cyan_brush.json
 cd229aa0313936ff569bb6224007c6ad080c1e02 assets/eln/models/item/data_logger.json
 d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/data_logger_print.json
@@ -207,6 +215,7 @@ f34bb6f1d8f53a125543dab7d0d974f67be8524c assets/eln/models/item/fixed_shaft.json
 a269c2f591042f807e46f0b80f7304540452802e assets/eln/models/item/fluorescent_lamp_socket.json
 0d8bb9dfcc4cc236b1d7d16477e112442028fdf9 assets/eln/models/item/flywheel.json
 0c93dc45401d54331c21cf824e777226c013605e assets/eln/models/item/fuel_heat_furnace.json
+d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/fuse_cutout_pole.json
 1a5590bebe4dcaf4e1dcb6500e3b63db202a7981 assets/eln/models/item/gas_turbine.json
 9d96fc2e7826d889d18cb7f863d68389c1db640d assets/eln/models/item/generator.json
 1b30b103a09046d35dc90829b7b8acf32a557b21 assets/eln/models/item/gold_clutch_plate.json
@@ -216,6 +225,7 @@ b89c0b70066bb35e52f6efe035bc03b7b4bddaa8 assets/eln/models/item/gold_plate.json
 edd3603df8000ddb7c60582bf8c87179ca7d2769 assets/eln/models/item/gray_brush.json
 408ddeadcf4e0b5abbae5a9577efe45209c26321 assets/eln/models/item/green_brush.json
 55a66eaa58566665f11c96d2f9672b0ff1729a8f assets/eln/models/item/grid_dc_dc_converter.json
+c7b6c6c134aeb6f41240a068eaa53abe3957a59c assets/eln/models/item/grid_map.json
 d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/grid_switch.json
 63a5eada3728c858443baee1eb0996fe3c5ab3c3 assets/eln/models/item/ground_cable.json
 6faea81ae798a644ef3af040463326ebc33e38e0 assets/eln/models/item/heavy_winding.json
@@ -225,8 +235,10 @@ c8f890cf189db2cf232121cd798d21d82b386fc6 assets/eln/models/item/high_current_rel
 9a9716a148332e13670325bc6c2d836f7ea3f197 assets/eln/models/item/high_power_transmitter_antenna.json
 77d981ea9d9c545c185f0440ccb57b6f78474f4f assets/eln/models/item/high_voltage_cable.json
 fe9a40dc28a693bb14ffc8d2ed92439c5d578fe6 assets/eln/models/item/high_voltage_relay.json
+126da6b4bba658f3a152d22b73b4fd2fb0c2c77b assets/eln/models/item/high_voltage_sign.json
 fb987555c31a2bb1377eddc5460df5134086cd22 assets/eln/models/item/high_voltage_switch.json
 0f5c3360a58fdf4093a87c1ef70b3e493642f18f assets/eln/models/item/holiday_candle.json
+b627f3de5b19c14f19610adff62af53eeb1916b2 assets/eln/models/item/hook_stick.json
 efff857600be4334d92fdd915db62ad6a46ba3e1 assets/eln/models/item/hot_water_bucket.json
 5e8b61504c7869383f7b9073e9945acb540e793a assets/eln/models/item/hub.json
 e0f0f0aac21e3bdcc1b0f0bc85fbbc4655817e54 assets/eln/models/item/humidity_sensor.json
@@ -245,6 +257,7 @@ b57a4f1dd804f97cd7e65659de910559ee0aaffe assets/eln/models/item/joint_hub.json
 a7d9333ddab10a1b9f6e470a617981eb3301a060 assets/eln/models/item/lamp_socket_b_projector.json
 3e9ae85f4a455339a507149d3cee1c3d0bf05026 assets/eln/models/item/lamp_supply.json
 6a8869aa6c418cd44d1573c65b65d37326a80230 assets/eln/models/item/lapis_dust.json
+69e6d7b0fc618b8228b5aa10272c892f5c38019a assets/eln/models/item/large_diesel_generator.json
 21a7cbc5fa353591aefc1f3b133fcf778afe6bd7 assets/eln/models/item/large_gas_turbine.json
 2ebac9126c1e89d4ffe48b865f8bf942370749cf assets/eln/models/item/large_generator.json
 b58c3add6842f80aa1add480d2b58002bea9c47d assets/eln/models/item/large_rheostat.json
@@ -272,6 +285,7 @@ aaaa03f185d9f1ebb3fc0d228e1aaab87fd91820 assets/eln/models/item/light_blue_brush
 0ca111f1cfd0df6810e529a2e6319a2728d7932d assets/eln/models/item/lime_brush.json
 7626c44843c3a88712f8dee3e1218c731904a7c3 assets/eln/models/item/lithium_ion_battery.json
 593ec7a92fe0e91e561e747d49d79c7451a2d5ce assets/eln/models/item/lockout_padlock.json
+a5e3d05e0951a63d311aee415c800dc8a79633b7 assets/eln/models/item/lockout_sign.json
 8da4a230a085d3ba7f87611e39148b472e39ae58 assets/eln/models/item/long_suspended_lamp_socket.json
 e581b780d2f9ecbd23d4a72c6d4ea7358400330b assets/eln/models/item/long_suspended_lamp_socket_no_swing.json
 f9b5ab403128486a05dae84741942db145004467 assets/eln/models/item/lowpass_filter.json
@@ -349,6 +363,7 @@ f76a038e8bdc79d5caa56d802dd516202844e616 assets/eln/models/item/portable_battery
 2bdf649c960e6b559cc7ad63e907e52e048c7920 assets/eln/models/item/power_resistor.json
 6069ac00fbfafd4ba55507ce9d03fd6d8fa845a1 assets/eln/models/item/purple_brush.json
 caa72c8b842310e55616a253ab9ad34088f4fb8d assets/eln/models/item/radial_motor.json
+d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/recloser_pole.json
 41b15a93f39a6d5af75d9e821538fd16ce832133 assets/eln/models/item/redstone_to_voltage_converter.json
 e96c4377dc82065e1971543ad22e40ed75a58044 assets/eln/models/item/red_brush.json
 cc2b44595cc7712d4e3f74e9707f98ee1cc36063 assets/eln/models/item/reinforced_shaft.json
@@ -398,6 +413,7 @@ bd9582137c8bdf7dd0253a9b174ba2580fa6c91d assets/eln/models/item/small_50v_copper
 838f8d66e29eea5e3b31783bc8c137b47fa6d9ef assets/eln/models/item/small_50v_tungsten_heating_element.json
 d2a7237c803ba6580f951f4edd93cc46083a98b6 assets/eln/models/item/small_800v_tungsten_heating_element.json
 eb5d57c755091f2297672fe99b035d346d704748 assets/eln/models/item/small_active_thermal_dissipator.json
+8da6b5850546eacf5b926627f364c6aa9d92ecf4 assets/eln/models/item/small_diesel_generator.json
 71c1fc059d3650f24ef2c9160dced1ecdef29db4 assets/eln/models/item/small_flashlight.json
 87cc90ae4a872f43b7ebd7df35b5f19ea90a2645 assets/eln/models/item/small_fuel_burner.json
 82eabb62b1bd6d7587e2fbeef3b90ee867563851 assets/eln/models/item/small_passive_thermal_dissipator.json
@@ -448,10 +464,10 @@ d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/utility_pole_w_d
 8435ab2a859d1a35b4657245244dc2a02ccf327a assets/eln/models/item/voltage_controlled_sawtooth_oscillator.json
 647facf2651fd2cd043d8c0deea1bf2800388184 assets/eln/models/item/voltage_controlled_sine_oscillator.json
 3d52fc2e9cec866061a6dd8a4a69f786569f5a55 assets/eln/models/item/voltage_oriented_battery.json
-9720492e56c224d6297e960e10041f2060e8bcf3 assets/eln/models/item/voltage_oriented_lead_acid_battery.json
-782f946f47d4d9c9473b0db021f62b4359031a46 assets/eln/models/item/voltage_oriented_lifepo4_battery.json
-5f6053fee8681e5f82e7639784bee94f1d442dda assets/eln/models/item/voltage_oriented_lithium_ion_battery.json
-c73496f3847418f6d906ba70298b74f11ab26e93 assets/eln/models/item/voltage_oriented_nickel_cadmium_battery.json
+f506ce30ccf61dd912055fffce30f24d992aae28 assets/eln/models/item/voltage_oriented_lead_acid_battery.json
+64cdba6defee84898b4c22c239d2efb7d1312eaa assets/eln/models/item/voltage_oriented_lifepo4_battery.json
+956a1f2365e6d5d9b9615fe548f1c8f742562fe8 assets/eln/models/item/voltage_oriented_lithium_ion_battery.json
+b08f1d03f9ee70a643c650b9021cd8aa4a304497 assets/eln/models/item/voltage_oriented_nickel_cadmium_battery.json
 a89b5d3295493fbf6f59408aae85a2c393aaa568 assets/eln/models/item/voltage_probe.json
 ee4d8e8753f55a2607e98f81764ca14fa209e5b3 assets/eln/models/item/voltage_to_redstone_converter.json
 64126d721c466fb899a091756937fb056957de1d assets/eln/models/item/water_turbine.json

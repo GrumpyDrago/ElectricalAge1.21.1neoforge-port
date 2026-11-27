@@ -1,3 +1,21 @@
+## 2.0.0-testing.6
+
+- Diesel generator sets, 800 V 20 kW and 3.2 kV 120 kW: liquid or solid fuel, start by hand, signal, SCADA or
+  computer, overload trip; for standby power and black starts
+- Battery container: an 800 V, 100 kW LiFePO4 bank with liquid cooling and a battery management system built in
+- Batteries cool faster with water or ice next to them
+- Grid-tie solar inverters (200 and 800 V, with anti-islanding) and an off-grid one (200 V)
+- Recloser and fuse cutout poles for distribution lines, with a hook stick and spare fuses
+- Grid map: the grid within 512 blocks from above, with what has tripped
+- Cable router: lays a run of cable along the floor in one go
+- Warning signs: high voltage, arc flash, authorized personnel only, lockout
+- CC: Tweaked: `eln_alarm` events for trips, blown fuses, vented batteries and overloads; SCADA starts and stops
+  generators
+- Guide: example builds, and pages for all of these
+- Faster with big grids: bundle cables and SCADA transmitters no longer search the whole world or network over and
+  over
+- A cut-off battery (vented, or by a BMS) no longer heats itself absurdly for a moment
+
 ## 2.0.0-testing.5
 
 - SCADA: a monitor that shows up to 16 devices with their readings and alarms and switches their breakers, a linker to

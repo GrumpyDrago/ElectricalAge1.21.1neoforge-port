@@ -5,6 +5,7 @@ navigation:
 item_ids:
   - eln:oscilloscope
   - eln:thermal_camera
+  - eln:cable_router
 ---
 
 # Instruments
@@ -25,3 +26,11 @@ to 5 minutes, and **Hold** freezes the picture. Use it to watch a relay trip, a 
 Hold it to see how hot every part within 24 blocks is, cables included, from dark blue (ambient) through red and
 yellow to white. The hottest is outlined, and a scale shows on the right. Hot spots show long before anything burns:
 look for them before you add more load.
+
+## Cable router
+
+<ItemImage id="eln:cable_router" />
+
+Lays a run of cable along the floor in one go: use it on the top of one block, then on another at the same height, and
+it lays cable along x then z between them, up to 64 blocks, from the cable in your other hand (or the first one in
+your inventory).

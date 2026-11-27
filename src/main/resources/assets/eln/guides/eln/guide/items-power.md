@@ -600,6 +600,50 @@ Efficiency:  97.5%
 
 More: [renewables](renewables.md).
 
+## 200V Grid-Tie Solar Inverter
+
+<ItemImage id="eln:200v_grid_tie_solar_inverter" />
+
+Output voltage:  200V  
+Feeds the power of solar panels into a grid  
+at their maximum power point. Stops when the  
+grid is down, so it never powers a dead line.  
+Front: + of the panels. Back: + of the output.  
+Right: common negative. Left: power signal.  
+Maximum input voltage:  300V  
+Efficiency:  97.5%  
+
+More: [renewables](renewables.md).
+
+## 800V Grid-Tie Solar Inverter
+
+<ItemImage id="eln:800v_grid_tie_solar_inverter" />
+
+Output voltage:  800V  
+Feeds the power of solar panels into a grid  
+at their maximum power point. Stops when the  
+grid is down, so it never powers a dead line.  
+Front: + of the panels. Back: + of the output.  
+Right: common negative. Left: power signal.  
+Maximum input voltage:  300V  
+Efficiency:  97.5%  
+
+More: [renewables](renewables.md).
+
+## 200V Off-Grid Solar Inverter
+
+<ItemImage id="eln:200v_off_grid_solar_inverter" />
+
+Output voltage:  200V  
+Makes its own supply from solar panels, at  
+their maximum power point, with no grid.  
+Front: + of the panels. Back: + of the output.  
+Right: common negative. Left: power signal.  
+Maximum input voltage:  300V  
+Efficiency:  97.5%  
+
+More: [renewables](renewables.md).
+
 ## 200V Power Bundle Cable
 
 <ItemImage id="eln:200v_power_bundle_cable" />
@@ -1101,6 +1145,22 @@ Life: 100%
 
 More: [batteries](batteries.md).
 
+## Battery Container
+
+<ItemImage id="eln:battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 100KW  
+Energy capacity: 72.0MJ  
+Internal resistance: 192mΩ  
+Chemistry: Lithium iron phosphate  
+Full at 840.0 V, empty at 704.0 V  
+Very long life and safe; very flat voltage.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
 ## Capacity Oriented Lead-Acid Battery
 
 <ItemImage id="eln:capacity_oriented_lead_acid_battery" />
@@ -1536,6 +1596,30 @@ More: [grid](grid.md).
 <ItemImage id="eln:direct_utility_pole" />
 
 A T1 pole that joins its line directly to a cable at its foot, at the line voltage.  
+
+## Recloser Pole
+
+<ItemImage id="eln:recloser_pole" />
+
+A utility pole for 12.8 kV lines, rated 20.0 A.  
+Link its supply first: later lines are its load.  
+Trips on a fault and closes again up to  
+three times, then locks out. Use it with an  
+empty hand to open it, or to reset it.  
+
+More: [grid](grid.md).
+
+## Fuse Cutout Pole
+
+<ItemImage id="eln:fuse_cutout_pole" />
+
+A utility pole for 12.8 kV lines, rated 20.0 A.  
+Link its supply first: later lines are its load.  
+Its fuse blows on a fault and hangs open.  
+Use a hook stick on it, with a cutout fuse  
+in your inventory, to put a new one in.  
+
+More: [grid](grid.md).
 
 ## Distribution Substation
 

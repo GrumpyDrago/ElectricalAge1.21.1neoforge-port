@@ -300,6 +300,38 @@ Capable of operating 3 light channels.
 Supports control from a wireless signal  
 channel for each lighting channel.  
 
+## High Voltage Sign
+
+<ItemImage id="eln:high_voltage_sign" />
+
+Danger: high voltage.  
+
+More: [protection](protection.md).
+
+## Arc Flash Sign
+
+<ItemImage id="eln:arc_flash_sign" />
+
+Arc flash hazard: protective gear required.  
+
+More: [protection](protection.md).
+
+## Authorized Personnel Only Sign
+
+<ItemImage id="eln:authorized_personnel_only_sign" />
+
+Authorized personnel only.  
+
+More: [protection](protection.md).
+
+## Lockout Sign
+
+<ItemImage id="eln:lockout_sign" />
+
+Lockout in progress: do not switch on.  
+
+More: [protection](protection.md).
+
 ## Basic Floodlight
 
 <ItemImage id="eln:basic_floodlight" />

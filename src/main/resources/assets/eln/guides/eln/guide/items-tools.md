@@ -204,11 +204,39 @@ a SCADA monitor to show them there.
 
 More: [scada](scada.md).
 
+## Hook Stick
+
+<ItemImage id="eln:hook_stick" />
+
+A long insulated pole for working on  
+lines from the ground: opens fuse cutouts,  
+and closes them with a new fuse.  
+
+More: [grid](grid.md).
+
+## Cutout Fuse
+
+<ItemImage id="eln:cutout_fuse" />
+
+A spare fuse for a fuse cutout pole.  
+
+More: [grid](grid.md).
+
 ## Wireless Analyzer
 
 <ItemImage id="eln:wireless_analyser" />
 
 Shows the wireless signal channels around you.  
+
+## Cable Router
+
+<ItemImage id="eln:cable_router" />
+
+Use it on the top of a block, then on another  
+at the same height: it lays cable along the  
+floor between them, from your other hand.  
+
+More: [instruments](instruments.md).
 
 ## Config Copy Tool
 

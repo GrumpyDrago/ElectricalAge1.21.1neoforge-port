@@ -8,6 +8,11 @@ item_ids:
   - eln:distribution_substation
   - eln:step_up_substation
   - eln:3200v_supply_cable
+  - eln:recloser_pole
+  - eln:fuse_cutout_pole
+  - eln:hook_stick
+  - eln:cutout_fuse
+  - eln:grid_map
 ---
 
 # The grid
@@ -49,3 +54,29 @@ itself after five seconds to clear a passing fault, and then stays open until yo
 screen. The transformer trips both breakers if it overheats (it runs at 50 °C above ambient at full load, and trips at
 75 °C) or sees too high a voltage; let it cool and close them again. Breaking a fault at these voltages makes a big arc
 flash: keep your distance.
+
+## Reclosers and fuse cutouts
+
+<Row>
+  <ItemImage id="eln:recloser_pole" />
+  <ItemImage id="eln:fuse_cutout_pole" />
+  <ItemImage id="eln:hook_stick" />
+  <ItemImage id="eln:cutout_fuse" />
+</Row>
+
+Utility poles with protection, for 12.8 kV lines, so a fault on one street does not black out the town. **Link their
+supply first**: the first line linked goes to the supply side, the lines after it to the load side.
+
+- A **recloser pole** trips on a fault, then closes again by itself up to three times, which clears passing faults (a
+  branch, lightning); then it locks out. Use it with an empty hand to open it or to reset it. Its lamps show green
+  while closed and red when open.
+- A **fuse cutout pole** blows on a fault and its fuse tube hangs open, so you can see from the ground which one went.
+  Use a **hook stick** on it, with a **cutout fuse** in your inventory, to put a new one in; a hook stick also opens
+  a closed cutout by hand (mind the arc if it carries a load).
+
+## Grid map
+
+<ItemImage id="eln:grid_map" />
+
+Use a **grid map** to see the grid within 512 blocks from above: towers, poles, substations, reclosers and cutouts,
+the lines between them, and what has tripped (blinking red). Point at a part to see its name and place.

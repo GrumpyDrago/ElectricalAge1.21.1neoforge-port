@@ -659,5 +659,163 @@ object ElnExpansionTests {
             .thenSucceed()
     }
 
+    /**
+     * A small diesel set, fed coal, started: it cranks, then holds 800 V. Held against a lower voltage, its regulator
+     * pushes until it is overloaded, and it trips with an alarm instead of burning. And batteries in ice cool faster.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 600)
+    @JvmStatic
+    fun dieselGeneratorStartsRegulatesAndTrips(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val genset = placeTransparent(helper, player, "Small Diesel Generator", pos).element
+            as mods.eln.transparentnode.genset.GeneratorSetElement
+        // A cable from its front to a source a little below its voltage, which takes all it can give.
+        placeSix(helper, player, "800V Supply Cable", pos.relative(genset.front.toForge()))
+        val load = source(helper, player, pos.relative(genset.front.toForge()).relative(genset.front.toForge()), 800.0)
+        genset.node!!.reconnect()
+        val coal = net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 8)
+        repeat(8) { genset.feed(coal) }
+        helper.assertTrue(genset.fuelHeat > 0 && coal.count == 0, "it took no coal: ${coal.count} left")
+        val alarms = ArrayList<String>()
+        val listener = mods.eln.node.ElnAlarms.Listener { alarms.add(it.kind) }
+        mods.eln.node.ElnAlarms.listeners.add(listener)
+        val battery = placeTransparent(helper, player, "Cost Oriented Battery", BlockPos(1, 1, 1)).element as BatteryElement
+        for (d in listOf(McDirection.NORTH, McDirection.SOUTH, McDirection.EAST))
+            helper.setBlock(BlockPos(1, 1, 1).relative(d), Blocks.ICE)
+        helper.startSequence()
+            .thenExecute { helper.assertTrue(genset.start(), "it did not start") }
+            .thenWaitUntil {
+                helper.assertTrue(genset.state == mods.eln.transparentnode.genset.GeneratorSetElement.State.RUNNING, "still ${genset.state}")
+                helper.assertTrue(Math.abs(genset.outLoad.voltage - 800) < 20, "gives ${genset.outLoad.voltage} V")
+                helper.assertTrue(genset.power < 1000, "gives ${genset.power} W into an 800 V source")
+                helper.assertTrue(battery.cooling > 3.5, "the battery in ice cools ${battery.cooling} times faster")
+            }
+            .thenExecute { load.voltageSource.setVoltage(780.0) }
+            .thenWaitUntil {
+                helper.assertTrue(genset.state == mods.eln.transparentnode.genset.GeneratorSetElement.State.FAULT, "not tripped: ${genset.state}, ${genset.power} W at ${genset.outLoad.voltage} V")
+                helper.assertTrue("overload" in alarms, "no overload alarm: $alarms")
+            }
+            .thenExecute { mods.eln.node.ElnAlarms.listeners.remove(listener) }
+            .thenSucceed()
+    }
+
+    /** A grid-tie inverter feeds a 200 V grid, and stops when the grid goes down (anti-islanding). */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    @JvmStatic
+    fun gridTieInverterFeedsTheGridAndStopsWithoutIt(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val inverter = part<MpptControllerElement>(helper, player, "200V Grid-Tie Solar Inverter", pos, McDirection.EAST)
+        source(helper, player, beside(pos, inverter.front), 100.0)
+        val grid = source(helper, player, beside(pos, inverter.front.inverse()), 200.0)
+        inverter.sixNode!!.reconnect()
+        helper.startSequence()
+            .thenWaitUntil { helper.assertTrue(inverter.outputPower > 200, "feeds ${inverter.outputPower} W at ${inverter.outLoad.voltage} V") }
+            .thenExecute { grid.voltageSource.setVoltage(0.0) }
+            .thenWaitUntil {
+                helper.assertTrue(!inverter.gridPresent, "still sees a grid at ${inverter.outSource.restVoltage} V")
+                helper.assertTrue(inverter.outputPower < 1, "still feeds ${inverter.outputPower} W into a dead line")
+            }
+            .thenSucceed()
+    }
+
+    /** A 12 kV line through a recloser or a cutout into a short: the recloser tries three times and locks out. */
+    private fun shortedLine(helper: GameTestHelper, deviceName: String): mods.eln.gridnode.sectionalizer.SectionalizerElement {
+        val player = player(helper)
+        floor(helper)
+        val feeder = placeTransparent(helper, player, "Direct Utility Pole", BlockPos(2, 1, 2)).element as mods.eln.gridnode.GridElement
+        val device = placeTransparent(helper, player, deviceName, BlockPos(5, 1, 2)).element as mods.eln.gridnode.sectionalizer.SectionalizerElement
+        val end = placeTransparent(helper, player, "Direct Utility Pole", BlockPos(8, 1, 2)).element as mods.eln.gridnode.GridElement
+        source(helper, player, BlockPos(1, 1, 2), 12000.0)
+        feeder.node!!.reconnect()
+        val cable = Eln.instance.highVoltageCableDescriptor
+        // As a player links them: the first line to the device is its supply.
+        val first = mods.eln.gridnode.GridElement.chooseSides(feeder, Direction.YP, device, Direction.YP)!!
+        mods.eln.gridnode.GridLink.addLink(feeder, device, first.first, first.second, cable, 3)
+        val second = mods.eln.gridnode.GridElement.chooseSides(device, Direction.YP, end, Direction.YP)!!
+        mods.eln.gridnode.GridLink.addLink(device, end, second.first, second.second, cable, 3)
+        helper.assertTrue(first.second != second.first, "supply and load on the same side")
+        placeSix(helper, player, "Ground Cable", BlockPos(9, 1, 2))
+        end.node!!.reconnect()
+        return device
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 800)
+    @JvmStatic
+    fun recloserTriesThreeTimesThenLocksOut(helper: GameTestHelper) {
+        val recloser = shortedLine(helper, "Recloser Pole")
+        var trips = 0
+        val at = recloser.node!!.coordinate
+        val listener = mods.eln.node.ElnAlarms.Listener { if (it.kind == "tripped" && it.coordinate == at) trips++ }
+        mods.eln.node.ElnAlarms.listeners.add(listener)
+        helper.startSequence()
+            .thenWaitUntil { helper.assertTrue(recloser.relay.state == OvercurrentRelayLogic.State.LOCKED_OUT, "${recloser.relay.state}, $trips trips") }
+            .thenExecute {
+                mods.eln.node.ElnAlarms.listeners.remove(listener)
+                helper.assertTrue(trips == 4, "tripped $trips times, not 1 + 3 recloses")
+                helper.assertTrue(!recloser.closed, "still closed")
+            }
+            .thenSucceed()
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 400)
+    @JvmStatic
+    fun cutoutBlowsAndIsRefused(helper: GameTestHelper) {
+        val cutout = shortedLine(helper, "Fuse Cutout Pole")
+        helper.startSequence()
+            .thenWaitUntil { helper.assertTrue(cutout.blown && !cutout.closed, "not blown") }
+            .thenExecute {
+                // A new fuse, with the hook stick, from the inventory.
+                val player = player(helper)
+                player.inventory.add(Eln.findItemStack("Cutout Fuse", 1))
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, Eln.findItemStack("Hook Stick", 1))
+                cutout.onBlockActivated(player, Direction.XP, 0f, 0f, 0f)
+                helper.assertTrue(!cutout.blown, "the fuse was not replaced")
+            }
+            .thenSucceed()
+    }
+
+    /** A nearly flat battery container cuts its load off, and lets a charger bring it back. */
+    @GameTest(template = EMPTY, timeoutTicks = 400)
+    @JvmStatic
+    fun batteryContainerBmsCutsOffAndRecovers(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(3, 1, 5)
+        val container = placeTransparent(helper, player, "Battery Container", pos).element as BatteryElement
+        container.batteryProcess.charge = 0.03
+        val plus = source(helper, player, pos.relative(container.front.left().toForge()), 0.0)
+        placeSix(helper, player, "Ground Cable", pos.relative(container.front.right().toForge()))
+        container.node!!.reconnect()
+        helper.startSequence()
+            .thenWaitUntil { helper.assertTrue(container.bmsOpen, "still discharging at ${container.batteryProcess.charge}") }
+            .thenExecute { plus.voltageSource.setVoltage(container.batteryProcess.u + 20) }
+            .thenWaitUntil {
+                helper.assertTrue(!container.bmsOpen, "a charger did not bring it back: vented ${container.vented}, ${container.batteryProcess.u} V, ${container.batteryProcess.dischargeCurrent} A, charge ${container.batteryProcess.charge}, source ${plus.voltageSource.voltage} V")
+                helper.assertTrue(container.batteryProcess.dischargeCurrent < 0, "not charging: ${container.batteryProcess.dischargeCurrent} A")
+            }
+            .thenSucceed()
+    }
+
+    /** The cable router lays an L of cable from the inventory, and a grid map can be made of a grid. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    @JvmStatic
+    fun cableRouterLaysARun(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        player.inventory.add(Eln.findItemStack("Low Voltage Cable", 64))
+        val start = helper.absolutePos(BlockPos(1, 0, 1))
+        val path = mods.eln.item.CableRouterDescriptor.path(start.x, start.z, start.x + 5, start.z + 3)
+        helper.assertTrue(path.size == 9, "the path has ${path.size} blocks")
+        val laid = mods.eln.item.CableRouterDescriptor.lay(player, helper.level, path, start.y + 1)
+        helper.assertTrue(laid == 9, "laid $laid")
+        val corner = NodeManager.instance!!.getNodeFromCoordonate(Coordinate(start.x + 5, start.y + 1, start.z, helper.level))
+        helper.assertTrue(corner is SixNode && corner.getElement(Direction.YN) != null, "no cable at the corner")
+        helper.succeed()
+    }
+
     private const val RED = 1
 }

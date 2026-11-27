@@ -167,6 +167,19 @@ object SixNodeRegistration {
                 name, Eln.obj.getObj("MpptController"), 300.0, 40.0, 60.0, Eln.LVU * 1.05
             ))
         }
+        // Solar inverters: the MPPT controller's tracking, feeding a fixed voltage instead of a battery.
+        Eln.sixNodeItem.addDescriptor(1 + (81 shl 6), MpptControllerDescriptor(
+            I18N.TR_NAME(I18N.Type.NONE, "200V Grid-Tie Solar Inverter"), Eln.obj.getObj("SolarInverter"),
+            300.0, 40.0, 25.0, Eln.MVU, Eln.MVU, true
+        ))
+        Eln.sixNodeItem.addDescriptor(2 + (81 shl 6), MpptControllerDescriptor(
+            I18N.TR_NAME(I18N.Type.NONE, "800V Grid-Tie Solar Inverter"), Eln.obj.getObj("SolarInverter"),
+            300.0, 40.0, 7.5, Eln.HVU, Eln.HVU, true
+        ))
+        Eln.sixNodeItem.addDescriptor(3 + (81 shl 6), MpptControllerDescriptor(
+            I18N.TR_NAME(I18N.Type.NONE, "200V Off-Grid Solar Inverter"), Eln.obj.getObj("SolarInverter"),
+            300.0, 40.0, 25.0, Eln.MVU, Eln.MVU, false
+        ))
         Eln.sixNodeItem.setCreativeTabForGroup(82, Eln.creativeTabSignalProcessing)
         run {
             val name = I18N.TR_NAME(I18N.Type.NONE, "Oscilloscope")
@@ -174,6 +187,16 @@ object SixNodeRegistration {
         }
         Eln.sixNodeItem.setCreativeTabForGroup(83, Eln.creativeTabPowerElectronics)
         registerPowerBundleCable(83)
+        Eln.sixNodeItem.setCreativeTabForGroup(85, Eln.creativeTabLighting)
+        for ((sub, sign) in listOf(
+            0 to (I18N.TR_NAME(I18N.Type.NONE, "High Voltage Sign") to "highvoltage"),
+            1 to (I18N.TR_NAME(I18N.Type.NONE, "Arc Flash Sign") to "arcflash"),
+            2 to (I18N.TR_NAME(I18N.Type.NONE, "Authorized Personnel Only Sign") to "noentry"),
+            3 to (I18N.TR_NAME(I18N.Type.NONE, "Lockout Sign") to "lockout"),
+        )) {
+            Eln.sixNodeItem.addDescriptor(sub + (85 shl 6), mods.eln.sixnode.sign.WarningSignDescriptor(
+                sign.first, Eln.obj.getObj("WarningSign"), sign.second, mods.eln.sixnode.sign.WarningSigns.meaning(sign.second)))
+        }
         Eln.sixNodeItem.setCreativeTabForGroup(84, Eln.creativeTabSignalProcessing)
         run {
             val name = I18N.TR_NAME(I18N.Type.NONE, "SCADA Monitor")

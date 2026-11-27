@@ -74,6 +74,10 @@ New sub ids only; no existing id moved.
 | `sharedItem` | `0x0E` meters | 3 | Thermal Camera |
 | `sharedItem` | `0x0E` meters | 4 | Lockout Padlock |
 | `sharedItem` | `0x0E` meters | 5 | SCADA Linker |
+| `sharedItem` | `0x0E` meters | 6 | Hook Stick |
+| `sharedItem` | `0x0E` meters | 7 | Cutout Fuse |
+| `sharedItem` | `0x0E` meters | 8 | Grid Map |
+| `sharedItem` | `0x0E` meters | 9 | Cable Router |
 | `sixNodeItem` | `0x50` switchgear | 0 | Overcurrent Protection Relay |
 | `sixNodeItem` | `0x50` switchgear | 1 | Battery Management System |
 | `sixNodeItem` | `0x50` switchgear | 2 | Automatic Transfer Switch |
@@ -81,6 +85,7 @@ New sub ids only; no existing id moved.
 | `sixNodeItem` | `0x50` switchgear | 4 | 50V Breaker Box |
 | `sixNodeItem` | `0x50` switchgear | 5 | 800V Breaker Box |
 | `sixNodeItem` | `0x51` | 0 | MPPT Charge Controller |
+| `sixNodeItem` | `0x51` | 1-3 | 200V Grid-Tie, 800V Grid-Tie and 200V Off-Grid Solar Inverters |
 | `sixNodeItem` | `0x52` | 0 | Oscilloscope |
 | `sixNodeItem` | `0x53` | 0 | 200V Power Bundle Cable |
 | `sixNodeItem` | `0x53` | 1 | 800V Power Bundle Cable |
@@ -91,6 +96,10 @@ New sub ids only; no existing id moved.
 | `sixNodeItem` | `0x53` | 6 | 3200V Supply Cable |
 | `sixNodeItem` | `0x54` | 0 | SCADA Monitor |
 | `sixNodeItem` | `0x54` | 1 | SCADA Transmitter |
+| `sixNodeItem` | `0x55` | 0-3 | High Voltage, Arc Flash, Authorized Personnel Only and Lockout Signs |
+| `transparentNodeItem` | `0x10` batteries | 28 | Battery Container |
+| `transparentNodeItem` | `0x48` | 0-1 | Small and Large Diesel Generators |
+| `transparentNodeItem` | `0x7B` grid devices | 11-12 | Recloser Pole, Fuse Cutout Pole |
 | `transparentNodeItem` | `0x7B` grid devices | 9 | Distribution Substation |
 | `transparentNodeItem` | `0x7B` grid devices | 10 | Step-Up Substation |
 | `transparentNodeItem` | `0x10` batteries | 8 | Lead-Acid Battery |

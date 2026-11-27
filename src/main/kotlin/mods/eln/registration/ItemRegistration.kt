@@ -1015,6 +1015,35 @@ object ItemRegistration {
             Eln.scadaLinkerElement = element
         }
         run {
+            subId = 6
+            completId = subId + (id shl 6)
+            element = mods.eln.gridnode.sectionalizer.SimpleToolDescriptor(I18N.TR_NAME(I18N.Type.NONE, "Hook Stick"),
+                I18N.tr("A long insulated pole for working on\nlines from the ground: opens fuse cutouts,\nand closes them with a new fuse."))
+            Eln.sharedItem.addElement(completId, element)
+            Eln.hookStickElement = element
+        }
+        run {
+            subId = 7
+            completId = subId + (id shl 6)
+            element = mods.eln.gridnode.sectionalizer.SimpleToolDescriptor(I18N.TR_NAME(I18N.Type.NONE, "Cutout Fuse"),
+                I18N.tr("A spare fuse for a fuse cutout pole."))
+            Eln.sharedItem.addElement(completId, element)
+            Eln.cutoutFuseElement = element
+        }
+        run {
+            subId = 8
+            completId = subId + (id shl 6)
+            element = mods.eln.item.GridMapDescriptor(I18N.TR_NAME(I18N.Type.NONE, "Grid Map"))
+            Eln.sharedItem.addElement(completId, element)
+            Eln.gridMapElement = element
+        }
+        run {
+            subId = 9
+            completId = subId + (id shl 6)
+            element = mods.eln.item.CableRouterDescriptor(I18N.TR_NAME(I18N.Type.NONE, "Cable Router"))
+            Eln.sharedItem.addElement(completId, element)
+        }
+        run {
             subId = 8
             completId = subId + (id shl 6)
             element = WirelessSignalAnalyserItemDescriptor(

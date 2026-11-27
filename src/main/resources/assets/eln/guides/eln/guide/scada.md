@@ -23,7 +23,8 @@ every part of it is doing, raises the alarm when something trips, and switches b
 
 Put a **SCADA monitor** on a wall and open it. It lists up to 16 devices, each with its readings. A device in trouble,
 a tripped breaker, a vented battery, an overheated substation, shows in red, and the monitor's red lamp blinks.
-Breakers, switches, relays and substations get buttons to open and close them (green: closed, red: open). A
+Breakers, switches, relays, substations, reclosers and cutouts get buttons to open and close them (green: closed,
+red: open), and generator sets a **Run** button to start and stop them. A
 locked-out device refuses to close, from here as from anywhere.
 
 ## Getting devices onto it

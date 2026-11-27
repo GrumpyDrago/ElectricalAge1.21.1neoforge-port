@@ -24,6 +24,7 @@ item_ids:
   - eln:voltage_oriented_lifepo4_battery
   - eln:current_oriented_lifepo4_battery
   - eln:life_oriented_lifepo4_battery
+  - eln:battery_container
 ---
 
 # Batteries
@@ -71,3 +72,18 @@ loses a tenth of its life. Use a **water bucket** on it to cool it and bring it 
 battery that turns reddish and smokes a little is close to its limit: give it less current.
 
 Lithium-ion cells above 80 °C heat themselves faster and faster (thermal runaway) until they vent. Keep them cool.
+
+## Cooling
+
+Batteries shed their heat several times faster with water or ice next to them: each block of water beside one adds
+as much as the air does, ice twice that, blue ice four times. A battery bank in a pool, or packed with ice, can be
+worked harder before it vents. Jade shows how much faster it cools.
+
+## Battery container
+
+<ItemImage id="eln:battery_container" />
+
+A grid-scale LiFePO4 bank: 800 V, 100 kW for about twelve minutes, four blocks long and two high. Its + and - are on
+the sides of its front block. It has liquid cooling built in, and a **battery management system**: it cuts itself off
+when it is flat and discharging, full and charging, or shorted, and every couple of seconds checks whether the current
+would now go the allowed way, so a charger brings a flat bank back by itself.

@@ -326,6 +326,9 @@ class OvercurrentRelayElement(sixNode: SixNode, side: Direction, descriptor: Six
             wasClosed = closed
             setContact(contact, closed)
             clickSound()
+            if (!closed && (logic.state == OvercurrentRelayLogic.State.LOCKED_OUT || logic.state == OvercurrentRelayLogic.State.RECLOSING)) {
+                mods.eln.node.ElnAlarms.raise(this, "tripped", "Tripped at %.0f A".format(logic.lastTripCurrent))
+            }
         }
         statusProcess.setOutputNormalized(
             when (logic.state) {

@@ -1276,6 +1276,34 @@ object CraftingRecipes {
             findItemStack("SCADA Transmitter"), " R ", "ICI", 'R', ItemStack(Items.LIGHTNING_ROD), 'I', "plateIron", 'C', Eln.dictCheapChip
         )
         addRecipe(findItemStack("SCADA Linker"), "C", "S", 'C', Eln.dictCheapChip, 'S', ItemStack(Items.STICK))
+        addRecipe(findItemStack("Recloser Pole"), "R", "P", 'R', findItemStack("Overcurrent Protection Relay"), 'P', findItemStack("Utility Pole"))
+        addRecipe(findItemStack("Fuse Cutout Pole"), "F", "P", 'F', findItemStack("Cutout Fuse"), 'P', findItemStack("Utility Pole"))
+        addRecipe(findItemStack("Grid Map"), "C", "M", "I", 'C', Eln.dictCheapChip, 'M', ItemStack(Items.MAP), 'I', "ingotCopper")
+        addRecipe(findItemStack("Cable Router"), " C", "S ", 'C', findItemStack("Low Voltage Cable"), 'S', ItemStack(Items.STICK))
+        addRecipe(findItemStack("Hook Stick"), "  W", " S ", "S  ", 'W', "itemRubber", 'S', ItemStack(Items.STICK))
+        addRecipe(Eln.findItemStack("Cutout Fuse", 4), "G", "C", "G", 'G', ItemStack(Blocks.GLASS), 'C', "ingotCopper")
+        addRecipe(findItemStack("Battery Container"), "BBB", "SMS", "III", 'B', findItemStack("LiFePO4 Battery"),
+            'S', findItemStack("800V Supply Cable"), 'M', findItemStack("Battery Management System"), 'I', "plateIron")
+        val mppt = findItemStack("MPPT Charge Controller")
+        addRecipe(findItemStack("200V Grid-Tie Solar Inverter"), "MC", "AR", 'M', mppt, 'C', findItemStack("Medium Voltage Cable"),
+            'A', Eln.dictAdvancedChip, 'R', findItemStack("Overcurrent Protection Relay"))
+        addRecipe(findItemStack("800V Grid-Tie Solar Inverter"), "MC", "AR", 'M', mppt, 'C', findItemStack("High Voltage Cable"),
+            'A', Eln.dictAdvancedChip, 'R', findItemStack("Overcurrent Protection Relay"))
+        addRecipe(findItemStack("200V Off-Grid Solar Inverter"), "MC", "A ", 'M', mppt, 'C', findItemStack("Medium Voltage Cable"),
+            'A', Eln.dictAdvancedChip)
+        addRecipe(
+            findItemStack("Small Diesel Generator"), "III", "FAC", "III", 'I', "plateIron", 'F', findItemStack("200V Fuel Generator"),
+            'A', Eln.dictAdvancedChip, 'C', findItemStack("High Voltage Cable")
+        )
+        addRecipe(
+            findItemStack("Large Diesel Generator"), "SSS", "GAG", "SVS", 'S', "plateIron", 'G', findItemStack("Small Diesel Generator"),
+            'A', Eln.dictAdvancedChip, 'V', findItemStack("3200V Supply Cable")
+        )
+        // Signs: an iron plate and a dye.
+        for ((sign, dye) in listOf("High Voltage Sign" to Items.YELLOW_DYE, "Arc Flash Sign" to Items.ORANGE_DYE,
+            "Authorized Personnel Only Sign" to Items.WHITE_DYE, "Lockout Sign" to Items.RED_DYE)) {
+            addRecipe(Eln.findItemStack(sign, 4), "D", "I", 'D', ItemStack(dye), 'I', "plateIron")
+        }
         addRecipe(
             findItemStack("Distribution Substation"), "R R", "HGH", "SSS", 'R', protection,
             'H', findItemStack("High Voltage Cable"), 'G', findItemStack("Grid DC-DC Converter"), 'S', ItemStack(Items.SMOOTH_STONE)

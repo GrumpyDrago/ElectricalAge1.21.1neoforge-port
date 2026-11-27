@@ -40,6 +40,11 @@ class BatteryDescriptor(
     var thermalWarmLimit: Double,
     var thermalCoolLimit: Double
 ) : TransparentNodeDescriptor(name, BatteryElement::class.java, BatteryRender::class.java) {
+    /** Cooling built in, as a multiple of air (the battery container's liquid cooling). */
+    var builtInCooling = 1.0
+    /** A battery management system built in: no discharge below 5 %, no charge above full. */
+    var builtInBms = false
+
     @JvmField
     var electricalStdEnergy: Double
     var electricalStdI: Double

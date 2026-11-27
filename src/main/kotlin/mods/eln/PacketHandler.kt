@@ -45,6 +45,7 @@ class PacketHandler {
                 Eln.packetDestroyUuid -> packetDestroyUuid(stream)
                 Eln.packetServerToClientInfo -> packetServerInfo(stream)
                 Eln.packetThermalImage -> mods.eln.item.ThermalCamera.receive(stream)
+                Eln.packetGridMap -> mods.eln.item.GridMap.receive(stream)
             }
         } catch (e: IOException) {
             e.printStackTrace()

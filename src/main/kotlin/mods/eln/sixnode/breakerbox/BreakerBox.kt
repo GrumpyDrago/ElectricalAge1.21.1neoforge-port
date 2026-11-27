@@ -264,6 +264,7 @@ class BreakerBoxElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDe
             if (logic.step(i, current, dt)) {
                 open(i, current)
                 changed = true
+                mods.eln.node.ElnAlarms.raise(this, "tripped", "Line %d (%s) tripped at %.0f A".format(i + 1, PowerBundle.colorName(i), Math.abs(current)))
             }
         }
         if (changed) {

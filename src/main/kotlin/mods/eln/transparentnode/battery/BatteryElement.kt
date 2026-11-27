@@ -118,6 +118,8 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
     override fun initialize() {
         descriptor.applyTo(batteryProcess)
         descriptor.applyTo(thermalLoad)
+        baseThermalRp = thermalLoad.Rp
+        applyCooling()
         descriptor.applyTo(dischargeResistor)
         descriptor.applyTo(batterySlowProcess)
         applyConnection()
@@ -142,6 +144,88 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         return true
     }
 
+    // ---------------------------------------------------------------- Built-in BMS
+
+    /** Open: the BMS has cut the cells off, flat or full. */
+    var bmsOpen = false
+        private set
+    private var bmsTimer = 0.0
+    /** Steps left of a probe: the new connection takes a step or two to show in the current. */
+    private var probing = 0
+
+    /**
+     * Cuts the cells off when they are flat and discharging, full and charging, or shorted. While cut off, every couple of
+     * seconds it closes for a moment to see which way the current would go, and stays closed if that is the way that
+     * is allowed: a charger brings a flat bank back, a load a full one.
+     */
+    private fun bms(dt: Double) {
+        if (!descriptor.builtInBms) return
+        val current = batteryProcess.dischargeCurrent
+        val charge = batteryProcess.charge
+        if (probing > 0) {
+            if (--probing > 0) return
+            val allowed = Math.abs(current) <= descriptor.IMax &&
+                ((charge <= BMS_LOW && current < 0) || (charge >= BMS_HIGH && current > 0) || (charge in BMS_LOW..BMS_HIGH))
+            if (!allowed) setBms(true)
+            return
+        }
+        if (!bmsOpen) {
+            // Flat and discharging, full and charging, or a short circuit.
+            if ((charge < BMS_LOW && current > 0.01) || (charge > BMS_HIGH && current < -0.01) || Math.abs(current) > descriptor.IMax) setBms(true)
+        } else {
+            bmsTimer += dt
+            if (bmsTimer >= 2.0) {
+                bmsTimer = 0.0
+                probing = 4
+                setBms(false)
+            }
+        }
+    }
+
+    private fun setBms(open: Boolean) {
+        if (open == bmsOpen) return
+        bmsOpen = open
+        applyConnection()
+        needPublish()
+    }
+
+    // ---------------------------------------------------------------- Cooling
+
+    private var baseThermalRp = 0.0
+    private var coolingTimer = 0.0
+
+    /** How many times faster than in air the battery sheds its heat. */
+    var cooling = 1.0
+        private set
+
+    /**
+     * Water next to a battery carries its heat away several times faster than air, and ice faster still: a battery
+     * bank in a pool, or packed with ice, can be worked harder before it vents.
+     */
+    fun applyCooling() {
+        if (baseThermalRp <= 0) return
+        val c = node?.coordinate ?: return
+        if (!c.worldExist) return
+        val level = c.world()
+        var factor = descriptor.builtInCooling
+        for (d in net.minecraft.core.Direction.entries) {
+            val pos = net.minecraft.core.BlockPos(c.x, c.y, c.z).relative(d)
+            if (!level.isLoaded(pos)) continue
+            val state = level.getBlockState(pos)
+            factor += when {
+                state.`is`(net.minecraft.world.level.block.Blocks.BLUE_ICE) -> COOLING_BLUE_ICE
+                state.`is`(net.minecraft.world.level.block.Blocks.PACKED_ICE) -> COOLING_ICE * 1.5
+                state.`is`(net.minecraft.world.level.block.Blocks.ICE) -> COOLING_ICE
+                state.fluidState.`is`(net.minecraft.tags.FluidTags.WATER) -> COOLING_WATER
+                else -> 0.0
+            }
+        }
+        if (factor != cooling) {
+            cooling = factor
+            thermalLoad.Rp = baseThermalRp / factor
+        }
+    }
+
     // ---------------------------------------------------------------- Venting
 
     /**
@@ -161,6 +245,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         // Venting lets out the gas of an overcharge.
         if (batteryProcess.charge > 1.0) batteryProcess.charge = 1.0
         applyConnection()
+        mods.eln.node.ElnAlarms.raise(this, "vented", "Battery vented")
         play(SoundCommand("minecraft:block.fire.extinguish").mulVolume(0.8f, 0.6f).smallRange())
         needPublish()
     }
@@ -178,9 +263,9 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         needPublish()
     }
 
-    /** The serial resistance of the cells, with the effect of the cold; cut off while vented. */
+    /** The serial resistance of the cells, with the effect of the cold; cut off while vented, or by its BMS. */
     fun applyConnection(coldFactor: Double = chemistryProcess?.appliedFactor ?: 1.0) {
-        val r = if (vented) MnaConst.highImpedance else descriptor.electricalRs * coldFactor
+        val r = if (vented || bmsOpen) MnaConst.highImpedance else descriptor.electricalRs * coldFactor
         positiveLoad.serialResistance = r
         negativeLoad.serialResistance = r
     }
@@ -247,6 +332,8 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
             info[tr("Temperature")] = plotAmbientCelsius("", thermalLoad.temperatureCelsius)
         }
         if (vented) info[tr("Vented")] = tr("Overheated and cut off: cool it with a water bucket")
+        if (bmsOpen) info[tr("BMS")] = if (batteryProcess.charge < 0.5) tr("Flat: waiting for a charger") else tr("Full: waiting for a load")
+        if (cooling > 1) info[tr("Cooling")] = tr("%1$ times faster, by the water or ice next to it", "%.1f".format(cooling))
         this.descriptor.chemistry?.let { info[tr("Chemistry")] = it.displayName() }
         chemistryProcess?.let { info[tr("Cell temperature")] = Utils.plotCelsius("", it.celsius) }
         info[tr("Subsystem Matrix Size")] = Utils.renderSubSystemWaila(positiveLoad.subSystem)
@@ -262,13 +349,23 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         electricalComponentList.add(voltageSource)
         thermalLoadList.add(thermalLoad)
         electricalProcessList.add(batteryProcess)
-        thermalFastProcessList.add(negativeETProcess)
+        // Cut off (vented, or by its BMS), the cells carry no current: their heater would otherwise multiply the last
+        // current by the cut-off resistance for a step.
+        thermalFastProcessList.add(IProcess { dt -> if (!vented && !bmsOpen) negativeETProcess.process(dt) })
         slowProcessList.add(batterySlowProcess)
         slowProcessList.add(NodePeriodicPublishProcess(transparentNode, 1.0, 0.0))
         batteryProcess.IMax = this.descriptor.IMax
         slowProcessList.add(thermalWatchdog)
         chemistryProcess?.let { slowProcessList.add(it) }
         slowProcessList.add(IProcess { dt -> smoke(dt) })
+        electricalProcessList.add(IProcess { dt -> bms(dt) })
+        slowProcessList.add(IProcess { dt ->
+            coolingTimer += dt
+            if (coolingTimer >= 2.0) {
+                coolingTimer = 0.0
+                applyCooling()
+            }
+        })
         thermalWatchdog
             .setMaximumTemperature(this.descriptor.thermalWarmLimit)
             .setDestroys(object : IDestructible {
@@ -280,5 +377,14 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
     companion object {
         /** Life lost each time it vents. */
         const val VENT_LIFE_LOSS = 0.1
+
+        /** The charge below which a built-in BMS stops discharge, and above which it stops charging. */
+        const val BMS_LOW = 0.05
+        const val BMS_HIGH = 1.0
+
+        /** What each neighbouring block of water or ice adds to how fast a battery sheds heat (air is 1). */
+        const val COOLING_WATER = 1.0
+        const val COOLING_ICE = 2.0
+        const val COOLING_BLUE_ICE = 4.0
     }
 }
