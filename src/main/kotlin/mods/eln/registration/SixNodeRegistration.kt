@@ -274,6 +274,7 @@ object SixNodeRegistration {
         fun supply(sub: Int, name: String, voltage: Double, power: Double, drop: Double): ElectricalCableDescriptor {
             val desc = ElectricalCableDescriptor(name, CableRenderDescriptor("eln", "sprites/cable.png", 4.95f, 2.45f),
                 "A heavy cable for the supply of a breaker box.", false).power()
+            desc.heavyFeeder = true
             desc.setPhysicalConstantLikeNormalCable(
                 voltage, power, drop, voltage * 1.3, power * 1.2, 30.0, Eln.cableWarmLimit,
                 -100.0, Eln.cableHeatingTime, Eln.cableThermalConductionTao
@@ -300,6 +301,21 @@ object SixNodeRegistration {
         conduit(7, I18N.TR_NAME(I18N.Type.NONE, "50V Power Conduit"), "powerconduitlv", Eln.LVU, Eln.instance.LVP(), 0.2 / 20)
         conduit(8, I18N.TR_NAME(I18N.Type.NONE, "200V Power Conduit"), "powerconduit", Eln.MVU, Eln.instance.MVP(), 0.10 / 20)
         conduit(9, I18N.TR_NAME(I18N.Type.NONE, "800V Power Conduit"), "powerconduithv", Eln.HVU, Eln.instance.HVP(), 0.025 * 5 / 4 / 20)
+        // Busways: bus duct, the heavy copper bars of power stations, for batteries, generators and inverters bigger
+        // than a supply cable carries. Short runs; costly.
+        fun busway(sub: Int, name: String, sprite: String, voltage: Double, power: Double, drop: Double) {
+            val desc = ElectricalCableDescriptor(name, CableRenderDescriptor("eln", "sprites/$sprite.png", 6.95f, 3.45f),
+                "Bus duct: heavy copper bars in a steel case, for the largest machines.", false).power()
+            desc.heavyFeeder = true
+            desc.setPhysicalConstantLikeNormalCable(
+                voltage, power, drop, voltage * 1.3, power * 1.2, 30.0, Eln.cableWarmLimit,
+                -100.0, Eln.cableHeatingTime, Eln.cableThermalConductionTao
+            )
+            Eln.sixNodeItem.addDescriptor(sub + (id shl 6), desc)
+        }
+        busway(10, I18N.TR_NAME(I18N.Type.NONE, "200V Busway"), "busway200", Eln.MVU, 50e3, 0.10 / 20)
+        busway(11, I18N.TR_NAME(I18N.Type.NONE, "800V Busway"), "busway800", Eln.HVU, 250e3, 0.025 * 5 / 4 / 20)
+        busway(12, I18N.TR_NAME(I18N.Type.NONE, "3200V Busway"), "busway3200", Eln.VVU, 1e6, 0.025 * 5 / 4 / 20 / 8)
         // The bundles stay for the worlds that have them, but conduits replace them: no longer in the creative tab.
         for (b in listOf(Eln.instance.powerBundleCableDescriptor, Eln.instance.highVoltagePowerBundleCableDescriptor,
             Eln.instance.lowVoltagePowerBundleCableDescriptor)) b?.hideFromCreative()

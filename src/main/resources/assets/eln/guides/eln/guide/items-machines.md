@@ -320,6 +320,87 @@ A part for battery containers: it cannot be placed.
 
 More: [batteries](batteries.md).
 
+## Capacity Oriented Lead-Acid Cell Pack
+
+<ItemImage id="eln:capacity_oriented_lead_acid_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Current Oriented Lead-Acid Cell Pack
+
+<ItemImage id="eln:current_oriented_lead_acid_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Life Oriented Lead-Acid Cell Pack
+
+<ItemImage id="eln:life_oriented_lead_acid_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Capacity Oriented Nickel-Cadmium Cell Pack
+
+<ItemImage id="eln:capacity_oriented_nickel_cadmium_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Current Oriented Nickel-Cadmium Cell Pack
+
+<ItemImage id="eln:current_oriented_nickel_cadmium_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Life Oriented Nickel-Cadmium Cell Pack
+
+<ItemImage id="eln:life_oriented_nickel_cadmium_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Capacity Oriented Lithium-Ion Cell Pack
+
+<ItemImage id="eln:capacity_oriented_lithium_ion_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Current Oriented Lithium-Ion Cell Pack
+
+<ItemImage id="eln:current_oriented_lithium_ion_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
+## Life Oriented Lithium-Ion Cell Pack
+
+<ItemImage id="eln:life_oriented_lithium_ion_cell_pack" />
+
+Six batteries wired and strapped together.  
+A part for battery containers: it cannot be placed.  
+
+More: [batteries](batteries.md).
+
 ## Machine Booster
 
 <ItemImage id="eln:machine_booster" />

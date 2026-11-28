@@ -1121,6 +1121,81 @@ object ElnExpansionTests {
         helper.succeed()
     }
 
+    /** A step-up substation takes a supply cable in each of its nine feeder bays. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    @JvmStatic
+    fun stepUpSubstationHasNineFeederBays(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val sub = placeTransparent(helper, player, "Step-Up Substation", pos).element
+            as mods.eln.gridnode.substation.SubstationElement
+        val f = sub.front
+        source(helper, player, pos.relative(f.toForge()), 3200.0)
+        for (bay in mods.eln.gridnode.substation.FeederBays.bays) {
+            val o = mods.eln.gridnode.substation.FeederBays.world(f, intArrayOf(bay.x, 0, bay.z))
+            val at = pos.offset(o[0], o[1], o[2]).relative(mods.eln.gridnode.substation.FeederBays.side(f, bay.side).toForge())
+            source(helper, player, at, 3200.0)
+        }
+        sub.node!!.reconnect()
+        helper.succeedWhen {
+            helper.assertTrue(sub.feedersConnected() == 9, "${sub.feedersConnected()} bays connected")
+            helper.assertTrue(abs(sub.lowLoad.voltage - 3200) < 50, "the 3.2 kV side at ${sub.lowLoad.voltage} V")
+        }
+    }
+
+    /**
+     * Every battery, generator and inverter has a cable that can carry its rated current at its voltage: nothing makes
+     * more than the player can take out of it.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun everyMachineHasACableForItsCurrent(helper: GameTestHelper) {
+        val cables = Eln.sixNodeItem.descriptors.filterIsInstance<mods.eln.sixnode.electricalcable.ElectricalCableDescriptor>()
+            .filter { !it.signalWire }
+        /** The most current any cable rated for at least [volts] carries. */
+        fun best(volts: Double) = cables.filter { it.electricalNominalVoltage >= volts * 0.99 }.maxOfOrNull { it.electricalMaximalCurrent } ?: 0.0
+        val gaps = ArrayList<String>()
+        fun check(what: String, volts: Double, amps: Double) {
+            if (best(volts) < amps) gaps.add("$what: ${amps} A at ${volts} V, best cable ${best(volts)} A")
+        }
+        for (d in Eln.transparentNodeItem.descriptors) when (d) {
+            is BatteryDescriptor -> check(d.name, d.electricalU, d.electricalStdP / d.electricalU)
+            is mods.eln.transparentnode.genset.GeneratorSetDescriptor -> check(d.name, d.nominalVoltage, d.ratedPower / d.nominalVoltage)
+            is mods.eln.transparentnode.inverter.PowerInverterDescriptor -> {
+                check(d.name, d.nominalVoltage, d.ratedPower / d.nominalVoltage)
+                // Panels go in series, in strings up to the inverter's panel voltage.
+                check(d.name + " panels", d.pvMaxVoltage, d.pvMaxCurrent)
+            }
+            is mods.eln.transparentnode.combiner.StringCombinerDescriptor ->
+                check(d.name, 300.0, d.stringRating * mods.eln.transparentnode.combiner.StringCombinerDescriptor.STRINGS)
+        }
+        helper.assertTrue(gaps.isEmpty(), gaps.joinToString("; "))
+        helper.succeed()
+    }
+
+    /** Supply cables are feeders: they join a battery, but not a macerator, which an ordinary cable does join. */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    @JvmStatic
+    fun supplyCablesJoinBatteriesButNotMachines(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        fun ring(machine: String, cable: String, at: BlockPos): TransparentNode {
+            val node = placeTransparent(helper, player, machine, at)
+            for (d in listOf(McDirection.NORTH, McDirection.SOUTH, McDirection.EAST, McDirection.WEST)) placeSix(helper, player, cable, at.relative(d))
+            node.reconnect()
+            return node
+        }
+        val fed = ring("50V Macerator", "50V Supply Cable", BlockPos(2, 1, 2))
+        val wired = ring("50V Macerator", "Low Voltage Cable", BlockPos(6, 1, 2))
+        val battery = ring("Lead-Acid Battery", "50V Supply Cable", BlockPos(2, 1, 7))
+        helper.succeedWhen {
+            helper.assertTrue(fed.nodeConnectionList.isEmpty(), "a supply cable joins a macerator")
+            helper.assertTrue(wired.nodeConnectionList.isNotEmpty(), "an ordinary cable does not join a macerator")
+            helper.assertTrue(battery.nodeConnectionList.isNotEmpty(), "a supply cable does not join a battery")
+        }
+    }
+
     /** A central inverter feeds a 3.2 kV grid, backs off when its voltage runs high, and can be told to stop. */
     @GameTest(template = EMPTY, timeoutTicks = 500)
     @JvmStatic

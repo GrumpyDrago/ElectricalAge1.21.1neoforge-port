@@ -113,7 +113,8 @@ full. A cabin then runs on its own from sun, battery and a little diesel.
 <ItemImage id="eln:central_solar_inverter" />
 
 For solar farms: two panel inputs (left and right, each up to 300 V and 180 A), up to 100 kW, fed into 3.2 kV at its
-front, straight to a step-up substation. Two blocks long and two high. It stops without a grid and backs off when the
+front, straight to a step-up substation. Wire the panels in series, in strings of up to 300 V, and bring each input an
+800V busway: a supply cable carries too little for a farm. Two blocks long and two high. It stops without a grid and backs off when the
 grid voltage runs high, like the smaller ones.
 
 ## Diesel generator sets
@@ -123,9 +124,9 @@ grid voltage runs high, like the smaller ones.
   <ItemImage id="eln:large_diesel_generator" />
 </Row>
 
-An engine and an alternator in one enclosure: the small one gives 800 V and 20 kW (use an 800V supply cable), the
-large one 3.2 kV and 120 kW (a 3200V supply cable, into a step-up substation). They burn diesel, gasoline or gas
-poured in with buckets or pipes; a bucket of diesel lasts the small set about two and a half minutes at full load.
+An engine and an alternator in one enclosure: the small one gives 800 V and 10 kW (use an 800V supply cable), the
+large one 3.2 kV and 60 kW (a 3200V supply cable, into a step-up substation). They burn diesel, gasoline or gas
+poured in with buckets or pipes; a bucket of diesel lasts the small set about five minutes at full load.
 Coal and other solid fuel can be thrown in by hand, but a diesel engine burns it badly: it is for emergencies.
 
 Start one in its screen, by SCADA, by computer, or with a signal on its left side (a transfer switch's backup signal

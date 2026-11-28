@@ -1285,7 +1285,7 @@ object CraftingRecipes {
         addRecipe(findItemStack("Wire Cutter"), "I I", " I ", "R R", 'I', ItemStack(Items.IRON_INGOT), 'R', "itemRubber")
         addRecipe(findItemStack("Hook Stick"), "  W", " S ", "S  ", 'W', "itemRubber", 'S', ItemStack(Items.STICK))
         addRecipe(Eln.findItemStack("Cutout Fuse", 4), "G", "C", "G", 'G', ItemStack(Blocks.GLASS), 'C', "ingotCopper")
-        // Containers are expensive: six batteries make a cell pack, and three cell packs a container.
+        // Containers are expensive: six batteries make a cell pack, and four cell packs a container, one for each block.
         for ((container, pack, battery) in listOf(
             Triple("Battery Container", "LiFePO4 Cell Pack", "LiFePO4 Battery"),
             Triple("Lead-Acid Battery Container", "Lead-Acid Cell Pack", "Lead-Acid Battery"),
@@ -1294,18 +1294,27 @@ object CraftingRecipes {
             Triple("Capacity Oriented Battery Container", "Capacity Oriented LiFePO4 Cell Pack", "Capacity Oriented LiFePO4 Battery"),
             Triple("Current Oriented Battery Container", "Current Oriented LiFePO4 Cell Pack", "Current Oriented LiFePO4 Battery"),
             Triple("Life Oriented Battery Container", "Life Oriented LiFePO4 Cell Pack", "Life Oriented LiFePO4 Battery"),
+            Triple("Capacity Oriented Lead-Acid Battery Container", "Capacity Oriented Lead-Acid Cell Pack", "Capacity Oriented Lead-Acid Battery"),
+            Triple("Current Oriented Lead-Acid Battery Container", "Current Oriented Lead-Acid Cell Pack", "Current Oriented Lead-Acid Battery"),
+            Triple("Life Oriented Lead-Acid Battery Container", "Life Oriented Lead-Acid Cell Pack", "Life Oriented Lead-Acid Battery"),
+            Triple("Capacity Oriented Nickel-Cadmium Battery Container", "Capacity Oriented Nickel-Cadmium Cell Pack", "Capacity Oriented Nickel-Cadmium Battery"),
+            Triple("Current Oriented Nickel-Cadmium Battery Container", "Current Oriented Nickel-Cadmium Cell Pack", "Current Oriented Nickel-Cadmium Battery"),
+            Triple("Life Oriented Nickel-Cadmium Battery Container", "Life Oriented Nickel-Cadmium Cell Pack", "Life Oriented Nickel-Cadmium Battery"),
+            Triple("Capacity Oriented Lithium-Ion Battery Container", "Capacity Oriented Lithium-Ion Cell Pack", "Capacity Oriented Lithium-Ion Battery"),
+            Triple("Current Oriented Lithium-Ion Battery Container", "Current Oriented Lithium-Ion Cell Pack", "Current Oriented Lithium-Ion Battery"),
+            Triple("Life Oriented Lithium-Ion Battery Container", "Life Oriented Lithium-Ion Cell Pack", "Life Oriented Lithium-Ion Battery"),
         )) {
             addRecipe(findItemStack(pack), "BB", "BB", "BB", 'B', findItemStack(battery))
-            addRecipe(findItemStack(container), "PPP", "SMS", "III", 'P', findItemStack(pack),
+            addRecipe(findItemStack(container), "PPP", "SMS", "IPI", 'P', findItemStack(pack),
                 'S', findItemStack("800V Supply Cable"), 'M', findItemStack("Battery Management System"), 'I', "plateIron")
         }
         val mppt = findItemStack("MPPT Charge Controller")
-        addRecipe(findItemStack("200V Hybrid Inverter"), "GAG", "BMT", "III", 'G', findItemStack("200V Grid-Tie Solar Inverter"),
+        addRecipe(findItemStack("200V Hybrid Inverter"), "IAI", "BMT", "IGI", 'G', findItemStack("200V Grid-Tie Solar Inverter"),
             'A', Eln.dictAdvancedChip, 'B', findItemStack("Battery Management System"), 'M', findItemStack("Advanced Machine Block"),
             'T', findItemStack("Automatic Transfer Switch"), 'I', "plateIron")
-        addRecipe(findItemStack("800V Hybrid Inverter"), "GAG", "BMT", "III", 'G', findItemStack("800V Grid-Tie Solar Inverter"),
+        addRecipe(findItemStack("800V Hybrid Inverter"), "GAG", "BMT", "PMP", 'G', findItemStack("800V Grid-Tie Solar Inverter"),
             'A', Eln.dictAdvancedChip, 'B', findItemStack("Battery Management System"), 'M', findItemStack("Advanced Machine Block"),
-            'T', findItemStack("Automatic Transfer Switch"), 'I', "plateIron")
+            'T', findItemStack("Automatic Transfer Switch"), 'P', findItemStack("Alloy Plate"))
         // A wall hybrid inverter is a floor one rebuilt flat, and back.
         addShapelessRecipe(findItemStack("200V Wall Hybrid Inverter"), findItemStack("200V Hybrid Inverter"))
         addShapelessRecipe(findItemStack("200V Hybrid Inverter"), findItemStack("200V Wall Hybrid Inverter"))
@@ -1336,12 +1345,12 @@ object CraftingRecipes {
             addRecipe(Eln.findItemStack(sign, 4), "D", "I", 'D', ItemStack(dye), 'I', "plateIron")
         }
         addRecipe(
-            findItemStack("Distribution Substation"), "R R", "HGH", "SSS", 'R', protection,
-            'H', findItemStack("High Voltage Cable"), 'G', findItemStack("Grid DC-DC Converter"), 'S', ItemStack(Items.SMOOTH_STONE)
+            findItemStack("Distribution Substation"), "ARA", "MGM", "AHA", 'R', protection, 'A', findItemStack("Arc Metal Ingot"),
+            'M', findItemStack("Advanced Machine Block"), 'H', findItemStack("High Voltage Cable"), 'G', findItemStack("Grid DC-DC Converter")
         )
         addRecipe(
-            findItemStack("Step-Up Substation"), "R R", "VGH", "SSS", 'R', protection, 'V', findItemStack("3200V Supply Cable"),
-            'H', findItemStack("High Voltage Cable"), 'G', findItemStack("Grid DC-DC Converter"), 'S', ItemStack(Items.SMOOTH_STONE)
+            findItemStack("Step-Up Substation"), "ARA", "MGM", "AVA", 'R', protection, 'A', findItemStack("Arc Metal Ingot"),
+            'M', findItemStack("Advanced Machine Block"), 'V', findItemStack("3200V Supply Cable"), 'G', findItemStack("Grid DC-DC Converter")
         )
         addRecipe(
             findItemStack("Lockout Padlock"), " N ", "N N", "IRI", 'N', ItemStack(Items.IRON_NUGGET),
@@ -1351,6 +1360,10 @@ object CraftingRecipes {
             findItemStack("200V Breaker Box"), "IBI", "BCB", "IBI", 'I', "plateIron", 'B', findItemStack("Electrical Breaker"),
             'C', medium
         )
+        // Busways: supply cables laid together in a steel case.
+        addRecipe(findItemStack("200V Busway"), "III", "SSS", "III", 'I', "plateIron", 'S', findItemStack("200V Supply Cable"))
+        addRecipe(findItemStack("800V Busway"), "SSS", "III", "SSS", 'I', "plateIron", 'S', findItemStack("800V Supply Cable"))
+        addRecipe(findItemStack("3200V Busway"), "SSS", "III", "SSS", 'I', "plateIron", 'S', findItemStack("3200V Supply Cable"))
         // Panel meters: a multimeter's movement in a panel case.
         addRecipe(findItemStack("Panel Voltmeter"), " G ", "IMI", " C ", 'G', ItemStack(Items.GLASS_PANE), 'I', "plateIron",
             'M', findItemStack("MultiMeter"), 'C', findItemStack("Low Voltage Cable"))
@@ -1391,11 +1404,11 @@ object CraftingRecipes {
         )
         val lithium: Any = if (OreDict.doesOreNameExist("dustLithium")) "dustLithium" else findItemStack("Lapis Dust")
         addRecipe(
-            findItemStack("Lithium-Ion Battery"), "CBC", "LGL", "LGL", 'C', cable, 'B', Eln.dictCheapChip,
+            findItemStack("Lithium-Ion Battery"), "CBC", "LGL", "LGL", 'C', cable, 'B', Eln.dictAdvancedChip,
             'L', lithium, 'G', ItemStack(Items.COAL)
         )
         addRecipe(
-            findItemStack("LiFePO4 Battery"), "CBC", "LIL", "LIL", 'C', cable, 'B', Eln.dictCheapChip,
+            findItemStack("LiFePO4 Battery"), "CBC", "LIL", "LIL", 'C', cable, 'B', Eln.dictAdvancedChip,
             'L', lithium, 'I', ItemStack(Items.IRON_INGOT)
         )
 
@@ -1408,11 +1421,11 @@ object CraftingRecipes {
             }
         }
 
-        for (metal in arrayOf("blockSteel", "blockAluminum", "casingMachineAdvanced")) {
-            addRecipe(
-                findItemStack("Monocrystalline Solar Panel"), "SSS", "SSS", "I I", 'S', "plateSilicon", 'I', metal
-            )
-        }
+        // An upgrade of a 2x3 panel: better cells and the electronics to match.
+        addRecipe(
+            findItemStack("Monocrystalline Solar Panel"), "SSS", " P ", " A ", 'S', "plateSilicon",
+            'P', findItemStack("2x3 Solar Panel"), 'A', Eln.dictAdvancedChip
+        )
         addRecipe(
             findItemStack("Permanent-Magnet Wind Turbine"), "PIP", "IMI", " B ", 'P', "plateIron",
             'I', findItemStack("Alloy Plate"), 'M', findItemStack("Advanced Electrical Motor"),

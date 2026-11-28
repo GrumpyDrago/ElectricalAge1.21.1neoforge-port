@@ -935,6 +935,15 @@ object ItemRegistration {
             4 to I18N.TR_NAME(I18N.Type.NONE, "Capacity Oriented LiFePO4 Cell Pack"),
             5 to I18N.TR_NAME(I18N.Type.NONE, "Current Oriented LiFePO4 Cell Pack"),
             6 to I18N.TR_NAME(I18N.Type.NONE, "Life Oriented LiFePO4 Cell Pack"),
+            7 to I18N.TR_NAME(I18N.Type.NONE, "Capacity Oriented Lead-Acid Cell Pack"),
+            8 to I18N.TR_NAME(I18N.Type.NONE, "Current Oriented Lead-Acid Cell Pack"),
+            9 to I18N.TR_NAME(I18N.Type.NONE, "Life Oriented Lead-Acid Cell Pack"),
+            10 to I18N.TR_NAME(I18N.Type.NONE, "Capacity Oriented Nickel-Cadmium Cell Pack"),
+            11 to I18N.TR_NAME(I18N.Type.NONE, "Current Oriented Nickel-Cadmium Cell Pack"),
+            12 to I18N.TR_NAME(I18N.Type.NONE, "Life Oriented Nickel-Cadmium Cell Pack"),
+            13 to I18N.TR_NAME(I18N.Type.NONE, "Capacity Oriented Lithium-Ion Cell Pack"),
+            14 to I18N.TR_NAME(I18N.Type.NONE, "Current Oriented Lithium-Ion Cell Pack"),
+            15 to I18N.TR_NAME(I18N.Type.NONE, "Life Oriented Lithium-Ion Cell Pack"),
         )) {
             Eln.sharedItem.addElement(subId + (id shl 6), mods.eln.gridnode.sectionalizer.SimpleToolDescriptor(name, text))
         }

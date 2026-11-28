@@ -29,7 +29,8 @@ object PortLabels {
     /** Where a port is, from the part's or machine's front; [upper] for the block above a machine's own. */
     enum class Rel { FRONT, BACK, LEFT, RIGHT, TOP }
 
-    class Spot(val rel: Rel, val kind: Kind, val upper: Boolean = false)
+    /** A port: on the [rel] side of the block [back] blocks behind the front and [aside] to the right (or of the one above). */
+    class Spot(val rel: Rel, val kind: Kind, val upper: Boolean = false, val back: Int = 0, val aside: Int = 0)
 }
 
 /** Descriptors of parts and machines with several ports, for the wiring overlay: where they are and what they take. */

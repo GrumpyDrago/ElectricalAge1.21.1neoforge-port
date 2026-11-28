@@ -15,6 +15,9 @@ item_ids:
   - eln:50v_supply_cable
   - eln:200v_supply_cable
   - eln:800v_supply_cable
+  - eln:200v_busway
+  - eln:800v_busway
+  - eln:3200v_busway
   - eln:lockout_padlock
 ---
 
@@ -52,6 +55,30 @@ stays tripped until you reset it.
 
 A conduit carries every line at its rating without overheating. The older **power bundle cables** still work where
 they are, but conduits replace them: a bundle crafts into a conduit of its voltage.
+
+## Busways
+
+<Row>
+  <ItemImage id="eln:200v_busway" />
+  <ItemImage id="eln:800v_busway" />
+  <ItemImage id="eln:3200v_busway" />
+</Row>
+
+Bus duct: heavy copper bars in a steel case, for the machines bigger than a supply cable carries. Each is a single
+circuit, laid like a cable, and costs three supply cables of its voltage.
+
+| Cable | 50 V | 200 V | 800 V | 3.2 kV |
+| --- | --- | --- | --- | --- |
+| Supply cable | 8 kW | 16 kW | 40 kW | 120 kW |
+| Busway | | 50 kW | 250 kW | 1 MW |
+
+Use them for the bigger battery containers (up to 108 kW at 800 V), the 800V hybrid inverters (50 kW), the panel inputs of the
+800V and central inverters and a string combiner's output (up to 180 A of panels in series, at up to 300 V: an 800V
+busway), and the high side of a step-up substation.
+
+Supply cables and busways are feeders: they join batteries, generators, inverters, transformers, substations,
+breaker boxes and other cables, but not the machines that only use power (furnaces, macerators and the other
+machines, lamps, sockets, chargers). Run an ordinary cable of the right voltage to those.
 
 ## Lockout/tagout
 

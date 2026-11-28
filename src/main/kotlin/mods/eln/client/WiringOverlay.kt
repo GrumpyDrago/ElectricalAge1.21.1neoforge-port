@@ -111,7 +111,10 @@ class WiringOverlay {
 
         /** A machine: the port on the [Spot.rel] side, at the floor (or the middle of the block above for [Spot.upper]). */
         fun machineSpot(pos: BlockPos, front: Direction, spot: PortLabels.Spot): Vec3 {
-            val base = Vec3.atCenterOf(if (spot.upper) pos.above() else pos)
+            val off = intArrayOf(spot.back, 0, spot.aside)
+            front.rotateFromXN(off)
+            val block = pos.offset(off[0], off[1], off[2])
+            val base = Vec3.atCenterOf(if (spot.upper) block.above() else block)
             val dir = when (spot.rel) {
                 PortLabels.Rel.FRONT -> front
                 PortLabels.Rel.BACK -> front.inverse

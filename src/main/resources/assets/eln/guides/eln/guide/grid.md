@@ -38,8 +38,9 @@ voltages, such as a transmission tower and a utility pole, are refused: put a su
 
 ## From the power station: the step-up substation
 
-Bring your power station's 3.2 kV to the front of a **step-up substation**, at the ground, with **3200V supply
-cables** (about 120 kW each; use several for more). Link transmission towers to it: out comes 51.2 kV, up
+Bring your power station's 3.2 kV to a **step-up substation**, at the ground, with **3200V supply cables**, about
+120 kW each. It has nine **feeder bays** for them, marked with orange terminals: the three faces of its front and the
+three faces down each side. With a cable in each it takes about 1 MW; Jade tells how many have one. Link transmission towers to it: out comes 51.2 kV, up
 to 1 MW.
 
 ## To the town: the distribution substation

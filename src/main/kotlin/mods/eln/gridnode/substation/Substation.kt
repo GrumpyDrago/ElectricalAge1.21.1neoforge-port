@@ -66,7 +66,19 @@ class SubstationDescriptor(
     val lowSideIsGrid: Boolean,
     val ratedPower: Double,
     private val lowCableOf: () -> ElectricalCableDescriptor?
-) : GridDescriptor(name, obj, SubstationElement::class.java, SubstationRender::class.java, cableTexture, cableDescriptor, 96) {
+) : GridDescriptor(name, obj, SubstationElement::class.java, SubstationRender::class.java, cableTexture, cableDescriptor, 96) , mods.eln.misc.PortLayout {
+    /** A step-up substation's feeder bays, for the wiring overlay. */
+    override fun portSpots(): List<mods.eln.misc.PortLabels.Spot> = if (lowSideIsGrid) emptyList() else
+        listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.SUPPLY)) +
+            FeederBays.bays.map { bay ->
+                val rel = when (bay.side) {
+                    Direction.ZN -> mods.eln.misc.PortLabels.Rel.LEFT
+                    Direction.ZP -> mods.eln.misc.PortLabels.Rel.RIGHT
+                    else -> mods.eln.misc.PortLabels.Rel.FRONT
+                }
+                mods.eln.misc.PortLabels.Spot(rel, mods.eln.misc.PortLabels.Kind.SUPPLY, back = bay.x, aside = bay.z)
+            }
+
     val highCurrent get() = ratedPower / highVoltage
     val lowCurrent get() = ratedPower / lowVoltage
     val lowCable get() = lowCableOf()
@@ -258,11 +270,30 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         else -> null
     }
 
-    override fun getElectricalLoad(side: Direction, lrdu: LRDU): ElectricalLoad? =
-        if (!desc.lowSideIsGrid && side == front && lrdu == LRDU.Down) lowLoad else null
+    /** A supply cable can join here: the front of its own block, or one of the feeder bays of its ghost blocks. */
+    private fun isFeeder(side: Direction, lrdu: LRDU) =
+        !desc.lowSideIsGrid && ((side == front && lrdu == LRDU.Down) || FeederBays.keys(front).any { it.first == side && it.second == lrdu })
 
-    override fun getConnectionMask(side: Direction, lrdu: LRDU): Int =
-        if (!desc.lowSideIsGrid && side == front && lrdu == LRDU.Down) NodeBase.maskElectricalPower else 0
+    override fun getElectricalLoad(side: Direction, lrdu: LRDU): ElectricalLoad? = if (isFeeder(side, lrdu)) lowLoad else null
+
+    override fun getConnectionMask(side: Direction, lrdu: LRDU): Int = if (isFeeder(side, lrdu)) NodeBase.maskElectricalPower else 0
+
+    override fun ghostPortOffsets(): List<IntArray> =
+        if (desc.lowSideIsGrid) emptyList() else FeederBays.blocks().map { FeederBays.world(front, it) }
+
+    override fun ghostPort(dx: Int, dy: Int, dz: Int, side: Direction, lrdu: LRDU): Pair<Direction, LRDU>? {
+        if (desc.lowSideIsGrid || dy != 0 || lrdu != LRDU.Down) return null
+        val i = FeederBays.bays.indexOfFirst { bay ->
+            FeederBays.world(front, intArrayOf(bay.x, 0, bay.z)).contentEquals(intArrayOf(dx, dy, dz)) && FeederBays.side(front, bay.side) == side
+        }
+        return if (i < 0) null else FeederBays.keys(front)[i]
+    }
+
+    /** How many feeder bays have a cable, of [FeederBays.COUNT]. */
+    fun feedersConnected(): Int {
+        val mask = node?.lrduCubeMask ?: return 0
+        return (if (mask[front, LRDU.Down]) 1 else 0) + FeederBays.keys(front).count { mask[it.first, it.second] }
+    }
 
     override fun getThermalLoad(side: Direction, lrdu: LRDU): ThermalLoad? = null
 
@@ -296,6 +327,7 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         info[tr("Transformer")] = Utils.plotCelsius("", oilRise) + " " + tr("above ambient") +
             if (overheated) " " + tr("(overheated)") else if (overvoltage) " " + tr("(overvoltage)") else ""
         if (lockout.isLocked) info[tr("Lockout")] = lockout.describe()
+        if (!desc.lowSideIsGrid) info[tr("Feeder bays")] = tr("%1$ of %2$ with a supply cable", feedersConnected(), FeederBays.COUNT)
         return info
     }
 
@@ -533,3 +565,44 @@ class SubstationGui(private val render: SubstationRender) : GuiScreenEln() {
         if (`object` === low) render.clientSendId((if (closed(render.lowState)) SubstationElement.OPEN_LOW else SubstationElement.CLOSE_LOW).toByte())
     }
 }
+
+/**
+ * The feeder bays of a step-up substation: its 3.2 kV side takes a supply cable at the ground on the front of its own
+ * block and on eight faces of its ghost blocks, the other two front blocks and the three blocks down each side, nine
+ * in all, about 1 MW with a 3200V supply cable in each. They all join its low voltage side.
+ */
+object FeederBays {
+    /** A bay: a ghost block (x back from the front, z to the right, as the model) and the side its cable comes from. */
+    class Bay(val x: Int, val z: Int, val side: Direction)
+
+    val bays = listOf(
+        Bay(0, -1, Direction.XN), Bay(0, 1, Direction.XN),
+        Bay(0, -1, Direction.ZN), Bay(1, -1, Direction.ZN), Bay(2, -1, Direction.ZN),
+        Bay(0, 1, Direction.ZP), Bay(1, 1, Direction.ZP), Bay(2, 1, Direction.ZP)
+    )
+
+    /** With the node's own front, the number of bays. */
+    const val COUNT = 9
+
+    /**
+     * The (side, LRDU) each bay joins the node as: faces of the node block no cable reaches, its back and its top,
+     * which are its own ghost blocks.
+     */
+    fun keys(front: Direction): List<Pair<Direction, LRDU>> = List(8) { i ->
+        if (i < 4) front.inverse to LRDU.values()[i] else Direction.YP to LRDU.values()[i - 4]
+    }
+
+    fun blocks(): List<IntArray> = bays.map { intArrayOf(it.x, 0, it.z) }.distinctBy { it.toList() }
+
+    /** A canonical offset (front towards -x) turned to [front]. */
+    fun world(front: Direction, canonical: IntArray): IntArray = canonical.copyOf().also { front.rotateFromXN(it) }
+
+    /** A canonical side (front -x, left -z, right +z) turned to [front]. */
+    fun side(front: Direction, canonical: Direction): Direction = when (canonical) {
+        Direction.XN -> front
+        Direction.ZN -> front.left()
+        Direction.ZP -> front.right()
+        else -> canonical
+    }
+}
+

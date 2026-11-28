@@ -723,6 +723,45 @@ Each line: 800 V, 6.25 A.
 
 More: [breaker boxes](breaker-boxes.md).
 
+## 200V Busway
+
+<ItemImage id="eln:200v_busway" />
+
+Sneak and scroll to pick its colour.  
+Nominal Ratings:  
+- Voltage: 200V
+- Current: 250A
+- Power: 50.0kW
+- Serial resistance: 4.00mΩ
+
+More: [breaker boxes](breaker-boxes.md).
+
+## 800V Busway
+
+<ItemImage id="eln:800v_busway" />
+
+Sneak and scroll to pick its colour.  
+Nominal Ratings:  
+- Voltage: 800V
+- Current: 313A
+- Power: 250KW
+- Serial resistance: 4.00mΩ
+
+More: [breaker boxes](breaker-boxes.md).
+
+## 3200V Busway
+
+<ItemImage id="eln:3200v_busway" />
+
+Sneak and scroll to pick its colour.  
+Nominal Ratings:  
+- Voltage: 3.20kV
+- Current: 313A
+- Power: 1.00MW
+- Serial resistance: 2.00mΩ
+
+More: [breaker boxes](breaker-boxes.md).
+
 ## 3200V Supply Cable
 
 <ItemImage id="eln:3200v_supply_cable" />
@@ -1149,9 +1188,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 100KW  
-Energy capacity: 72.0MJ  
-Internal resistance: 192mΩ  
+Nominal power: 54.0kW  
+Energy capacity: 25.9MJ  
+Internal resistance: 356mΩ  
 Chemistry: Lithium iron phosphate  
 Full at 840.0 V, empty at 704.0 V  
 Very long life and safe; very flat voltage.  
@@ -1165,9 +1204,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:lead_acid_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 50.0kW  
-Energy capacity: 43.2MJ  
-Internal resistance: 1.28Ω  
+Nominal power: 27.0kW  
+Energy capacity: 15.6MJ  
+Internal resistance: 2.37Ω  
 Chemistry: Lead-acid  
 Full at 848.0 V, empty at 640.0 V  
 Cheap and sturdy; wears out when run flat.  
@@ -1181,9 +1220,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:nickel_cadmium_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 66.7kW  
-Energy capacity: 32.1MJ  
-Internal resistance: 672mΩ  
+Nominal power: 36.0kW  
+Energy capacity: 11.7MJ  
+Internal resistance: 1.24Ω  
 Chemistry: Nickel-cadmium  
 Full at 848.0 V, empty at 680.0 V  
 High current, flat voltage, works in the cold.  
@@ -1197,9 +1236,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:lithium_ion_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 66.7kW  
-Energy capacity: 72.0MJ  
-Internal resistance: 288mΩ  
+Nominal power: 36.0kW  
+Energy capacity: 25.9MJ  
+Internal resistance: 533mΩ  
 Chemistry: Lithium-ion  
 Full at 880.0 V, empty at 672.0 V  
 Stores the most; can run away above 80 °C.  
@@ -1214,9 +1253,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:capacity_oriented_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 50.0kW  
-Energy capacity: 144MJ  
-Internal resistance: 384mΩ  
+Nominal power: 27.0kW  
+Energy capacity: 51.8MJ  
+Internal resistance: 711mΩ  
 Chemistry: Lithium iron phosphate  
 Full at 840.0 V, empty at 704.0 V  
 Very long life and safe; very flat voltage.  
@@ -1230,9 +1269,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:current_oriented_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 200KW  
-Energy capacity: 36.0MJ  
-Internal resistance: 96.0mΩ  
+Nominal power: 108KW  
+Energy capacity: 13.0MJ  
+Internal resistance: 178mΩ  
 Chemistry: Lithium iron phosphate  
 Full at 840.0 V, empty at 704.0 V  
 Very long life and safe; very flat voltage.  
@@ -1246,12 +1285,156 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:life_oriented_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 100KW  
-Energy capacity: 72.0MJ  
-Internal resistance: 192mΩ  
+Nominal power: 54.0kW  
+Energy capacity: 25.9MJ  
+Internal resistance: 356mΩ  
 Chemistry: Lithium iron phosphate  
 Full at 840.0 V, empty at 704.0 V  
 Very long life and safe; very flat voltage.  
+Actual charge: 50.0%  
+
+More: [batteries](batteries.md).
+
+## Capacity Oriented Lead-Acid Battery Container
+
+<ItemImage id="eln:capacity_oriented_lead_acid_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 13.5kW  
+Energy capacity: 31.1MJ  
+Internal resistance: 4.74Ω  
+Chemistry: Lead-acid  
+Full at 848.0 V, empty at 640.0 V  
+Cheap and sturdy; wears out when run flat.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Current Oriented Lead-Acid Battery Container
+
+<ItemImage id="eln:current_oriented_lead_acid_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 54.0kW  
+Energy capacity: 7.78MJ  
+Internal resistance: 1.19Ω  
+Chemistry: Lead-acid  
+Full at 848.0 V, empty at 640.0 V  
+Cheap and sturdy; wears out when run flat.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Life Oriented Lead-Acid Battery Container
+
+<ItemImage id="eln:life_oriented_lead_acid_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 27.0kW  
+Energy capacity: 15.6MJ  
+Internal resistance: 2.37Ω  
+Chemistry: Lead-acid  
+Full at 848.0 V, empty at 640.0 V  
+Cheap and sturdy; wears out when run flat.  
+Actual charge: 50.0%  
+
+More: [batteries](batteries.md).
+
+## Capacity Oriented Nickel-Cadmium Battery Container
+
+<ItemImage id="eln:capacity_oriented_nickel_cadmium_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 18.0kW  
+Energy capacity: 23.3MJ  
+Internal resistance: 2.49Ω  
+Chemistry: Nickel-cadmium  
+Full at 848.0 V, empty at 680.0 V  
+High current, flat voltage, works in the cold.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Current Oriented Nickel-Cadmium Battery Container
+
+<ItemImage id="eln:current_oriented_nickel_cadmium_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 72.0kW  
+Energy capacity: 5.83MJ  
+Internal resistance: 622mΩ  
+Chemistry: Nickel-cadmium  
+Full at 848.0 V, empty at 680.0 V  
+High current, flat voltage, works in the cold.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Life Oriented Nickel-Cadmium Battery Container
+
+<ItemImage id="eln:life_oriented_nickel_cadmium_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 36.0kW  
+Energy capacity: 11.7MJ  
+Internal resistance: 1.24Ω  
+Chemistry: Nickel-cadmium  
+Full at 848.0 V, empty at 680.0 V  
+High current, flat voltage, works in the cold.  
+Actual charge: 50.0%  
+
+More: [batteries](batteries.md).
+
+## Capacity Oriented Lithium-Ion Battery Container
+
+<ItemImage id="eln:capacity_oriented_lithium_ion_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 18.0kW  
+Energy capacity: 51.8MJ  
+Internal resistance: 1.07Ω  
+Chemistry: Lithium-ion  
+Full at 880.0 V, empty at 672.0 V  
+Stores the most; can run away above 80 °C.  
+Do not charge below freezing.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Current Oriented Lithium-Ion Battery Container
+
+<ItemImage id="eln:current_oriented_lithium_ion_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 72.0kW  
+Energy capacity: 13.0MJ  
+Internal resistance: 267mΩ  
+Chemistry: Lithium-ion  
+Full at 880.0 V, empty at 672.0 V  
+Stores the most; can run away above 80 °C.  
+Do not charge below freezing.  
+Actual charge: 50.0%  
+Life: 100%  
+
+More: [batteries](batteries.md).
+
+## Life Oriented Lithium-Ion Battery Container
+
+<ItemImage id="eln:life_oriented_lithium_ion_battery_container" />
+
+Nominal voltage: 800V  
+Nominal power: 36.0kW  
+Energy capacity: 25.9MJ  
+Internal resistance: 533mΩ  
+Chemistry: Lithium-ion  
+Full at 880.0 V, empty at 672.0 V  
+Stores the most; can run away above 80 °C.  
+Do not charge below freezing.  
 Actual charge: 50.0%  
 
 More: [batteries](batteries.md).

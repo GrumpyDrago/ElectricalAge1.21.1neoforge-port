@@ -74,7 +74,7 @@ class ElnJeiPlugin : IModPlugin {
             listOf("Grid Map") to tr("Use it to see the grid within 512 blocks from above, and what has tripped."),
             listOf("LiFePO4 Cell Pack", "Lead-Acid Cell Pack", "Nickel-Cadmium Cell Pack", "Lithium-Ion Cell Pack",
                 "Capacity Oriented LiFePO4 Cell Pack", "Current Oriented LiFePO4 Cell Pack", "Life Oriented LiFePO4 Cell Pack")
-                to tr("Six batteries make a cell pack, and three cell packs a battery container. A cell pack cannot be placed."),
+                to tr("Six batteries make a cell pack, and four cell packs a battery container. A cell pack cannot be placed."),
             listOf("200V Hybrid Inverter", "800V Hybrid Inverter") to tr("Two blocks high. Front: loads. Back: grid. Left: solar panels. Right: battery. Runs the loads through an outage."),
             listOf("200V Wall Hybrid Inverter", "800V Wall Hybrid Inverter") to tr("Hangs on a wall. Battery at the front of its bottom block, grid on top, panels at the left and loads at the right of its top block."),
             listOf("String Combiner Box") to tr("Three strings of panels in (left, back, right), one cable out (front), a breaker each."),

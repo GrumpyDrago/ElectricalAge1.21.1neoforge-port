@@ -1,5 +1,18 @@
 ## 2.0.0-testing.10
 
+- Rebalance: battery containers take four cell packs, one for each block, and are worth three times their cells (the
+  LiFePO4 one 54 kW and 7.2 kWh, was 100 kW and 20 kWh); lithium-ion and LiFePO4 batteries take an advanced chip; the 200V hybrid inverter takes one grid-tie
+  inverter, the 800V one alloy plates and a second machine block; the monocrystalline panel is an upgrade of a 2x3
+  panel; substations take arc metal and machine blocks; diesel generators give half the power (10 and 60 kW) and burn
+  half the fuel
+- Supply cables and busways no longer join machines that only use power (furnaces, macerators, lamps, sockets...)
+- Battery containers: capacity, current and life oriented variants of lead-acid, nickel-cadmium and lithium-ion too,
+  with their cell packs
+- Busways (200V, 800V and 3200V: 50 kW, 250 kW and 1 MW) for what a supply cable cannot carry: battery containers,
+  the 800V hybrid inverters, the panel strings of the big inverters and combiner outputs
+- A game test checks that every battery, generator set and inverter has a cable for its rated current
+- Step-up substations have nine feeder bays for 3200V supply cables (the front and both sides), so they reach their
+  1 MW; before, one cable limited them to about 120 kW
 - Conduits: the colour band of a side no longer flickers against the cable joining there; shift-click in the
   conduit screen goes back a colour
 - Cable colours: sneak and scroll with cables in hand to pick the colour they are placed in

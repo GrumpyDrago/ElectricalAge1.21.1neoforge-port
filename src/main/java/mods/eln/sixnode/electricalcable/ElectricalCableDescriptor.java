@@ -23,6 +23,8 @@ public class ElectricalCableDescriptor extends GenericCableDescriptor {
 
     public double electricalNominalPowerDropFactor;
     public boolean signalWire;
+    /** Supply cables and busways: they do not join machines that only use power (see Feeders). */
+    public boolean heavyFeeder;
 
     public double electricalRp = Double.POSITIVE_INFINITY;
 

@@ -107,7 +107,8 @@ public class ElectricalCableElement extends SixNodeElement {
     public int getConnectionMask(@NotNull LRDU lrdu) {
         // Power cables also join power bundles, on the line of their color.
         int bundle = descriptor.signalWire ? 0 : NodeBase.maskPowerBundle;
-        return descriptor.getNodeMask() + bundle /*+ NodeBase.maskElectricalWire*/ + (color << NodeBase.maskColorShift) + (colorCare << NodeBase.maskColorCareShift);
+        int feeder = descriptor.heavyFeeder ? NodeBase.maskHeavyFeeder : 0;
+        return descriptor.getNodeMask() + bundle + feeder /*+ NodeBase.maskElectricalWire*/ + (color << NodeBase.maskColorShift) + (colorCare << NodeBase.maskColorCareShift);
     }
 
     @Override

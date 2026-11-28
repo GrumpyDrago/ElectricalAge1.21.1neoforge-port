@@ -977,6 +977,29 @@ def power_bundle_cable(sprite='powerbundle', icon_name='powerbundlecable', jacke
     icon(icon_name, draw, size=16)
 
 
+def busways():
+    """Busways: a wide steel bus duct with a band in the colour of its voltage."""
+    for sprite, icon_name, band in (('busway200', '200vbusway', BLUE), ('busway800', '800vbusway', ORANGE),
+                                    ('busway3200', '3200vbusway', (150, 60, 200))):
+        c = Canvas(32, 16)
+        c.rect(0, 0, 32, 16, (128, 132, 138), 4)
+        c.rect(0, 0, 32, 2, (175, 178, 184))
+        c.rect(0, 14, 32, 16, (90, 94, 100))
+        for x in range(0, 32, 8):
+            c.rect(x, 2, x + 1, 14, (100, 104, 110))
+        c.rect(12, 5, 20, 11, band)
+        c.save(os.path.join(ROOT, 'sprites', sprite + '.png'))
+
+        def draw(i, band=band):
+            i.rect(0, 3, 16, 13, (128, 132, 138))
+            i.rect(0, 3, 16, 4, (175, 178, 184))
+            i.rect(0, 12, 16, 13, (90, 94, 100))
+            for x in (0, 5, 10, 15):
+                i.rect(x, 4, x + 1, 12, (100, 104, 110))
+            i.rect(6, 6, 10, 10, band)
+        icon(icon_name, draw, size=16)
+
+
 def power_conduits():
     """Power conduits: a galvanised pipe with a band in the colour of its voltage, the white band that is tinted
     with the colour of a line where a side joins a machine, and their icons."""
@@ -1137,6 +1160,14 @@ def substation(folder, icon_name, label):
     bushing(1.4, -0.55, 0.95, 'g0')
     bushing(0.7, 0.55, 0.5, 'p1')
     bushing(1.4, 0.55, 0.5, 'g1')
+    if folder == 'substationstepup':
+        # The feeder bays: a supply terminal at the ground on the three front faces and the three faces down each side.
+        t = port_swatches(c)['supply']
+        for z in (-1, 0, 1):
+            m.box('main', 'main', (-0.5, -0.5, z - 0.08), (-0.42, -0.34, z + 0.08), t)
+        for x in (0, 1, 2):
+            m.box('main', 'main', (x - 0.08, -0.5, -1.5), (x + 0.08, -0.34, -1.42), t)
+            m.box('main', 'main', (x - 0.08, -0.5, 1.42), (x + 0.08, -0.34, 1.5), t)
     m.write(folder, {'main': folder + '.png'})
     c.save(os.path.join(MODEL, folder, folder + '.png'))
 
@@ -1453,6 +1484,11 @@ def battery_container():
     icon('capacityorientedbatterycontainer', drawer(green, (80, 160, 255)))
     icon('currentorientedbatterycontainer', drawer(green, (255, 220, 60)))
     icon('lifeorientedbatterycontainer', drawer(green, (120, 230, 120)))
+    # Every variant of the other chemistries.
+    marks = {'capacity': (80, 160, 255), 'current': (255, 220, 60), 'life': (120, 230, 120)}
+    for chem, band in (('lead-acid', lead), ('nickel-cadmium', nicd), ('lithium-ion', liion)):
+        for v, mark in marks.items():
+            icon('%soriented%sbatterycontainer' % (v, chem), drawer(band, mark))
 
 
 def thermal_camera():
@@ -1643,6 +1679,10 @@ def cell_packs():
     icon('capacityorientedlifepo4cellpack', drawer(lfp, (80, 160, 255)))
     icon('currentorientedlifepo4cellpack', drawer(lfp, (255, 220, 60)))
     icon('lifeorientedlifepo4cellpack', drawer(lfp, (120, 230, 120)))
+    marks = {'capacity': (80, 160, 255), 'current': (255, 220, 60), 'life': (120, 230, 120)}
+    for chem, cell in (('lead-acid', lead), ('nickel-cadmium', nicd), ('lithium-ion', liion)):
+        for v, mark in marks.items():
+            icon('%soriented%scellpack' % (v, chem), drawer(cell, mark))
 
 
 if __name__ == '__main__':
@@ -1676,6 +1716,7 @@ if __name__ == '__main__':
     battery_container()
     power_inverters()
     power_conduits()
+    busways()
     panel_meters()
     cell_packs()
     label_gun_icon()

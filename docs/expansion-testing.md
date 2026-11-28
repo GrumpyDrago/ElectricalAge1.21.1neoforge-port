@@ -466,3 +466,34 @@ and from `/eln check [fix]`, on loaded chunks only.
   5 minutes, showing them offline (not loaded) or missing (loaded, gone). `NodeBase.loadedAt` is set when a node is read
   from the save; `ElnAlarms.raise` ignores alarms in the 5 s after.
 
+
+## Ratings audit (testing.10)
+
+Every battery, generator set, inverter and combiner box must have a cable of its voltage tier that carries its rated
+current; `everyMachineHasACableForItsCurrent` checks it. Cable limits (maximum current, 1.2x nominal):
+
+| Tier | Supply cable | Busway |
+| --- | --- | --- |
+| 50 V | 192 A (8 kW) | |
+| 200 V | 96 A (16 kW) | 300 A (50 kW) |
+| 800 V | 60 A (40 kW) | 375 A (250 kW) |
+| 3.2 kV | 45 A (120 kW) | 375 A (1 MW) |
+
+What the audit found and how it was fixed: the battery containers (62.5 to 250 A at 800 V), the 800V hybrid inverters
+(62.5 A), the panel inputs of the 800V and central inverters (170 and 180 A) and the combiner box's output (120 A) went
+past every supply cable of their voltage, so busways were added. Panels are floating (+ and - apart from ground) and
+go in series: strings of up to 300 V reach every inverter's rating at its panel current, so the test checks panel
+inputs against cables rated for 300 V.
+
+Known and left: the step-up substation takes its 1 MW through nine feeder bays or a 3200V busway.
+
+## Rebalance (testing.10)
+
+From a check of every recipe and rating, in iron-ingot equivalents: containers gave about ten times the energy of their
+cells and now give three times, from four cell packs (power and time from the cells, times 72); lithium-ion and LiFePO4 cells take an
+advanced chip, so lead-acid is the cheap chemistry; the 200V hybrid inverter cost as much as the 800V one; the
+monocrystalline panel was cheaper than the 2x3 panel it beats; substations cost little for megawatts. Diesel
+generators give half the power at half the fuel a second (the same energy a bucket).
+
+Supply cables and busways carry `maskHeavyFeeder`; machines that only use power (`Feeders.refuses`) add
+`maskRefusesFeeder` to their connection masks, and the two never connect. Motors are left out: they can be big loads.

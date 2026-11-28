@@ -84,7 +84,7 @@ class TransparentNode : Node() {
     }
 
     override fun getSideConnectionMask(side: Direction, lrdu: LRDU): Int {
-        return element!!.getConnectionMask(side, lrdu)
+        return element!!.getConnectionMask(side, lrdu) or mods.eln.node.Feeders.maskOf(element)
     }
 
     override fun multiMeterString(side: Direction): String {

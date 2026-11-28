@@ -575,7 +575,7 @@ More: [instruments](instruments.md).
 <ItemImage id="eln:small_diesel_generator" />
 
 Nominal voltage: 800V  
-Rated power:  20.0kW  
+Rated power:  10.0kW  
 Burns diesel, gasoline or gas, poured in with  
 buckets or pipes, or coal and other solid fuel.  
 Front: power. Left: start signal.  
@@ -588,7 +588,7 @@ More: [renewables](renewables.md).
 <ItemImage id="eln:large_diesel_generator" />
 
 Nominal voltage: 3.20kV  
-Rated power:  120KW  
+Rated power:  60.0kW  
 Burns diesel, gasoline or gas, poured in with  
 buckets or pipes, or coal and other solid fuel.  
 Front: power. Left: start signal.  

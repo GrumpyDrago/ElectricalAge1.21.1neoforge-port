@@ -31,6 +31,15 @@ item_ids:
   - eln:capacity_oriented_battery_container
   - eln:current_oriented_battery_container
   - eln:life_oriented_battery_container
+  - eln:capacity_oriented_lead_acid_battery_container
+  - eln:current_oriented_lead_acid_battery_container
+  - eln:life_oriented_lead_acid_battery_container
+  - eln:capacity_oriented_nickel_cadmium_battery_container
+  - eln:current_oriented_nickel_cadmium_battery_container
+  - eln:life_oriented_nickel_cadmium_battery_container
+  - eln:capacity_oriented_lithium_ion_battery_container
+  - eln:current_oriented_lithium_ion_battery_container
+  - eln:life_oriented_lithium_ion_battery_container
   - eln:lifepo4_cell_pack
   - eln:lead_acid_cell_pack
   - eln:nickel_cadmium_cell_pack
@@ -38,6 +47,15 @@ item_ids:
   - eln:capacity_oriented_lifepo4_cell_pack
   - eln:current_oriented_lifepo4_cell_pack
   - eln:life_oriented_lifepo4_cell_pack
+  - eln:capacity_oriented_lead_acid_cell_pack
+  - eln:current_oriented_lead_acid_cell_pack
+  - eln:life_oriented_lead_acid_cell_pack
+  - eln:capacity_oriented_nickel_cadmium_cell_pack
+  - eln:current_oriented_nickel_cadmium_cell_pack
+  - eln:life_oriented_nickel_cadmium_cell_pack
+  - eln:capacity_oriented_lithium_ion_cell_pack
+  - eln:current_oriented_lithium_ion_cell_pack
+  - eln:life_oriented_lithium_ion_cell_pack
 ---
 
 # Batteries
@@ -103,19 +121,23 @@ faster it cools.
   <ItemImage id="eln:lithium_ion_battery_container" />
 </Row>
 
-A grid-scale LiFePO4 bank: 800 V, 100 kW for about twelve minutes, four blocks long and two high. Its + and - are on
+A grid-scale LiFePO4 bank: 800 V, 54 kW for eight minutes (7.2 kWh), four blocks long and two high. Its + and - are on
 the sides of its front block. It has liquid cooling built in, and a **battery management system**: it cuts itself off
 when it is flat and discharging, full and charging, or shorted, and every couple of seconds checks whether the current
 would now go the allowed way, so a charger brings a flat bank back by itself.
 
-The other chemistries come in containers too, at 800 V like it: **lead-acid** (50 kW for 14 minutes, cheap, wears
-fastest), **nickel-cadmium** (67 kW for 8 minutes, long-lived) and **lithium-ion** (67 kW for 18 minutes: as much
-energy at less power, and it wears faster). And the LiFePO4 container in three variants, all at 800 V: **capacity
+The other chemistries come in containers too, at 800 V like it: **lead-acid** (27 kW for ten minutes, cheap, wears
+fastest), **nickel-cadmium** (36 kW for five minutes, long-lived) and **lithium-ion** (36 kW for twelve minutes: as
+much energy at less power, and it wears faster). Every chemistry comes in three variants too, all at 800 V: **capacity
 oriented** (half the power for four times as long), **current oriented** (twice the power for a quarter of the time)
-and **life oriented** (never wears).
+and **life oriented** (never wears). A container is worth three times the cells it is made of.
+
+The LiFePO4 containers and every current oriented one give more than an 800V supply cable carries: wire them with an
+**800V busway** (see
+[breaker boxes](breaker-boxes.md)).
 
 Containers are a big build: six batteries make a **cell pack** (a crafting part, which cannot be placed), and a
-container takes three cell packs of its kind, a battery management system, two 800V supply cables and iron plates.
+container takes four cell packs of its kind, one for each block of its length,, a battery management system, two 800V supply cables and iron plates.
 
 <Row>
   <ItemImage id="eln:lifepo4_cell_pack" />

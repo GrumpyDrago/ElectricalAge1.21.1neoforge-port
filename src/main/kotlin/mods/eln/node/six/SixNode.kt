@@ -229,7 +229,7 @@ class SixNode : Node() {
     override fun getSideConnectionMask(side: Direction, lrdu: LRDU): Int {
         val elementSide = side.applyLRDU(lrdu)
         val element = sideElementList[elementSide.int] ?: return 0
-        return element.getConnectionMask(elementSide.getLRDUGoingTo(side)!!)
+        return element.getConnectionMask(elementSide.getLRDUGoingTo(side)!!) or mods.eln.node.Feeders.maskOf(element)
     }
 
     override fun multiMeterString(side: Direction): String {
@@ -366,8 +366,8 @@ class SixNode : Node() {
 
     fun tryConnectTwoInternalElement(side: Direction, element: SixNodeElement, lrdu: LRDU, otherSide: Direction, otherElement: SixNodeElement, otherLRDU: LRDU) {
         println("SixNode.tCTIE:")
-        val mskThis = element.getConnectionMask(lrdu)
-        val mskOther = otherElement.getConnectionMask(otherLRDU)
+        val mskThis = element.getConnectionMask(lrdu) or mods.eln.node.Feeders.maskOf(element)
+        val mskOther = otherElement.getConnectionMask(otherLRDU) or mods.eln.node.Feeders.maskOf(otherElement)
         if (compareConnectionMask(mskThis, mskOther)) {
             println("\tConnection OK.")
             lrduElementMask[side, lrdu] = true

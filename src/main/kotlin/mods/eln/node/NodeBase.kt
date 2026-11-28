@@ -538,6 +538,10 @@ abstract class NodeBase {
         const val maskColorShift = 16
         const val maskColorCareShift = 20
         const val maskColorCareData = 1 shl 20
+        /** Supply cables and busways: heavy feeders, for what makes, stores or distributes power. */
+        const val maskHeavyFeeder = 1 shl 21
+        /** Machines that only use power (see [Feeders]): no heavy feeder joins them. */
+        const val maskRefusesFeeder = 1 shl 22
         const val networkSerializeUFactor = 10.0
         const val networkSerializeIFactor = 100.0
         const val networkSerializeTFactor = 10.0
@@ -597,6 +601,8 @@ abstract class NodeBase {
 
         @JvmStatic
         fun compareConnectionMask(mask1: Int, mask2: Int): Boolean {
+            if (mask1 and maskHeavyFeeder != 0 && mask2 and maskRefusesFeeder != 0) return false
+            if (mask2 and maskHeavyFeeder != 0 && mask1 and maskRefusesFeeder != 0) return false
             if (mask1 and 0xFFFF and (mask2 and 0xFFFF) == 0) return false
             if (mask1 and maskColorCareData and (mask2 and maskColorCareData) == 0) return true
             return mask1 and maskColorData == mask2 and maskColorData

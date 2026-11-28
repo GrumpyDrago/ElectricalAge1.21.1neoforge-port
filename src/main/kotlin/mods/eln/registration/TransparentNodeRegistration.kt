@@ -1140,20 +1140,41 @@ object TransparentNodeRegistration {
             desc.ghostGroup = g
             transparentNodeItem.addDescriptor(sub + (id shl 6), desc)
         }
+        // A container is worth three times the 24 cells of its four cell packs, one for each block of its length, in
+        // power and in energy: the cells' own power and discharge time, times 72.
         val lfp = BatteryChemistry.LITHIUM_IRON_PHOSPHATE
-        container(28, TR_NAME(I18N.Type.NONE, "Battery Container"), lfp, "container", 100e3, 720.0, 0.97, 6.0, 90.0)
+        container(28, TR_NAME(I18N.Type.NONE, "Battery Container"), lfp, "container", 54e3, 480.0, 0.97, 6.0, 90.0)
         container(29, TR_NAME(I18N.Type.NONE, "Lead-Acid Battery Container"), BatteryChemistry.LEAD_ACID, "container_leadacid",
-            50e3, 864.0, 0.9, 1.5, 60.0)
+            27e3, 576.0, 0.9, 1.5, 60.0)
         container(30, TR_NAME(I18N.Type.NONE, "Nickel-Cadmium Battery Container"), BatteryChemistry.NICKEL_CADMIUM, "container_nicd",
-            66.7e3, 482.0, 0.93, 4.0, 70.0)
+            36e3, 324.0, 0.93, 4.0, 70.0)
         container(31, TR_NAME(I18N.Type.NONE, "Lithium-Ion Battery Container"), BatteryChemistry.LITHIUM_ION, "container_liion",
-            66.7e3, 1080.0, 0.97, 2.0, 130.0)
-        container(32, TR_NAME(I18N.Type.NONE, "Capacity Oriented Battery Container"), lfp, "container", 100e3, 720.0, 0.97, 6.0, 90.0,
+            36e3, 720.0, 0.97, 2.0, 130.0)
+        container(32, TR_NAME(I18N.Type.NONE, "Capacity Oriented Battery Container"), lfp, "container", 54e3, 480.0, 0.97, 6.0, 90.0,
             Variant.CAPACITY)
-        container(33, TR_NAME(I18N.Type.NONE, "Current Oriented Battery Container"), lfp, "container", 100e3, 720.0, 0.97, 6.0, 90.0,
+        container(33, TR_NAME(I18N.Type.NONE, "Current Oriented Battery Container"), lfp, "container", 54e3, 480.0, 0.97, 6.0, 90.0,
             Variant.CURRENT)
-        container(34, TR_NAME(I18N.Type.NONE, "Life Oriented Battery Container"), lfp, "container", 100e3, 720.0, 0.97, 6.0, 90.0,
+        container(34, TR_NAME(I18N.Type.NONE, "Life Oriented Battery Container"), lfp, "container", 54e3, 480.0, 0.97, 6.0, 90.0,
             Variant.LIFE)
+        // The variants of the other chemistries too.
+        container(35, TR_NAME(I18N.Type.NONE, "Capacity Oriented Lead-Acid Battery Container"), BatteryChemistry.LEAD_ACID, "container_leadacid",
+            27e3, 576.0, 0.9, 1.5, 60.0, Variant.CAPACITY)
+        container(36, TR_NAME(I18N.Type.NONE, "Current Oriented Lead-Acid Battery Container"), BatteryChemistry.LEAD_ACID, "container_leadacid",
+            27e3, 576.0, 0.9, 1.5, 60.0, Variant.CURRENT)
+        container(37, TR_NAME(I18N.Type.NONE, "Life Oriented Lead-Acid Battery Container"), BatteryChemistry.LEAD_ACID, "container_leadacid",
+            27e3, 576.0, 0.9, 1.5, 60.0, Variant.LIFE)
+        container(38, TR_NAME(I18N.Type.NONE, "Capacity Oriented Nickel-Cadmium Battery Container"), BatteryChemistry.NICKEL_CADMIUM, "container_nicd",
+            36e3, 324.0, 0.93, 4.0, 70.0, Variant.CAPACITY)
+        container(39, TR_NAME(I18N.Type.NONE, "Current Oriented Nickel-Cadmium Battery Container"), BatteryChemistry.NICKEL_CADMIUM, "container_nicd",
+            36e3, 324.0, 0.93, 4.0, 70.0, Variant.CURRENT)
+        container(40, TR_NAME(I18N.Type.NONE, "Life Oriented Nickel-Cadmium Battery Container"), BatteryChemistry.NICKEL_CADMIUM, "container_nicd",
+            36e3, 324.0, 0.93, 4.0, 70.0, Variant.LIFE)
+        container(41, TR_NAME(I18N.Type.NONE, "Capacity Oriented Lithium-Ion Battery Container"), BatteryChemistry.LITHIUM_ION, "container_liion",
+            36e3, 720.0, 0.97, 2.0, 130.0, Variant.CAPACITY)
+        container(42, TR_NAME(I18N.Type.NONE, "Current Oriented Lithium-Ion Battery Container"), BatteryChemistry.LITHIUM_ION, "container_liion",
+            36e3, 720.0, 0.97, 2.0, 130.0, Variant.CURRENT)
+        container(43, TR_NAME(I18N.Type.NONE, "Life Oriented Lithium-Ion Battery Container"), BatteryChemistry.LITHIUM_ION, "container_liion",
+            36e3, 720.0, 0.97, 2.0, 130.0, Variant.LIFE)
 
         // The four variants of the classic batteries, for each chemistry: the same multiples of their own
         // chemistry as the classic ones are of the cost oriented battery.
@@ -1375,14 +1396,14 @@ object TransparentNodeRegistration {
         }
         run {
             val d = mods.eln.transparentnode.genset.GeneratorSetDescriptor(
-                TR_NAME(I18N.Type.NONE, "Small Diesel Generator"), Eln.obj.getObj("GensetSmall"), Eln.HVU, 20e3, 8000
+                TR_NAME(I18N.Type.NONE, "Small Diesel Generator"), Eln.obj.getObj("GensetSmall"), Eln.HVU, 10e3, 8000
             ) { instance.highVoltageSupplyCableDescriptor }
             d.ghostGroup = ghosts()
             transparentNodeItem.addDescriptor(0 + (id shl 6), d)
         }
         run {
             val d = mods.eln.transparentnode.genset.GeneratorSetDescriptor(
-                TR_NAME(I18N.Type.NONE, "Large Diesel Generator"), Eln.obj.getObj("GensetLarge"), Eln.VVU, 120e3, 32000
+                TR_NAME(I18N.Type.NONE, "Large Diesel Generator"), Eln.obj.getObj("GensetLarge"), Eln.VVU, 60e3, 32000
             ) { instance.veryHighVoltageSupplyCableDescriptor }
             d.ghostGroup = ghosts()
             transparentNodeItem.addDescriptor(1 + (id shl 6), d)
