@@ -131,4 +131,16 @@ Coal and other solid fuel can be thrown in by hand, but a diesel engine burns it
 
 Start one in its screen, by SCADA, by computer, or with a signal on its left side (a transfer switch's backup signal
 makes a standby set); its right side gives a signal while it runs. It cranks for a few seconds, then holds its
-voltage; above 110 % of its rating for five seconds it trips. It can start a dead grid again: a black start.
+voltage. Asked for more than its rating, it gives up to 130 % for five seconds, then its rating, and its voltage sags
+to what the load takes. If the voltage collapses (below 85 % for five seconds, or a short circuit) it trips. It can
+start a dead grid again: a black start.
+
+**Charging batteries.** A set's controller is **automatic**, as on the generators of off-grid and telecom sites.
+With a battery on its line it charges it: at its full rating until the battery reaches its charge voltage (108 %, 864
+V for the small set), then holding that while the current tapers. When the battery is full (it takes under 5 % of
+the rating for 30 seconds, or its battery management system cuts it off) the set stops and **stands by**, and when
+the battery runs low (below 97 % of the nominal voltage) it starts again by itself. Without a battery it holds its
+nominal voltage. The **-** and **+** buttons set it **by hand** instead (90 to 110 %), and the mode button puts it back
+on automatic. Its line sits at the charge voltage while it charges: everything on it gets up to 864 V.
+
+Batteries float: ground their **-** side with a ground cable, or no current goes in (Jade says so).

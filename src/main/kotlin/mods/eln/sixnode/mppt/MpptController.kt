@@ -335,10 +335,8 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
         electricalComponentList.add(Resistor(outLoad, null).pullDown())
         electricalComponentList.add(powerProcess)
         electricalProcessList.add(IProcess { dt -> step(dt) })
-        slowProcessList.add(IProcess { dt -> history.step(dt, outputPower) })
     }
 
-    private val history = mods.eln.misc.PowerHistory()
 
     val inputPower get() = inLoad.voltage * inLoad.voltage / inResistor.resistance
     val outputPower get() = abs(outSource.voltage * outSource.current)
@@ -401,7 +399,6 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
 
     override fun getWaila(): Map<String, String> {
         val info = LinkedHashMap<String, String>()
-        history.addTo(info, tr("Last minute"))
         info[tr("Mode")] = when (logic.mode) {
             MpptLogic.Mode.IDLE -> tr("Waiting for input")
             MpptLogic.Mode.OVERVOLTAGE -> tr("Input voltage too high")

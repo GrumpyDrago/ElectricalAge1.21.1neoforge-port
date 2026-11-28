@@ -102,6 +102,7 @@ item_ids:
   - eln:grid_dc_dc_converter
   - eln:utility_pole_w_dc_dc_converter
   - eln:direct_utility_pole
+  - eln:fault_indicator_pole
   - eln:grid_switch
 ---
 
@@ -532,7 +533,7 @@ It cuts the cells off when they are flat,
 stops charging when they are full,  
 and opens on overcurrent, by itself.  
 
-More: [batteries](batteries.md).
+More: [protection](protection.md).
 
 ## Automatic Transfer Switch
 
@@ -1896,6 +1897,17 @@ Use a hook stick on it, with a cutout fuse
 in your inventory, to put a new one in.  
 
 More: [grid](grid.md).
+
+## Fault Indicator Pole
+
+<ItemImage id="eln:fault_indicator_pole" />
+
+A utility pole for 12.8 kV lines, rated 20.0 A.  
+Link its supply first: later lines are its load.  
+Never opens. Its red lamp flashes once a fault  
+current has passed it: the fault is beyond the  
+last one flashing. It resets when the line has  
+been back on for 30 s, or used with an empty hand.  
 
 ## Distribution Substation
 

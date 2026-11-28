@@ -202,6 +202,8 @@ object SixNodeRegistration {
             I18N.TR_NAME(I18N.Type.NONE, "Panel Voltmeter"), Eln.obj.getObj("PanelVoltmeter"), false))
         Eln.sixNodeItem.addDescriptor(1 + (86 shl 6), mods.eln.sixnode.panelmeter.PanelMeterDescriptor(
             I18N.TR_NAME(I18N.Type.NONE, "Panel Ammeter"), Eln.obj.getObj("PanelAmmeter"), true))
+        Eln.sixNodeItem.addDescriptor(2 + (86 shl 6), mods.eln.sixnode.panelmeter.BatteryShuntDescriptor(
+            I18N.TR_NAME(I18N.Type.NONE, "Battery Shunt Monitor"), Eln.obj.getObj("BatteryShunt")))
         Eln.sixNodeItem.setCreativeTabForGroup(84, Eln.creativeTabSignalProcessing)
         Eln.sixNodeItem.setCreativeTabForGroup(86, Eln.creativeTabSignalProcessing)
         run {

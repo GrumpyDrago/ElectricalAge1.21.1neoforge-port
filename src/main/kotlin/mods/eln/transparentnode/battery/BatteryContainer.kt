@@ -7,17 +7,18 @@ import mods.eln.misc.BasicContainer
 import mods.eln.node.six.SixNodeItemSlot
 import mods.eln.sixnode.protection.BatteryManagementDescriptor
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.inventory.Slot
 
 /**
  * A battery's addon slot: a Battery Management System put in it manages the cells by itself. Batteries with one built
- * in (the containers) take nothing in it.
+ * in (the containers) have no slot: their inventory is empty.
  */
-class BatteryContainer(player: Player, inventory: IInventory, acceptsBms: Boolean = true) : BasicContainer(
+class BatteryContainer(player: Player, inventory: IInventory) : BasicContainer(
     player, inventory,
-    arrayOf(
+    if (inventory.sizeInventory == 0) arrayOf() else arrayOf<Slot>(
         SixNodeItemSlot(
             inventory, BMS_SLOT, BMS_X, BMS_Y, 1,
-            if (acceptsBms) arrayOf<Class<*>>(BatteryManagementDescriptor::class.java) else arrayOf(),
+            arrayOf<Class<*>>(BatteryManagementDescriptor::class.java),
             SlotSkin.medium,
             arrayOf(tr("Battery Management System slot"), tr("Stops discharge when flat,"), tr("charging when full, and overcurrent"))
         )

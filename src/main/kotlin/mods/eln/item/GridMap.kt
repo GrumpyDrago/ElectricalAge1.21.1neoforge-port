@@ -19,7 +19,10 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 
-/** A map of the grid around you: towers, poles, substations, reclosers and cutouts, the lines between them, and trips. */
+/**
+ * A map of the grid around you: towers, poles, substations, reclosers, cutouts and fault indicators, the lines between
+ * them, and trips and faults.
+ */
 class GridMapDescriptor(name: String) : GenericItemUsingDamageDescriptor(name) {
     override fun addInformation(itemStack: ItemStack?, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
@@ -36,7 +39,7 @@ object GridMap {
     const val RANGE = 512
 
     /** What a map shows of a grid part. */
-    enum class Kind { TOWER, POLE, SUBSTATION, RECLOSER, CUTOUT, OTHER }
+    enum class Kind { TOWER, POLE, SUBSTATION, RECLOSER, CUTOUT, OTHER, INDICATOR }
 
     class Point(val x: Int, val z: Int, val kind: Kind, val alarm: Boolean, val name: String)
 
@@ -44,8 +47,10 @@ object GridMap {
 
     private fun kind(e: GridElement): Kind = when (e) {
         is SubstationElement -> Kind.SUBSTATION
-        is SectionalizerElement ->
-            if ((e.transparentNodeDescriptor as? mods.eln.gridnode.sectionalizer.SectionalizerDescriptor)?.recloser == true) Kind.RECLOSER else Kind.CUTOUT
+        is SectionalizerElement -> {
+            val d = e.transparentNodeDescriptor as? mods.eln.gridnode.sectionalizer.SectionalizerDescriptor
+            if (d?.indicator == true) Kind.INDICATOR else if (d?.recloser == true) Kind.RECLOSER else Kind.CUTOUT
+        }
         is ElectricalPoleElement -> if (e.transparentNodeDescriptor.name.contains("Tower")) Kind.TOWER else Kind.POLE
         else -> Kind.OTHER
     }

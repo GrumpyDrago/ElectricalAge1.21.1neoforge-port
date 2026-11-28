@@ -1693,6 +1693,19 @@ object TransparentNodeRegistration {
             d.ghostGroup = g
             transparentNodeItem.addDescriptor(sub + (id shl 6), d)
         }
+        // A faulted circuit indicator on a utility pole: never opens, flashes once a fault current has passed it.
+        run {
+            val d = mods.eln.gridnode.sectionalizer.SectionalizerDescriptor(
+                TR_NAME(I18N.Type.NONE, "Fault Indicator Pole"), Eln.obj.getObj("UtilityPole"), Eln.obj.getObj("PoleFaultIndicator"),
+                instance.highVoltageCableDescriptor, false, 12800.0, 20.0, indicator = true
+            )
+            val g = GhostGroup()
+            g.addElement(0, 1, 0)
+            g.addElement(0, 2, 0)
+            g.addElement(0, 3, 0)
+            d.ghostGroup = g
+            transparentNodeItem.addDescriptor(13 + (id shl 6), d)
+        }
         // Substations, added on the expansion-testing branch: three blocks wide, deep and high, with the node at the
         // middle of the front edge.
         fun substationGhosts(): GhostGroup {

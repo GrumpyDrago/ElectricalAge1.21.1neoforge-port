@@ -127,6 +127,7 @@ public class ElectricalCableElement extends SixNodeElement {
             info.put(I18N.tr("Signal Voltage"), Utils.plotVolt("", electricalLoad.getVoltage()));
         } else {
             info.put(I18N.tr("Current"), Utils.plotAmpere("", electricalLoad.getCurrent()));
+            mods.eln.integration.VoltageDrop.addTo(info, electricalLoad, electricalLoad.getSerialResistance());
             info.put(I18N.tr("Temperature"), plotAmbientCelsius("", thermalLoad.getTemperature()));
             if (Eln.wailaEasyMode) {
                 info.put(I18N.tr("Voltage"), Utils.plotVolt("", electricalLoad.getVoltage()));

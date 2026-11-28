@@ -41,6 +41,7 @@ item_ids:
   - eln:current_oriented_lithium_ion_battery_container
   - eln:life_oriented_lithium_ion_battery_container
   - eln:lifepo4_cell_pack
+  - eln:battery_shunt_monitor
   - eln:lead_acid_cell_pack
   - eln:nickel_cadmium_cell_pack
   - eln:lithium_ion_cell_pack
@@ -103,6 +104,16 @@ Every battery has an **addon slot** in its GUI. Put a **battery management syste
 itself: it cuts them off when they are flat (a charger still brings them back), stops charging when they are full (a
 load can still draw) and opens on a short circuit. Take it out and the battery is unmanaged again. The battery
 containers have one built in.
+
+## Shunt monitor
+
+<ItemImage id="eln:battery_shunt_monitor" />
+
+A **battery shunt monitor** goes in a bank's + or - line, batteries at its front and everything else at its back, so
+all the bank's current goes through it. It finds the batteries of its bank and shows their **state of charge** (counted
+in amp-hours, as real monitors do), the current and power in or out, the time until empty or full, and the energy in
+and out today. Its left side gives the state of charge as a signal, to start a generator or shed loads when it is low.
+Read it with Jade, with an empty hand, or from a computer or SCADA.
 
 ## Overheating
 

@@ -222,7 +222,6 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         }
         electricalProcessList.add(IProcess { dt -> step(dt) })
         slowProcessList.add(NodePeriodicPublishProcess(node, 1.0, 0.5))
-        slowProcessList.add(IProcess { dt -> history.step(dt, outputPower) })
     }
 
     val pvPower get() = pvLoads.indices.sumOf { pvLoads[it].voltage * pvLoads[it].voltage / pvResistors[it].resistance }
@@ -473,12 +472,10 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
 
     override fun hasGui() = true
 
-    private val history = mods.eln.misc.PowerHistory()
 
     override fun getWaila(): Map<String, String> {
         val info = LinkedHashMap<String, String>()
         info[tr("State")] = stateName()
-        history.addTo(info, tr("Last minute"))
         if (desc.hybrid) info[tr("Mode")] = modeName(mode)
         info[tr("Solar")] = Utils.plotPower("", pvPower)
         info[tr("Output")] = Utils.plotVolt("", loadLoad.voltage) + Utils.plotPower(" ", outputPower)

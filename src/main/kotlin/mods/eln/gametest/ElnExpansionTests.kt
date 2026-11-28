@@ -768,10 +768,11 @@ object ElnExpansionTests {
     }
 
     /**
-     * A small diesel set, fed coal, started: it cranks, then holds 800 V. Held against a lower voltage, its regulator
-     * pushes until it is overloaded, and it trips with an alarm instead of burning. And batteries in ice cool faster.
+     * A small diesel set, fed coal, started: it cranks, then holds 800 V. Held a little below, it gives its rating and
+     * keeps running; far below, it trips on overload with an alarm, and on a short circuit at once. And batteries in
+     * ice cool faster.
      */
-    @GameTest(template = EMPTY, timeoutTicks = 600)
+    @GameTest(template = EMPTY, timeoutTicks = 900)
     @JvmStatic
     fun dieselGeneratorStartsRegulatesAndTrips(helper: GameTestHelper) {
         val player = player(helper)
@@ -800,11 +801,23 @@ object ElnExpansionTests {
                 helper.assertTrue(genset.power < 1000, "gives ${genset.power} W into an 800 V source")
                 helper.assertTrue(battery.cooling > 3.5, "the battery in ice cools ${battery.cooling} times faster")
             }
+            // A little low: it gives its peak, then its rating, and keeps running.
             .thenExecute { load.voltageSource.setVoltage(780.0) }
+            .thenIdle(200)
+            .thenExecute {
+                helper.assertTrue(genset.running, "tripped at 780 V: ${genset.fault}")
+                helper.assertTrue(abs(genset.power - 10e3) < 1e3, "gives ${genset.power} W, not its 10 kW")
+            }
+            // Collapsed far below its voltage: it trips on overload, with an alarm.
+            .thenExecute { load.voltageSource.setVoltage(600.0) }
             .thenWaitUntil {
                 helper.assertTrue(genset.state == mods.eln.transparentnode.genset.GeneratorSetElement.State.FAULT, "not tripped: ${genset.state}, ${genset.power} W at ${genset.outLoad.voltage} V")
                 helper.assertTrue("overload" in alarms, "no overload alarm: $alarms")
             }
+            // Started again into a short circuit, it trips within a second.
+            .thenExecute { load.voltageSource.setVoltage(0.0) }
+            .thenExecute { helper.assertTrue(genset.start(), "it did not start again") }
+            .thenWaitUntil { helper.assertTrue(genset.fault == mods.eln.i18n.I18N.tr("Short circuit"), "${genset.state}: '${genset.fault}'") }
             .thenExecute { mods.eln.node.ElnAlarms.listeners.remove(listener) }
             .thenSucceed()
     }
@@ -1374,6 +1387,216 @@ object ElnExpansionTests {
             helper.assertTrue(cable != null, "no cable at the end")
             helper.assertTrue(abs(cable!!.electricalLoad.voltage - 40) < 1, "the end is at ${cable.electricalLoad.voltage} V")
         }
+    }
+
+    /**
+     * A small diesel set wired to a battery container (its - grounded), started with coal: it gives what it can,
+     * the container charges, and it neither trips nor stops while the battery takes all it gives.
+     */
+    private fun gensetAndContainer(helper: GameTestHelper, charge: Double):
+        Pair<mods.eln.transparentnode.genset.GeneratorSetElement, BatteryElement> {
+        val player = player(helper)
+        floor(helper)
+        val g = BlockPos(7, 1, 7)
+        val genset = placeTransparent(helper, player, "Small Diesel Generator", g).element as mods.eln.transparentnode.genset.GeneratorSetElement
+        val f = genset.front.toForge()
+        val end = g.relative(f).relative(f)
+        placeSix(helper, player, "800V Supply Cable", g.relative(f))
+        placeSix(helper, player, "800V Supply Cable", end)
+        // The container's + is on the left of its front block: put that on the end of the cable.
+        val c = end.relative(f.clockWise.opposite)
+        val container = placeTransparent(helper, player, "Battery Container", c).element as BatteryElement
+        helper.assertTrue(c.relative(container.front.left().toForge()) == end, "the + of the container is not on the cable")
+        container.batteryProcess.charge = charge
+        placeSix(helper, player, "Ground Cable", c.relative(container.front.right().toForge()))
+        genset.node!!.reconnect()
+        container.node!!.reconnect()
+        val coal = net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 8)
+        repeat(8) { genset.feed(coal) }
+        return genset to container
+    }
+
+    /** A diesel set charges a battery container below its voltage at its rating, without tripping. */
+    @GameTest(template = EMPTY, timeoutTicks = 600)
+    @JvmStatic
+    fun dieselGeneratorChargesABatteryContainer(helper: GameTestHelper) {
+        val (genset, container) = gensetAndContainer(helper, 0.2)
+        val start = container.batteryProcess.charge
+        helper.startSequence()
+            .thenExecute { helper.assertTrue(genset.start(), "it did not start") }
+            // Past its crank and its peak of a few seconds: on its rating.
+            .thenIdle(260)
+            .thenExecute {
+                helper.assertTrue(genset.running, "${genset.state}: ${genset.fault}")
+                helper.assertTrue(container.batteryProcess.dischargeCurrent < 0, "not charging: ${container.batteryProcess.dischargeCurrent} A")
+                helper.assertTrue(container.batteryProcess.charge > start, "the charge did not rise from $start")
+                helper.assertTrue(abs(genset.power - 10e3) < 1e3, "gives ${genset.power} W, not its 10 kW")
+            }
+            .thenSucceed()
+    }
+
+    /**
+     * Automatic, a set charges a half charged container (above 800 V) by itself, to its charge voltage. Set by hand
+     * to 800 V it gives it nothing; back on automatic it charges it again.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 600)
+    @JvmStatic
+    fun dieselGeneratorChargesAFullerBatteryByItself(helper: GameTestHelper) {
+        val (genset, container) = gensetAndContainer(helper, 0.5)
+        helper.startSequence()
+            .thenExecute { helper.assertTrue(genset.start(), "it did not start") }
+            .thenWaitUntil { helper.assertTrue(genset.running, "${genset.state}") }
+            .thenIdle(40)
+            .thenExecute {
+                helper.assertTrue(genset.auto && genset.batteryOnLine, "auto ${genset.auto}, battery seen ${genset.batteryOnLine}")
+                helper.assertTrue(abs(genset.targetVoltage - 864) < 0.5, "aims for ${genset.targetVoltage} V")
+                helper.assertTrue(container.batteryProcess.dischargeCurrent < 0, "not charging: ${container.batteryProcess.dischargeCurrent} A")
+                helper.assertTrue(genset.power > 5e3, "gives only ${genset.power} W")
+                genset.computerCall("setVoltage", listOf(800.0))
+                helper.assertTrue(!genset.auto, "still automatic when set by hand")
+            }
+            .thenIdle(40)
+            .thenExecute {
+                helper.assertTrue(genset.power < 100, "gives ${genset.power} W at 800 V into ${container.batteryProcess.u} V")
+                genset.computerCall("setAuto", listOf(true))
+            }
+            .thenIdle(40)
+            .thenExecute { helper.assertTrue(genset.power > 5e3, "back on automatic it gives only ${genset.power} W") }
+            .thenSucceed()
+    }
+
+    /**
+     * Automatic, a set charges a container until it is full (its battery management system cuts it off), then stands
+     * by; when the container runs low, it starts again by itself.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 1800)
+    @JvmStatic
+    fun dieselGeneratorStandsByWhenFullAndStartsWhenLow(helper: GameTestHelper) {
+        val (genset, container) = gensetAndContainer(helper, 0.995)
+        helper.startSequence()
+            .thenExecute { helper.assertTrue(genset.start(), "it did not start") }
+            .thenWaitUntil {
+                helper.assertTrue(genset.standby && genset.state == mods.eln.transparentnode.genset.GeneratorSetElement.State.STOPPED,
+                    "${genset.state}, standby ${genset.standby}: ${genset.power} W, charge ${container.batteryProcess.charge}, BMS open ${container.bmsOpen}")
+            }
+            .thenExecute {
+                helper.assertTrue(container.batteryProcess.charge > 0.99, "stood by at ${container.batteryProcess.charge}")
+                container.batteryProcess.charge = 0.1
+            }
+            .thenWaitUntil { helper.assertTrue(genset.state != mods.eln.transparentnode.genset.GeneratorSetElement.State.STOPPED, "did not start: ${genset.state}, standby ${genset.standby}") }
+            .thenWaitUntil { helper.assertTrue(genset.running && container.batteryProcess.dischargeCurrent < 0, "not charging: ${genset.state}, ${container.batteryProcess.dischargeCurrent} A") }
+            .thenSucceed()
+    }
+
+    /** Jade says why a dead cable is off: the open relay between it and a live source, by name; nothing once on. */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @JvmStatic
+    fun jadeSaysWhyACableIsOff(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val relay = part<OvercurrentRelayElement>(helper, player, "Overcurrent Protection Relay", pos, McDirection.EAST)
+        source(helper, player, beside(pos, relay.front), 50.0)
+        val cableNode = placeSix(helper, player, "Low Voltage Cable", beside(pos, relay.front.inverse()))
+        val cable = cableNode.getElement(Direction.YN) as ElectricalCableElement
+        withCable(relay)
+        fun why() = mods.eln.integration.WhyOff.explain(cable, cable.electricalLoadList, cable.electricalComponentList)
+        helper.startSequence()
+            .thenIdle(10)
+            .thenExecute {
+                val reason = why()
+                helper.assertTrue(reason != null && reason.contains("Overcurrent Protection Relay"), "said: $reason")
+                relay.logic.close()
+            }
+            .thenWaitUntil { helper.assertTrue(why() == null, "still says: ${why()} at ${cable.electricalLoad.voltage} V") }
+            .thenSucceed()
+    }
+
+    /**
+     * A fault indicator on a shorted line flags the fault at once (an alarm, the grid map's flag), stays flagged while
+     * the line is dead or faulted, and resets by hand; with the short gone and the line back on, by itself.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 1200)
+    @JvmStatic
+    fun faultIndicatorFlagsAFaultAndResets(helper: GameTestHelper) {
+        val indicator = shortedLine(helper, "Fault Indicator Pole")
+        helper.startSequence()
+            .thenWaitUntil { helper.assertTrue(indicator.faultSeen, "no fault seen at ${indicator.computerValues()["current"]} A") }
+            .thenExecute {
+                helper.assertTrue(indicator.closed, "an indicator opened")
+                helper.assertTrue(indicator.computerValues()["state"] == "fault", "says ${indicator.computerValues()["state"]}")
+                helper.assertTrue(mods.eln.sixnode.scada.ScadaDevices.alarm(indicator), "no alarm for the grid map")
+                // The short goes: the line comes back on.
+                helper.setBlock(BlockPos(9, 1, 2), Blocks.AIR)
+            }
+            .thenWaitUntil { helper.assertTrue(!indicator.faultSeen, "still flagged at ${indicator.computerValues()["current"]} A") }
+            .thenSucceed()
+    }
+
+    /**
+     * Fed 3000 V instead of 3200, a step-up substation taps up until its 51.2 kV side is back within 1.5 %, and the
+     * distribution substation after it holds 12.8 kV. Set by hand, the tap changer stays where it is put.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 1600)
+    @JvmStatic
+    fun substationTapChangersHoldTheirVoltage(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val stepUp = placeTransparent(helper, player, "Step-Up Substation", BlockPos(2, 1, 2)).element
+            as mods.eln.gridnode.substation.SubstationElement
+        val distribution = placeTransparent(helper, player, "Distribution Substation", BlockPos(2, 1, 8)).element
+            as mods.eln.gridnode.substation.SubstationElement
+        source(helper, player, BlockPos(2, 1, 2).relative(stepUp.front.toForge()), 3000.0)
+        stepUp.node!!.reconnect()
+        mods.eln.gridnode.GridLink.addLink(stepUp, distribution, stepUp.front.left(), distribution.front.left(),
+            Eln.instance.highVoltageCableDescriptor, 8)
+        helper.startSequence()
+            .thenWaitUntil {
+                helper.assertTrue(stepUp.tap > 0, "the step-up did not tap up: ${stepUp.highLoad.voltage} V")
+                helper.assertTrue(abs(stepUp.highLoad.voltage / 51200 - 1) < 0.02, "step-up at ${stepUp.highLoad.voltage} V on tap ${stepUp.tap}")
+                helper.assertTrue(abs(distribution.lowLoad.voltage / 12800 - 1) < 0.02, "distribution at ${distribution.lowLoad.voltage} V on tap ${distribution.tap}")
+            }
+            .thenExecute {
+                helper.assertTrue(stepUp.computerCall("setTap", listOf(-3)) == -3, "not on tap -3")
+                helper.assertTrue(!stepUp.tapAuto, "still automatic when set by hand")
+            }
+            .thenIdle(200)
+            .thenExecute { helper.assertTrue(stepUp.tap == -3, "moved by itself to ${stepUp.tap}") }
+            .thenSucceed()
+    }
+
+    /**
+     * A shunt monitor in a battery's + line finds the battery, reads its state of charge, and tells discharging from
+     * charging with the current through it; its signal gives the state of charge.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    @JvmStatic
+    fun batteryShuntMonitorReadsTheBank(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val battery = placeTransparent(helper, player, "Cost Oriented Battery", pos).element as BatteryElement
+        battery.batteryProcess.charge = 0.6
+        placeSix(helper, player, "Ground Cable", pos.relative(battery.front.right().toForge()))
+        val plusCell = pos.relative(battery.front.left().toForge())
+        val shunt = part<mods.eln.sixnode.panelmeter.BatteryShuntElement>(helper, player, "Battery Shunt Monitor", plusCell,
+            battery.front.left().inverse.toForge())
+        val other = source(helper, player, beside(plusCell, shunt.front.inverse()), 0.0)
+        shunt.sixNode!!.reconnect()
+        battery.node!!.reconnect()
+        helper.startSequence()
+            .thenExecute { other.voltageSource.setVoltage(battery.batteryProcess.u - 1) }
+            .thenWaitUntil {
+                helper.assertTrue(shunt.batteries == 1, "found ${shunt.batteries} batteries")
+                helper.assertTrue(abs(shunt.stateOfCharge - battery.batteryProcess.charge) < 0.05, "reads ${shunt.stateOfCharge}, the battery is at ${battery.batteryProcess.charge}")
+                helper.assertTrue(shunt.discharging && shunt.current > 0.5, "not discharging: ${shunt.bankPower} W, ${shunt.current} A")
+                helper.assertTrue(abs(shunt.current - battery.batteryProcess.dischargeCurrent) < 0.5, "reads ${shunt.current} A, the battery gives ${battery.batteryProcess.dischargeCurrent} A")
+                helper.assertTrue(shunt.timeLeft > 0, "no time left")
+            }
+            .thenExecute { other.voltageSource.setVoltage(battery.batteryProcess.u + 1) }
+            .thenWaitUntil { helper.assertTrue(shunt.charging, "not charging: ${shunt.bankPower} W") }
+            .thenExecute { helper.assertTrue(shunt.energyOutToday > 0 && shunt.energyInToday > 0, "today ${shunt.energyInToday} in, ${shunt.energyOutToday} out") }
+            .thenSucceed()
     }
 
     private const val RED = 1

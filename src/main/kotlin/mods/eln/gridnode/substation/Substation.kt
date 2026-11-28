@@ -57,6 +57,11 @@ import kotlin.math.max
  * Its breakers are protection relays: they trip on overcurrent (inverse time, at once on a short circuit) and close
  * again once by themselves, to clear passing faults. The transformer trips both on overheating or overvoltage, rather
  * than exploding, and a padlock locks both open.
+ *
+ * Its transformer has an on-load tap changer: [TAPS] taps either way of [TAP_STEP] each, which change its ratio
+ * under load. On automatic it holds the voltage of the side it feeds (the low side of a distribution substation, the
+ * high side of a step-up one) within [TAP_BAND] of its nominal voltage, a tap every [TAP_DELAY] seconds while it is
+ * outside, as a real one's voltage regulating relay does. By hand, it stays on the tap it is set to.
  */
 class SubstationDescriptor(
     name: String, obj: Obj3D, cableTexture: String, cableDescriptor: ElectricalCableDescriptor,
@@ -137,6 +142,74 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
     private var highWasClosed = false
     private var lowWasClosed = false
 
+    /** The tap: 0 is the nominal ratio; each one up raises the voltage of the side it feeds by [TAP_STEP]. */
+    var tap = 0
+        private set
+    /** On automatic, the tap changer holds the voltage of the side it feeds. */
+    var tapAuto = true
+        private set
+    private var tapTimer = 0.0
+
+    /** The side it regulates: the one it feeds. */
+    private val regulatedLoad get() = if (desc.lowSideIsGrid) lowLoad else highLoad
+    private val regulatedNominal get() = if (desc.lowSideIsGrid) desc.lowVoltage else desc.highVoltage
+
+    /** Sets the ratio for [tap]: a distribution substation's low side goes up with it, a step-up one's high side. */
+    private fun applyTap() {
+        val nominal = desc.lowVoltage / desc.highVoltage
+        val factor = 1 + tap * TAP_STEP
+        transformer.setRatio(if (desc.lowSideIsGrid) nominal * factor else nominal / factor)
+    }
+
+    /** Moves the tap by [by], within its range, with the clunk of the tap changer; false at the end of its range. */
+    fun moveTap(by: Int): Boolean {
+        val next = (tap + by).coerceIn(-TAPS, TAPS)
+        if (next == tap) return false
+        tap = next
+        applyTap()
+        play(SoundCommand("minecraft:block.iron_door.close").mulVolume(0.6f, 0.55f).mediumRange())
+        needPublish()
+        return true
+    }
+
+    /** Sets the tap by hand, which takes the tap changer off automatic. */
+    fun setTapByHand(to: Int) {
+        tapAuto = false
+        moveTap(to.coerceIn(-TAPS, TAPS) - tap)
+        needPublish()
+    }
+
+    fun changeTapAuto(on: Boolean) {
+        tapAuto = on
+        tapTimer = 0.0
+        needPublish()
+    }
+
+    /** The voltage regulating relay: a tap every [TAP_DELAY] seconds while the voltage it feeds is out of its band. */
+    private fun regulate(dt: Double) {
+        val v = abs(regulatedLoad.voltage)
+        val nominal = regulatedNominal
+        // Only on load: both breakers closed and the line it feeds at more than half its voltage.
+        if (!tapAuto || !highWasClosed || !lowWasClosed || v < nominal * 0.5) {
+            tapTimer = 0.0
+            return
+        }
+        val want = when {
+            v < nominal * (1 - TAP_BAND) -> 1
+            v > nominal * (1 + TAP_BAND) -> -1
+            else -> 0
+        }
+        if (want == 0) {
+            tapTimer = 0.0
+            return
+        }
+        tapTimer += dt
+        if (tapTimer >= TAP_DELAY) {
+            tapTimer = 0.0
+            moveTap(want)
+        }
+    }
+
     private fun relay(rated: Double) = OvercurrentRelayLogic().apply {
         defaultPickup = rated
         curve = TripCurve.STANDARD_INVERSE
@@ -156,7 +229,7 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         // Keeps the line sides at the ground when their breaker is open; small next to the megawatts going through.
         electricalComponentList.add(Resistor(highLoad, null).apply { resistance = LINE_PULL_DOWN })
         electricalComponentList.add(Resistor(lowLoad, null).apply { resistance = LINE_PULL_DOWN })
-        transformer.setRatio(desc.lowVoltage / desc.highVoltage)
+        applyTap()
         electricalProcessList.add(IProcess { dt -> step(dt) })
         slowProcessList.add(NodePeriodicPublishProcess(node, 1.0, 0.5))
     }
@@ -182,6 +255,7 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         highRelay.step(dt, highCurrent, blocked)
         lowRelay.step(dt, lowCurrent, blocked)
         applyBreakers(highCurrent, lowCurrent)
+        regulate(dt)
     }
 
     private fun applyBreakers(highCurrent: Double = 0.0, lowCurrent: Double = 0.0) {
@@ -328,8 +402,14 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
             if (overheated) " " + tr("(overheated)") else if (overvoltage) " " + tr("(overvoltage)") else ""
         if (lockout.isLocked) info[tr("Lockout")] = lockout.describe()
         if (!desc.lowSideIsGrid) info[tr("Feeder bays")] = tr("%1$ of %2$ with a supply cable", feedersConnected(), FeederBays.COUNT)
+        info[tr("Tap changer")] = tapName()
         return info
     }
+
+    /** The tap, as on the tap changer's indicator: "+2 (+2.5 %), automatic". */
+    private fun tapName(): String = tr("%1$ (%2$), %3$", (if (tap > 0) "+" else "") + tap,
+        (if (tap > 0) "+" else "") + "%.2f".format(tap * TAP_STEP * 100).trimEnd('0').trimEnd('.') + " %",
+        if (tapAuto) tr("automatic") else tr("by hand"))
 
     override fun hasGui() = true
 
@@ -346,6 +426,8 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
             stream.writeFloat(oilRise.toFloat())
             stream.writeByte((if (overheated) 1 else 0) or (if (overvoltage) 2 else 0) or (if (lockout.isLocked) 4 else 0))
             stream.writeFloat((max(abs(highBreaker.current) / desc.highCurrent, abs(lowBreaker.current) / desc.lowCurrent)).toFloat())
+            stream.writeByte(tap)
+            stream.writeBoolean(tapAuto)
         } catch (e: IOException) {
             e.printStackTrace()
         }
@@ -357,6 +439,9 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
             CLOSE_LOW -> closeBreaker(false)
             OPEN_HIGH -> openBreaker(true)
             OPEN_LOW -> openBreaker(false)
+            TAP_DOWN -> setTapByHand(tap - 1)
+            TAP_UP -> setTapByHand(tap + 1)
+            TAP_AUTO -> changeTapAuto(!tapAuto)
             else -> return unserializeNulldId
         }
         needPublish()
@@ -373,6 +458,9 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         overheated = nbt.getBoolean("overheated")
         overvoltage = nbt.getBoolean("overvoltage")
         energy = nbt.getDouble("energy")
+        tap = nbt.getInt("tap").coerceIn(-TAPS, TAPS)
+        tapAuto = !nbt.contains("tapAuto") || nbt.getBoolean("tapAuto")
+        applyTap()
         lockout.readFromNBT(nbt)
     }
 
@@ -384,6 +472,8 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         nbt.putBoolean("overheated", overheated)
         nbt.putBoolean("overvoltage", overvoltage)
         nbt.putDouble("energy", energy)
+        nbt.putInt("tap", tap)
+        nbt.putBoolean("tapAuto", tapAuto)
         lockout.writeToNBT(nbt)
     }
 
@@ -400,15 +490,30 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         "overheated" to overheated,
         "overvoltage" to overvoltage,
         "locked" to lockout.isLocked,
-        "ratedPower" to desc.ratedPower
+        "ratedPower" to desc.ratedPower,
+        "tap" to tap,
+        "tapAuto" to tapAuto
     )
 
     override fun computerActions() = listOf(
         "open(side): opens the \"high\" or \"low\" breaker",
-        "close(side): closes it; false while locked out, overheated or overvoltage"
+        "close(side): closes it; false while locked out, overheated or overvoltage",
+        "setTap(tap): sets the tap changer by hand, from -$TAPS to $TAPS",
+        "setTapAuto(on): the tap changer holds the voltage it feeds by itself"
     )
 
     override fun computerCall(action: String, args: List<Any?>): Any? {
+        when (action) {
+            "setTap" -> {
+                val to = (args.firstOrNull() as? Number)?.toInt() ?: throw IllegalArgumentException("setTap(tap)")
+                setTapByHand(to)
+                return tap
+            }
+            "setTapAuto" -> {
+                changeTapAuto(ComputerControllable.flag(args, 0, "on"))
+                return tapAuto
+            }
+        }
         val high = when (args.firstOrNull()) {
             "high" -> true
             "low" -> false
@@ -426,6 +531,16 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         const val CLOSE_LOW = 2
         const val OPEN_HIGH = 3
         const val OPEN_LOW = 4
+        const val TAP_DOWN = 5
+        const val TAP_UP = 6
+        const val TAP_AUTO = 7
+
+        /** Taps either way of the nominal one, and how much each changes the voltage. */
+        const val TAPS = 8
+        const val TAP_STEP = 0.0125
+        /** On automatic it holds the voltage within this fraction, a tap every [TAP_DELAY] seconds outside. */
+        const val TAP_BAND = 0.015
+        const val TAP_DELAY = 5.0
 
         const val RATED_RISE = 50.0
         const val TRIP_RISE = 75.0
@@ -451,6 +566,8 @@ class SubstationRender(entity: TransparentNodeEntity, descriptor: TransparentNod
     var power = 0f
     var oilRise = 0f
     var flags = 0
+    var tap = 0
+    var tapAuto = true
     private var load = mods.eln.misc.SlewLimiter(0.5f)
 
     init {
@@ -502,6 +619,8 @@ class SubstationRender(entity: TransparentNodeEntity, descriptor: TransparentNod
             oilRise = stream.readFloat()
             flags = stream.readByte().toInt()
             load.target = stream.readFloat()
+            tap = stream.readByte().toInt()
+            tapAuto = stream.readBoolean()
         } catch (e: IOException) {
             e.printStackTrace()
         }
@@ -518,13 +637,23 @@ class SubstationRender(entity: TransparentNodeEntity, descriptor: TransparentNod
 class SubstationGui(private val render: SubstationRender) : GuiScreenEln() {
     private lateinit var high: GuiButtonEln
     private lateinit var low: GuiButtonEln
+    private lateinit var tapDown: GuiButtonEln
+    private lateinit var tapUp: GuiButtonEln
+    private lateinit var tapMode: GuiButtonEln
 
-    override fun newHelper() = GuiHelper(this, 220, 112)
+    override fun newHelper() = GuiHelper(this, 220, 134)
 
     override fun initGui() {
         super.initGui()
-        high = newGuiButton(8, 84, 98, "")
-        low = newGuiButton(114, 84, 98, "")
+        tapDown = newGuiButton(118, 80, 20, "-")
+        tapUp = newGuiButton(140, 80, 20, "+")
+        tapMode = newGuiButton(162, 80, 50, "")
+        tapDown.setComment(0, tr("Lower the voltage it feeds a tap (by hand)"))
+        tapUp.setComment(0, tr("Raise the voltage it feeds a tap (by hand)"))
+        tapMode.setComment(0, tr("Automatic: holds the voltage it feeds within 1.5 %,"))
+        tapMode.setComment(1, tr("a tap every 5 seconds while it is outside."))
+        high = newGuiButton(8, 106, 98, "")
+        low = newGuiButton(114, 106, 98, "")
     }
 
     private fun closed(state: OvercurrentRelayLogic.State) = state == OvercurrentRelayLogic.State.CLOSED
@@ -533,6 +662,7 @@ class SubstationGui(private val render: SubstationRender) : GuiScreenEln() {
         super.preDraw(f, x, y)
         high.displayString = if (closed(render.highState)) tr("Open HV breaker") else tr("Close HV breaker")
         low.displayString = if (closed(render.lowState)) tr("Open LV breaker") else tr("Close LV breaker")
+        tapMode.displayString = if (render.tapAuto) tr("Auto") else tr("By hand")
     }
 
     private fun state(s: OvercurrentRelayLogic.State): String = when (s) {
@@ -557,12 +687,18 @@ class SubstationGui(private val render: SubstationRender) : GuiScreenEln() {
             else -> ""
         }
         helper.drawString(8, 67, 0x404040, tr("Oil: %1$ above ambient", Utils.plotCelsius("", render.oilRise.toDouble()).trim()) + "  " + warn)
+        val t = render.tap
+        helper.drawString(8, 86, 0x404040, tr("Tap: %1$ (%2$)", (if (t > 0) "+" else "") + t,
+            (if (t > 0) "+" else "") + "%.2f".format(t * SubstationElement.TAP_STEP * 100).trimEnd('0').trimEnd('.') + " %"))
     }
 
     override fun guiObjectEvent(`object`: IGuiObject) {
         super.guiObjectEvent(`object`)
         if (`object` === high) render.clientSendId((if (closed(render.highState)) SubstationElement.OPEN_HIGH else SubstationElement.CLOSE_HIGH).toByte())
         if (`object` === low) render.clientSendId((if (closed(render.lowState)) SubstationElement.OPEN_LOW else SubstationElement.CLOSE_LOW).toByte())
+        if (`object` === tapDown) render.clientSendId(SubstationElement.TAP_DOWN.toByte())
+        if (`object` === tapUp) render.clientSendId(SubstationElement.TAP_UP.toByte())
+        if (`object` === tapMode) render.clientSendId(SubstationElement.TAP_AUTO.toByte())
     }
 }
 

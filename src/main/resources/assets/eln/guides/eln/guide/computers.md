@@ -27,7 +27,9 @@ end
 box.call("down", "setBreaker", 2, false)
 ```
 
-Generator sets answer `call("setRunning", true)` to start and `false` to stop. Inverters take `setExporting`, and
+Generator sets answer `call("setRunning", true)` to start and `false` to stop. `call("setVoltage", volts)` sets the
+voltage they hold by hand (90 to 110 % of their nominal one), and `call("setAuto", true)` puts them back on automatic
+(charging a battery, standing by when it is full). Inverters take `setExporting`, and
 hybrid and central inverters `setExportLimit(fraction)`; hybrid ones `setMode("backup" | "self_use" | "export")` and
 `setChannel(name)`. Their values include what they produced today (`energyToday`, in J).
 

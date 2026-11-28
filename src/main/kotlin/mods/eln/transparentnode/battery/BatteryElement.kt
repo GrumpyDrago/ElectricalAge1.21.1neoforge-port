@@ -39,8 +39,51 @@ import java.io.DataOutputStream
 import java.io.IOException
 import java.util.*
 
+/**
+ * The cells of a battery, in the simulation. A voltage source like any other, but machines that charge batteries
+ * (generator sets) look for one on their circuit, to tell a battery from another generator or the grid.
+ */
+class BatteryCellSource(name: String, a: mods.eln.sim.mna.state.State, b: mods.eln.sim.mna.state.State) : VoltageSource(name, a, b) {
+    /** The battery these cells are, for what reads a bank's charge (the shunt monitor). */
+    var battery: mods.eln.sim.BatteryProcess? = null
+
+    companion object {
+        /** Whether a battery's cells are on the circuit of [state], or on one joined to it, within a few hops. */
+        fun onCircuitOf(state: mods.eln.sim.mna.state.State): Boolean = cellsOnCircuitOf(state, 1).isNotEmpty()
+
+        /** The batteries' cells on the circuit of [state] or joined to it, up to [most]. */
+        fun cellsOnCircuitOf(state: mods.eln.sim.mna.state.State, most: Int = 256): List<BatteryCellSource> {
+            val first = state.subSystem ?: return emptyList()
+            val found = ArrayList<BatteryCellSource>()
+            val seen = HashSet<mods.eln.sim.mna.SubSystem>()
+            val queue = ArrayDeque<mods.eln.sim.mna.SubSystem>()
+            queue.add(first)
+            while (queue.isNotEmpty() && seen.size < SEARCH_LIMIT) {
+                val s = queue.removeFirst()
+                if (!seen.add(s)) continue
+                for (c in s.component) if (c is BatteryCellSource) {
+                    found.add(c)
+                    if (found.size >= most) return found
+                }
+                queue.addAll(s.interSystemConnectivity)
+            }
+            return found
+        }
+
+        /** Circuits looked through at most: a battery further than that is not on this line. */
+        const val SEARCH_LIMIT = 16
+    }
+}
+
 class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNodeDescriptor) : TransparentNodeElement(transparentNode, descriptor),
-    mods.eln.node.ComputerControllable {
+    mods.eln.node.ComputerControllable, mods.eln.integration.OffReason {
+    override fun offReason(): String? = when {
+        vented -> tr("vented: cool it with a water bucket")
+        bmsOpen -> if (batteryProcess.charge < 0.5) tr("flat, cut off by its BMS") else tr("full, cut off by its BMS")
+        batteryProcess.charge < 0.02 -> tr("flat")
+        else -> null
+    }
+
     override fun computerValues(): Map<String, Any?> {
         val ambient = try { getAmbientTemperatureCelsius() } catch (_: IllegalStateException) { 20.0 }
         return linkedMapOf(
@@ -62,11 +105,12 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
     override var descriptor: BatteryDescriptor = descriptor as BatteryDescriptor
     var positiveLoad = NbtElectricalLoad("positiveLoad")
     var negativeLoad = NbtElectricalLoad("negativeLoad")
-    var voltageSource = VoltageSource("volSrc", positiveLoad, negativeLoad)
+    var voltageSource: VoltageSource = BatteryCellSource("volSrc", positiveLoad, negativeLoad)
     var thermalLoad = NbtThermalLoad("thermalLoad")
     var negativeETProcess = ElectricalLoadHeatThermalLoad(negativeLoad, thermalLoad)
     var thermalWatchdog = ambientAwareThermalWatchdog(ThermalLoadWatchDog(thermalLoad))
     var batteryProcess = NbtBatteryProcess(positiveLoad, negativeLoad, this.descriptor.UfCharge, 0.0, voltageSource, thermalLoad)
+        .also { (voltageSource as? BatteryCellSource)?.battery = it }
     var dischargeResistor = Resistor(positiveLoad, negativeLoad)
     var batterySlowProcess = NbtBatterySlowProcess(node!!, batteryProcess, thermalLoad).also { it.onDestroy = { vent() } }
     val chemistryProcess = this.descriptor.chemistry?.let { BatteryChemistryProcess(this, it) }
@@ -161,7 +205,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
     // ---------------------------------------------------------------- BMS
 
     /** The addon slot: a Battery Management System put in it manages the cells, like the one built into containers. */
-    override val inventory = TransparentNodeElementInventory(1, 1, this)
+    override val inventory = TransparentNodeElementInventory(if (this.descriptor.builtInBms) 0 else 1, 1, this)
 
     private var bmsAddon = false
 
@@ -170,6 +214,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         get() = descriptor.builtInBms || bmsAddon
 
     private fun hasBmsAddon(): Boolean {
+        if (inventory.sizeInventory == 0) return false
         val stack = inventory.getStackInSlot(BatteryContainer.BMS_SLOT) ?: return false
         if (stack.isEmpty || !Eln.sixNodeItem.owns(stack.item)) return false
         return Eln.sixNodeItem.getDescriptor(stack) is BatteryManagementDescriptor
@@ -187,7 +232,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         needPublish()
     }
 
-    override fun newContainer(side: Direction, player: Player) = BatteryContainer(player, inventory, !descriptor.builtInBms)
+    override fun newContainer(side: Direction, player: Player) = BatteryContainer(player, inventory)
 
     /** Open: the BMS has cut the cells off, flat or full. */
     var bmsOpen = false
@@ -364,12 +409,9 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         return nbt
     }
 
-    /** The last minute of its power, for Jade. */
-    private val history = mods.eln.misc.PowerHistory()
 
     override fun getWaila(): Map<String, String> {
         val info: MutableMap<String, String> = LinkedHashMap()
-        history.addTo(info, tr("Last minute"))
         info[tr("Charge")] = Utils.plotPercent("", batteryProcess.charge)
         info[tr("Energy")] = Utils.plotEnergy("", batteryProcess.energy)
         info[tr("Life")] = Utils.plotPercentFine("", batteryProcess.life)
@@ -381,6 +423,14 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         if (vented) info[tr("Vented")] = tr("Overheated and cut off: cool it with a water bucket")
         if (bmsOpen) info[tr("BMS")] = if (batteryProcess.charge < 0.5) tr("Flat: waiting for a charger") else tr("Full: waiting for a load")
         else if (hasBms) info[tr("BMS")] = tr("Managing the cells")
+        // Batteries float: wired on one side only, no current goes in or out. Generators and most machines give
+        // their voltage against the ground, so the - side wants a ground cable (or a wire back to the source).
+        val mask = node?.lrduCubeMask
+        if (mask != null && mask.get(front.left(), LRDU.Down) != mask.get(front.right(), LRDU.Down)) {
+            info[tr("Not connected")] = if (mask.get(front.left(), LRDU.Down))
+                tr("Nothing on its - side: ground it with a ground cable to charge or use it")
+            else tr("Nothing on its + side")
+        }
         if (cooling > descriptor.builtInCooling) {
             info[tr("Cooling")] = tr("%1$ times faster, by the water or ice next to it", "%.1f".format(cooling / descriptor.builtInCooling))
         } else if (!vented && heatLevel() > WARM_HINT) {
@@ -406,7 +456,6 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         // current by the cut-off resistance for a step.
         thermalFastProcessList.add(IProcess { dt -> if (!vented && !bmsOpen) negativeETProcess.process(dt) })
         slowProcessList.add(batterySlowProcess)
-        slowProcessList.add(IProcess { dt -> history.step(dt, batteryProcess.u * batteryProcess.dischargeCurrent) })
         slowProcessList.add(NodePeriodicPublishProcess(transparentNode, 1.0, 0.0))
         batteryProcess.IMax = this.descriptor.IMax
         slowProcessList.add(thermalWatchdog)

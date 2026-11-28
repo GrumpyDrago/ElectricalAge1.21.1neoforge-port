@@ -67,8 +67,14 @@ import net.minecraft.core.Direction as McDirection
 /**
  * A diesel generator set: an engine and an alternator in one enclosure, burning the liquid fuels of the fuel
  * generator (diesel, gasoline, gas...) or solid fuel. It cranks for a few seconds, then holds its voltage up to 130 %
- * of its rating, past which its voltage sags; above 110 % for a few seconds it trips. A signal on its left starts it,
- * which makes it a standby or black start set.
+ * of its rating for a few seconds and its rating after that; past that its voltage sags to what the load takes. If the
+ * voltage collapses (a load far past its rating, or a short circuit) it trips. A signal on its left starts it, which
+ * makes it a standby or black start set.
+ *
+ * Its controller is automatic by default, as on the sets of off-grid and telecom sites: with a battery on its line it
+ * charges it, at its rating until the battery reaches its charge voltage, then holding that voltage while the current
+ * tapers; once the battery is full it stops and stands by, and starts again when the battery runs low. Without a
+ * battery it holds its nominal voltage. Set by hand (90 to 110 %), it holds what it is set to.
  */
 class GeneratorSetDescriptor(
     name: String, private val obj: Obj3D,
@@ -117,14 +123,21 @@ class GeneratorSetDescriptor(
 }
 
 class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDescriptor) :
-    TransparentNodeElement(node, descriptor), ComputerControllable, Lockable {
+    TransparentNodeElement(node, descriptor), ComputerControllable, Lockable, mods.eln.integration.OffReason {
+    override fun offReason(): String? = when (state) {
+        State.RUNNING -> null
+        State.CRANKING -> tr("starting")
+        State.FAULT -> tr("tripped: %1$", fault)
+        State.STOPPED -> if (lockout.isLocked) tr("locked out") else if (standby) tr("standing by") else tr("stopped")
+    }
+
     private val desc = descriptor as GeneratorSetDescriptor
 
     enum class State { STOPPED, CRANKING, RUNNING, FAULT }
 
     val outLoad = NbtElectricalLoad("outLoad")
     /** What the engine can give, at the voltage its regulator holds: past its power the voltage sags. */
-    private val source = mods.eln.sim.mna.component.PowerSource("source", outLoad)
+    private val source = mods.eln.sixnode.mppt.ChargerSource("source", outLoad)
     private val startIn = NbtElectricalGateInput("startIn")
     private val runningOut = NbtElectricalGateOutput("runningOut")
     private val runningProcess = NbtElectricalGateOutputProcess("runningProcess", runningOut)
@@ -136,7 +149,42 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
     /** The voltage behind the winding, which the regulator sets. */
     private var emf = 0.0
     private var timer = 0.0
+    /** Seconds it has given more than its rating, for its short-term peak. */
     private var overload = 0.0
+    /** Seconds its voltage has been collapsed. */
+    private var undervoltage = 0.0
+    private var peakSpent = false
+    private var shortCircuit = 0.0
+    /** The voltage it is set to, as a fraction of its nominal voltage. */
+    var setpoint = 1.0
+        private set
+    val setVoltage get() = desc.nominalVoltage * setpoint
+    /** Automatic: charges a battery on its line and stands by when it is full; else it holds [setVoltage]. */
+    var auto = true
+        private set
+    /** Stopped by its controller with the battery full: it starts again when the battery runs low. */
+    var standby = false
+        private set
+    /** A battery's cells are on its line (looked up once a second). */
+    var batteryOnLine = false
+        private set
+    /** A battery was charged in this run, so it may stop when it is full. */
+    private var chargedThisRun = false
+    private var fullTimer = 0.0
+    private var busyTimer = 0.0
+    private var lowSteps = 0
+    private var batteryCheckTimer = 0.0
+
+    /** Whether a battery at rest is on its line: a battery's cells on its circuit, and the voltage of one. */
+    private val batteryPresent get() = batteryOnLine && source.restResistance < 1000 &&
+        source.restVoltage > desc.nominalVoltage * BATTERY_MIN
+
+    /** The voltage it holds now. */
+    val targetVoltage get() = when {
+        !auto -> setVoltage
+        batteryPresent -> desc.nominalVoltage * CHARGE_VOLTAGE
+        else -> desc.nominalVoltage
+    }
     private var smokeTimer = 0.0
     private var deadStart = false
 
@@ -165,7 +213,13 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         electricalComponentList.add(runningProcess)
         electricalProcessList.add(IProcess { dt -> step(dt) })
         slowProcessList.add(NodePeriodicPublishProcess(node, 1.0, 0.5))
-        slowProcessList.add(IProcess { dt -> history.step(dt, power) })
+        slowProcessList.add(IProcess { dt ->
+            batteryCheckTimer += dt
+            if (batteryCheckTimer >= 1.0) {
+                batteryCheckTimer = 0.0
+                batteryOnLine = mods.eln.transparentnode.battery.BatteryCellSource.onCircuitOf(outLoad)
+            }
+        })
     }
 
     val running get() = state == State.RUNNING
@@ -182,7 +236,22 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
 
         when (state) {
             State.STOPPED, State.FAULT -> {
+                // Standing by with a full battery: it starts when the battery runs low. A battery behind a battery
+                // management system that has cut it off shows only for a moment, every two seconds.
+                if (state == State.STOPPED && standby) {
+                    val low = batteryOnLine && source.restResistance < 1000 &&
+                        source.restVoltage in desc.nominalVoltage * BATTERY_MIN..desc.nominalVoltage * AUTO_START
+                    lowSteps = if (low) lowSteps + 1 else 0
+                    if (lowSteps >= AUTO_START_STEPS) {
+                        lowSteps = 0
+                        start()
+                    }
+                }
                 emf = 0.0
+                overload = 0.0
+                peakSpent = false
+                undervoltage = 0.0
+                shortCircuit = 0.0
             }
             State.CRANKING -> {
                 timer += dt
@@ -195,18 +264,53 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
                 }
             }
             State.RUNNING -> {
-                // The voltage regulator brings it up to its voltage as it starts, within a second or so.
-                emf = min(desc.nominalVoltage, emf + desc.nominalVoltage * dt / REGULATOR_TIME)
+                // The voltage regulator brings it up to its voltage as it starts, within a second or so, and follows
+                // its setting when it is changed.
+                val target = targetVoltage
+                emf = if (emf < target) min(target, emf + desc.nominalVoltage * dt / REGULATOR_TIME)
+                else max(target, emf - desc.nominalVoltage * dt / REGULATOR_TIME)
                 val p = max(0.0, power)
                 burn(max(p, desc.ratedPower * IDLE_FRACTION), dt)
-                overload = if (p > desc.ratedPower * 1.1) overload + dt else max(0.0, overload - dt)
-                if (overload > OVERLOAD_TIME) trip(tr("Overload"), "overload")
+                // Past its rating it gives its peak for a few seconds, then its rating: the voltage sags to what
+                // the load takes, as an engine at full throttle does. A battery charges at the rating.
+                // Once spent, the peak comes back only while it gives less than its rating, and only once whole.
+                if (p > desc.ratedPower * 1.01) overload += dt
+                else if (p < desc.ratedPower * 0.95) overload = max(0.0, overload - dt * PEAK_RECOVERY)
+                if (overload >= OVERLOAD_TIME) peakSpent = true
+                if (overload <= 0) peakSpent = false
+                // Its protection trips when the voltage collapses: far past its rating, or a short circuit.
+                val u = outLoad.voltage
+                undervoltage = if (u < desc.nominalVoltage * UNDERVOLTAGE) undervoltage + dt else 0.0
+                shortCircuit = if (u < desc.nominalVoltage * SHORT_CIRCUIT) shortCircuit + dt else 0.0
+                when {
+                    shortCircuit > SHORT_CIRCUIT_TIME -> trip(tr("Short circuit"), "overload")
+                    undervoltage > OVERLOAD_TIME -> trip(tr("Overload"), "overload")
+                }
+                // Automatic: once the battery it charged takes next to nothing at its charge voltage (or its battery
+                // management system has cut it off, full), it stops and stands by.
+                if (batteryPresent) chargedThisRun = true
+                val full = auto && !bySignal && chargedThisRun && p < desc.ratedPower * AUTO_STOP_POWER &&
+                    (!batteryPresent || u >= desc.nominalVoltage * CHARGE_VOLTAGE * 0.99)
+                // The probes of a battery management system, a moment every two seconds, do not count.
+                if (full) {
+                    fullTimer += dt
+                    busyTimer = 0.0
+                } else {
+                    busyTimer += dt
+                    if (busyTimer > AUTO_STOP_GRACE) fullTimer = 0.0
+                }
+                if (state == State.RUNNING && fullTimer > AUTO_STOP_TIME) {
+                    state = State.STOPPED
+                    standby = true
+                    fullTimer = 0.0
+                    needPublish()
+                }
                 smoke(dt, p)
             }
         }
         source.setMaximumVoltage(emf)
         source.setMaximumCurrent(desc.ratedPower * PEAK / desc.nominalVoltage * 2)
-        source.power = if (running) desc.ratedPower * PEAK else 0.0
+        source.power = if (!running) 0.0 else if (!peakSpent) desc.ratedPower * PEAK else desc.ratedPower
         runningProcess.setOutputNormalized(if (running) 1.0 else 0.0)
     }
 
@@ -239,17 +343,24 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
             return false
         }
         state = State.CRANKING
+        standby = false
+        chargedThisRun = false
+        fullTimer = 0.0
         // Started on a dead line: a black start.
         deadStart = Math.abs(outLoad.voltage) < desc.nominalVoltage * 0.05
         fault = ""
         timer = 0.0
         overload = 0.0
+        peakSpent = false
+        undervoltage = 0.0
+        shortCircuit = 0.0
         needPublish()
         return true
     }
 
     fun stop() {
         state = State.STOPPED
+        standby = false
         bySignal = false
         needPublish()
     }
@@ -257,13 +368,30 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
     private fun trip(reason: String, kind: String) {
         state = State.FAULT
         fault = reason
+        standby = false
         bySignal = false
         ElnAlarms.raise(this, kind, reason)
         needPublish()
     }
 
+    /** Sets the voltage it holds, as a fraction of its nominal voltage, from 90 to 110 %. */
+    fun changeSetpoint(fraction: Double) {
+        setpoint = Math.round(fraction.coerceIn(SETPOINT_MIN, SETPOINT_MAX) * 100) / 100.0
+        // Turning the knob takes it off automatic, as on a real controller.
+        auto = false
+        standby = false
+        needPublish()
+    }
+
+    /** Automatic (charges a battery, stands by when it is full) or by hand (holds what it is set to). */
+    fun changeAuto(on: Boolean) {
+        auto = on
+        if (!on) standby = false
+        needPublish()
+    }
+
     override fun lockoutChanged() {
-        if (lockout.isLocked && state != State.STOPPED && state != State.FAULT) stop()
+        if (lockout.isLocked && (standby || (state != State.STOPPED && state != State.FAULT))) stop()
         needPublish()
     }
 
@@ -388,19 +516,26 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
     override fun hasGui() = true
 
     private fun stateName(): String = when (state) {
-        State.STOPPED -> if (lockout.isLocked) tr("Locked out") else tr("Stopped")
+        State.STOPPED -> if (lockout.isLocked) tr("Locked out") else if (standby) tr("Standby: starts when the battery runs low") else tr("Stopped")
         State.CRANKING -> tr("Starting")
         State.RUNNING -> tr("Running")
         State.FAULT -> tr("Tripped: %1$", fault)
     }
 
-    private val history = mods.eln.misc.PowerHistory()
+    /** What its controller is doing, in a few words. */
+    private fun controlName(): String = when {
+        !auto -> tr("By hand: %1$ (%2$)", Utils.plotVolt("", setVoltage).trim(), Utils.plotPercent("", setpoint).trim())
+        standby -> tr("Automatic: battery full")
+        batteryPresent -> tr("Automatic: charging the battery to %1$", Utils.plotVolt("", targetVoltage).trim())
+        else -> tr("Automatic: %1$, no battery", Utils.plotVolt("", targetVoltage).trim())
+    }
+
 
     override fun getWaila(): Map<String, String> {
         val info = LinkedHashMap<String, String>()
         info[tr("State")] = stateName()
-        history.addTo(info, tr("Last minute"))
         info[tr("Output")] = Utils.plotVolt("", outLoad.voltage) + Utils.plotPower(" ", power)
+        info[tr("Control")] = controlName()
         info[tr("Fuel")] = if (fuelHeat > 0) Utils.plotPercent("", fuelHeat / fuelCapacity).trim() +
             (if (fuel !== Fluids.EMPTY) " " + FuelRegistry.nameOf(fuel) else "") else tr("Empty")
         if (lockout.isLocked) info[tr("Lockout")] = lockout.describe()
@@ -424,6 +559,10 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
             stream.writeFloat(power.toFloat())
             stream.writeFloat((fuelHeat / fuelCapacity).toFloat())
             stream.writeBoolean(lockout.isLocked)
+            stream.writeFloat(setpoint.toFloat())
+            stream.writeBoolean(auto)
+            stream.writeBoolean(standby)
+            stream.writeUTF(controlName())
         } catch (e: IOException) {
             e.printStackTrace()
         }
@@ -433,6 +572,9 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         when (super.networkUnserialize(stream).toInt()) {
             START -> start()
             STOP -> stop()
+            SET_DOWN -> changeSetpoint(setpoint - 0.01)
+            SET_UP -> changeSetpoint(setpoint + 0.01)
+            TOGGLE_AUTO -> changeAuto(!auto)
             else -> return unserializeNulldId
         }
         return unserializeNulldId
@@ -446,6 +588,10 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         // Sets of testing.6 to .7 counted a full tank many times too big.
         fuelHeat = min(nbt.getDouble("fuelHeat"), fuelCapacity)
         fuel = mods.eln.fluid.FluidNames.find(nbt.getString("fuel")) ?: Fluids.EMPTY
+        setpoint = if (nbt.contains("setpoint")) nbt.getDouble("setpoint").coerceIn(SETPOINT_MIN, SETPOINT_MAX) else 1.0
+        auto = !nbt.contains("auto") || nbt.getBoolean("auto")
+        standby = nbt.getBoolean("standby")
+        chargedThisRun = nbt.getBoolean("charged")
         lockout.readFromNBT(nbt)
     }
 
@@ -456,6 +602,10 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         nbt.putDouble("emf", emf)
         nbt.putDouble("fuelHeat", fuelHeat)
         nbt.putString("fuel", mods.eln.fluid.FluidNames.idOf(fuel))
+        nbt.putDouble("setpoint", setpoint)
+        nbt.putBoolean("auto", auto)
+        nbt.putBoolean("standby", standby)
+        nbt.putBoolean("charged", chargedThisRun)
         lockout.writeToNBT(nbt)
     }
 
@@ -466,25 +616,69 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
         "voltage" to outLoad.voltage,
         "power" to power,
         "ratedPower" to desc.ratedPower,
+        "setVoltage" to setVoltage,
+        "targetVoltage" to targetVoltage,
+        "auto" to auto,
+        "standby" to standby,
+        "chargingBattery" to (running && batteryPresent),
         "fuel" to fuelHeat / fuelCapacity,
         "locked" to lockout.isLocked
     )
 
-    override fun computerActions() = listOf("setRunning(on): starts or stops it; false while locked out or out of fuel")
+    override fun computerActions() = listOf(
+        "setRunning(on): starts or stops it; false while locked out or out of fuel",
+        "setVoltage(volts): holds this voltage, from 90 to 110 % of its nominal one, by hand; returns the one set",
+        "setAuto(on): automatic (charges a battery and stands by when it is full) or by hand"
+    )
 
-    override fun computerCall(action: String, args: List<Any?>): Any? {
-        if (action != "setRunning") throw IllegalArgumentException("no action $action")
-        return if (ComputerControllable.flag(args, 0, "on")) start() else { stop(); true }
+    override fun computerCall(action: String, args: List<Any?>): Any? = when (action) {
+        "setRunning" -> if (ComputerControllable.flag(args, 0, "on")) start() else { stop(); true }
+        "setVoltage" -> {
+            val volts = (args.getOrNull(0) as? Number)?.toDouble() ?: throw IllegalArgumentException("setVoltage(volts)")
+            changeSetpoint(volts / desc.nominalVoltage)
+            setVoltage
+        }
+        "setAuto" -> {
+            changeAuto(ComputerControllable.flag(args, 0, "on"))
+            auto
+        }
+        else -> throw IllegalArgumentException("no action $action")
     }
 
     companion object {
         const val START = 1
         const val STOP = 2
+        const val SET_DOWN = 3
+        const val SET_UP = 4
+        const val TOGGLE_AUTO = 5
+        /** What it charges a battery to, as a fraction of its nominal voltage: as the MPPT controller does. */
+        const val CHARGE_VOLTAGE = mods.eln.sixnode.mppt.MpptLogic.AUTO_CHARGE_RATIO
+        /** A battery on its line at rest is above this fraction of its voltage (a nearly flat one too). */
+        const val BATTERY_MIN = 0.3
+        /** Standing by, it starts when the battery is below this fraction of its voltage: running low. */
+        const val AUTO_START = 0.97
+        /** Steps in a row the battery has to be low, so a spike does not start it. */
+        const val AUTO_START_STEPS = 3
+        /** It stops when it gives less than this fraction of its rating for [AUTO_STOP_TIME] seconds. */
+        const val AUTO_STOP_POWER = 0.05
+        const val AUTO_STOP_TIME = 30.0
+        /** Seconds of more than that before it counts again from zero. */
+        const val AUTO_STOP_GRACE = 0.5
+        /** How far its voltage can be set, as fractions of its nominal voltage. */
+        const val SETPOINT_MIN = 0.9
+        const val SETPOINT_MAX = 1.1
+        /** Below this fraction of its voltage for [OVERLOAD_TIME] it trips on overload. */
+        const val UNDERVOLTAGE = 0.85
+        /** Below this fraction of its voltage for [SHORT_CIRCUIT_TIME] it trips on a short circuit. */
+        const val SHORT_CIRCUIT = 0.3
+        const val SHORT_CIRCUIT_TIME = 0.5
+        /** How much faster its peak comes back than it is used. */
+        const val PEAK_RECOVERY = 0.5
         /** Seconds it cranks before it gives power. */
         const val CRANK_TIME = 3.0
         /** Seconds for its regulator to bring the voltage back. */
         const val REGULATOR_TIME = 0.8
-        /** Seconds above 110 % of its rating before it trips. */
+        /** Seconds it can give its peak, and seconds of collapsed voltage before it trips. */
         const val OVERLOAD_TIME = 5.0
         /**
          * The electricity from a joule of the fuel registry's heat. Its heat values are scaled for the game; this
@@ -492,7 +686,7 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
          * full load drinks a bucket in about two and a half minutes.
          */
         const val ENERGY_PER_HEAT = 1.15
-        /** The most it gives, for a moment, as a multiple of its rating. */
+        /** The most it gives, for [OVERLOAD_TIME], as a multiple of its rating. */
         const val PEAK = 1.3
         /** What it burns running with no load, as a fraction of its rating. */
         const val IDLE_FRACTION = 0.08
@@ -510,6 +704,10 @@ class GeneratorSetRender(entity: TransparentNodeEntity, descriptor: TransparentN
     var power = 0f
     var fuel = 0f
     var locked = false
+    var setpoint = 1f
+    var auto = true
+    var standby = false
+    var control = ""
     private val load = SlewLimiter(0.6f)
 
     init {
@@ -539,6 +737,10 @@ class GeneratorSetRender(entity: TransparentNodeEntity, descriptor: TransparentN
             power = stream.readFloat()
             fuel = stream.readFloat()
             locked = stream.readBoolean()
+            setpoint = stream.readFloat()
+            auto = stream.readBoolean()
+            standby = stream.readBoolean()
+            control = stream.readUTF()
             load.target = (power / desc.ratedPower).toFloat().coerceIn(0f, 1.2f)
             cableRender = null
         } catch (e: IOException) {
@@ -556,25 +758,37 @@ class GeneratorSetRender(entity: TransparentNodeEntity, descriptor: TransparentN
 
 class GeneratorSetGui(private val render: GeneratorSetRender) : GuiScreenEln() {
     private lateinit var button: GuiButtonEln
+    private lateinit var down: GuiButtonEln
+    private lateinit var up: GuiButtonEln
+    private lateinit var mode: GuiButtonEln
 
-    override fun newHelper() = GuiHelper(this, 190, 82)
+    override fun newHelper() = GuiHelper(this, 190, 122)
 
     override fun initGui() {
         super.initGui()
-        button = newGuiButton(8, 56, 174, "")
+        mode = newGuiButton(8, 74, 124, "")
+        mode.setComment(0, tr("Automatic: charges a battery on its line,"))
+        mode.setComment(1, tr("stops when it is full and starts when it runs low."))
+        mode.setComment(2, tr("By hand: holds the voltage it is set to."))
+        down = newGuiButton(138, 74, 20, "-")
+        up = newGuiButton(162, 74, 20, "+")
+        down.setComment(0, tr("Lower the voltage (by hand)"))
+        up.setComment(0, tr("Raise the voltage (by hand)"))
+        button = newGuiButton(8, 96, 174, "")
     }
 
     private fun stopped() = render.state == GeneratorSetElement.State.STOPPED || render.state == GeneratorSetElement.State.FAULT
 
     override fun preDraw(f: Float, x: Int, y: Int) {
         super.preDraw(f, x, y)
-        button.displayString = if (stopped()) tr("Start") else tr("Stop")
+        button.displayString = if (stopped() && !render.standby) tr("Start") else tr("Stop")
+        mode.displayString = if (render.auto) tr("Automatic") else tr("By hand")
     }
 
     override fun postDraw(f: Float, x: Int, y: Int) {
         super.postDraw(f, x, y)
         val state = when (render.state) {
-            GeneratorSetElement.State.STOPPED -> if (render.locked) "§c" + tr("Locked out") else tr("Stopped")
+            GeneratorSetElement.State.STOPPED -> if (render.locked) "§c" + tr("Locked out") else if (render.standby) "§3" + tr("Standby: starts when the battery runs low") else tr("Stopped")
             GeneratorSetElement.State.CRANKING -> "§6" + tr("Starting")
             GeneratorSetElement.State.RUNNING -> "§2" + tr("Running")
             GeneratorSetElement.State.FAULT -> "§c" + tr("Tripped: %1$", render.fault)
@@ -584,10 +798,16 @@ class GeneratorSetGui(private val render: GeneratorSetRender) : GuiScreenEln() {
         helper.drawString(8, 32, 0x404040, tr("Load: %1$ of %2$", Utils.plotPercent("", (render.power / render.desc.ratedPower).toDouble()).trim(),
             Utils.plotPower("", render.desc.ratedPower).trim()))
         helper.drawString(8, 44, 0x404040, tr("Fuel: %1$", Utils.plotPercent("", render.fuel.toDouble()).trim()))
+        helper.drawString(8, 58, 0x404040, render.control)
     }
 
     override fun guiObjectEvent(`object`: IGuiObject) {
         super.guiObjectEvent(`object`)
-        if (`object` === button) render.clientSendId((if (stopped()) GeneratorSetElement.START else GeneratorSetElement.STOP).toByte())
+        when {
+            `object` === button -> render.clientSendId((if (stopped() && !render.standby) GeneratorSetElement.START else GeneratorSetElement.STOP).toByte())
+            `object` === mode -> render.clientSendId(GeneratorSetElement.TOGGLE_AUTO.toByte())
+            `object` === down -> render.clientSendId(GeneratorSetElement.SET_DOWN.toByte())
+            `object` === up -> render.clientSendId(GeneratorSetElement.SET_UP.toByte())
+        }
     }
 }

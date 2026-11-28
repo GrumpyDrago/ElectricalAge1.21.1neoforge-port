@@ -122,6 +122,7 @@ abstract class SixNodeElement(sixNode: SixNode, @JvmField var side: Direction, d
         val ownerTag = describeSimOwner()
         electricalComponentList.forEach { it.setOwner(ownerTag) }
         electricalLoadList.forEach { it.setOwner(ownerTag) }
+        mods.eln.integration.SimOwners.register(this, electricalComponentList, electricalLoadList)
         val coord = coordinate
         if (coord != null) {
             thermalLoadList.forEach { it.setSimCoordinate(coord.dimension, coord.x, coord.y, coord.z) }

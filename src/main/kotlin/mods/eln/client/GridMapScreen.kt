@@ -36,7 +36,8 @@ class GridMapScreen(private val map: GridMap.Map) : Screen(Component.literal("Gr
 
     private fun legend() = listOf(
         GridMap.Kind.TOWER to tr("Transmission tower"), GridMap.Kind.POLE to tr("Utility pole"),
-        GridMap.Kind.SUBSTATION to tr("Substation"), GridMap.Kind.RECLOSER to tr("Recloser"), GridMap.Kind.CUTOUT to tr("Fuse cutout")
+        GridMap.Kind.SUBSTATION to tr("Substation"), GridMap.Kind.RECLOSER to tr("Recloser"), GridMap.Kind.CUTOUT to tr("Fuse cutout"),
+        GridMap.Kind.INDICATOR to tr("Fault indicator")
     )
 
     /** How many rows the legend takes under a map this wide. */
@@ -63,6 +64,7 @@ class GridMapScreen(private val map: GridMap.Map) : Screen(Component.literal("Gr
         GridMap.Kind.RECLOSER -> 0xFFF97316.toInt()
         GridMap.Kind.CUTOUT -> 0xFFEAB308.toInt()
         GridMap.Kind.OTHER -> 0xFF64748B.toInt()
+        GridMap.Kind.INDICATOR -> 0xFFE2E8F0.toInt()
     }
 
     /** A line of little squares: GuiGraphics has no lines. */
@@ -109,7 +111,8 @@ class GridMapScreen(private val map: GridMap.Map) : Screen(Component.literal("Gr
             x += font.width(label) + 18
         }
         hover?.let {
-            g.renderTooltip(font, listOf(Component.literal(it.name), Component.literal("${it.x}, ${it.z}" + if (it.alarm) "  " + tr("tripped") else "")),
+            g.renderTooltip(font, listOf(Component.literal(it.name), Component.literal("${it.x}, ${it.z}" + if (!it.alarm) "" else "  " +
+                if (it.kind == GridMap.Kind.INDICATOR) tr("a fault passed it") else tr("tripped"))),
                 java.util.Optional.empty(), mouseX, mouseY)
         }
     }

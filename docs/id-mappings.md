@@ -110,9 +110,11 @@ New sub ids only; no existing id moved.
 | `sixNodeItem` | `0x53` | 7-9 | 50V, 200V and 800V Power Conduits |
 | `sixNodeItem` | `0x53` | 10-12 | 200V, 800V and 3200V Busways |
 | `sixNodeItem` | `0x56` | 0-1 | Panel Voltmeter, Panel Ammeter |
+| `sixNodeItem` | `0x56` | 2 | Battery Shunt Monitor |
 | `sharedItem` | `0x12` cell packs | 0-6 | LiFePO4, Lead-Acid, Nickel-Cadmium, Lithium-Ion, Capacity, Current and Life Oriented LiFePO4 Cell Packs |
 | `sharedItem` | `0x12` cell packs | 7-15 | Capacity, Current and Life Oriented Lead-Acid, Nickel-Cadmium and Lithium-Ion Cell Packs |
 | `transparentNodeItem` | `0x7B` grid devices | 11-12 | Recloser Pole, Fuse Cutout Pole |
+| `transparentNodeItem` | `0x7B` grid devices | 13 | Fault Indicator Pole |
 | `transparentNodeItem` | `0x7B` grid devices | 9 | Distribution Substation |
 | `transparentNodeItem` | `0x7B` grid devices | 10 | Step-Up Substation |
 | `transparentNodeItem` | `0x10` batteries | 8 | Lead-Acid Battery |

@@ -1434,6 +1434,68 @@ def pole_devices():
     icon('cablerouter', router, size=16, folder=ITEMS)
 
 
+
+def fault_indicator():
+    """A faulted circuit indicator on a utility pole: a small grey housing clamped on the line below the crossarm, on the
+    +x side, with a big red lamp underneath that flashes once it has seen a fault (part lamp)."""
+    c = Canvas(64, 64)
+    s = swatches(c, [('housing', (165, 170, 175), 6), ('clamp', STEEL_DARK, 4), ('red', RED, 0), ('lens', (90, 20, 18), 0)])
+    m = Model('polefaultindicator', 64, 64)
+    m.box('body', 'main', (0.3, 3.36, -0.03), (0.34, 3.5, 0.03), s['clamp'])
+    m.box('body', 'main', (0.22, 3.12, -0.1), (0.42, 3.36, 0.1), s['housing'])
+    m.box('lens', 'main', (0.25, 3.05, -0.07), (0.39, 3.12, 0.07), s['lens'])
+    m.box('lamp', 'main', (0.25, 3.05, -0.07), (0.39, 3.12, 0.07), s['red'])
+    m.write('polefaultindicator', {'main': 'polefaultindicator.png'})
+    c.save(os.path.join(MODEL, 'polefaultindicator', 'polefaultindicator.png'))
+
+    def draw(i):
+        i.rect(14, 2, 17, 31, (110, 80, 50))
+        i.rect(5, 4, 27, 6, (110, 80, 50))
+        i.rect(18, 7, 25, 14, (165, 170, 175))
+        i.rect(19, 14, 24, 17, RED)
+    icon('faultindicatorpole', draw)
+
+
+def battery_shunt():
+    """A battery shunt monitor: a copper shunt bar between two brass terminals on a plate, with a small black monitor
+    and its green screen beside it. Battery at the front (-z), loads and charger at the back, state of charge signal at
+    the left."""
+    c = Canvas(64, 64)
+    s = swatches(c, [('plate', STEEL, 6), ('brass', BRASS, 10), ('copper', (190, 100, 55), 10), ('case', (34, 36, 40), 4),
+                     ('screen', LCD, 3), ('digits', (150, 230, 150), 0)])
+    c.rect(32, 32, 64, 64, (34, 36, 40), 3)
+    c.rect(35, 36, 61, 50, LCD, 2)
+    for x in range(38, 58, 5):
+        c.rect(x, 39, x + 3, 47, (150, 230, 150))
+    c.rect(36, 54, 60, 57, (40, 150, 90))
+    face = (32, 32, 64, 64)
+    m = Model('batteryshunt', 64, 64)
+    m.box('case', 'main', (0.0, -0.3, -0.36), (0.03, 0.3, 0.36), s['plate'])
+    for z in (-0.3, 0.2):
+        m.box('case', 'main', (0.03, -0.08, z), (0.12, 0.08, z + 0.1), s['brass'])
+    for z in (-0.18, -0.1, -0.02, 0.06, 0.14):
+        m.box('case', 'main', (0.03, -0.06, z), (0.1, 0.06, z + 0.04), s['copper'])
+    m.box('case', 'main', (0.03, -0.06, -0.2), (0.05, 0.06, 0.2), s['copper'])
+    tex = dict.fromkeys('xyYzZ', s['case'])
+    tex['X'] = face
+    m.box('case', 'main', (0.03, 0.1, -0.2), (0.14, 0.28, 0.2), tex)
+    terminals(m, s, half_z=0.36)
+    six_port_tabs(m, c, {'front': 'battery', 'back': 'loads', 'left': 'signal_out'}, 0.36)
+    m.write('batteryshunt', {'main': 'batteryshunt.png'})
+    c.save(os.path.join(MODEL, 'batteryshunt', 'batteryshunt.png'))
+
+    def draw(i):
+        i.rect(2, 3, 30, 29, STEEL)
+        i.rect(13, 1, 19, 6, BRASS)
+        i.rect(13, 26, 19, 31, BRASS)
+        for y in range(8, 24, 3):
+            i.rect(12, y, 20, y + 1, (190, 100, 55))
+        i.rect(21, 8, 29, 24, (34, 36, 40))
+        i.rect(22, 10, 28, 16, LCD)
+        i.rect(23, 12, 27, 14, (150, 230, 150))
+    icon('batteryshuntmonitor', draw)
+
+
 def battery_container():
     """The battery container: a white shipping container of battery racks, four blocks long (+x) and two high, with
     a cooling unit at its back and its terminals at the front, as a battery model of type B (main, plugPlus,
@@ -1713,6 +1775,8 @@ if __name__ == '__main__':
     battery_variant_icons()
     warning_signs()
     pole_devices()
+    fault_indicator()
+    battery_shunt()
     battery_container()
     power_inverters()
     power_conduits()

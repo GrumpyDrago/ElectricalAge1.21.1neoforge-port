@@ -80,8 +80,11 @@ with their load; inverters whine as they work. A loud substation is a busy one.
   breaker boxes of a street or all the inverters of a farm.
 - **Notifications**: when something you placed trips, vents or runs out of fuel, you are told. `/eln notify off` stops
   it, `/eln notify on` starts it again.
-- **The last minute**: Jade shows a little graph of the power of batteries, generators and inverters over the last
-  minute.
+- **Why is this off?**: Jade tells, in red, why a part or machine has no power: the breaker, switch, fuse or relay
+  open between it and a live line, or the generator or battery that stopped, with where it is.
+- **Voltage drop**: Jade on a cable shows how far below its system voltage (50, 200, 800 V...) the line is there, and
+  how much each block loses. Past 5 % it turns orange: a shorter run, a thicker cable or a higher voltage would lose
+  less.
 - **Achievements**: an Electrical Age tab of advancements, from a first breaker trip to a black start.
 - **Offline devices**: a SCADA monitor keeps showing a device whose chunk is not loaded, greyed out as offline,
   instead of dropping it or showing old readings. Machines just loaded keep quiet for a few seconds, so loading a world

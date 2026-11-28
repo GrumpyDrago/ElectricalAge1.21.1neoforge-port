@@ -89,6 +89,7 @@ item_ids:
   - eln:ntc_thermistor
   - eln:nibble_memory_chip
   - eln:arithmetic_logic_unit
+  - eln:battery_shunt_monitor
   - eln:copper_ore
   - eln:lead_ore
   - eln:tungsten_ore
@@ -569,6 +570,17 @@ front in, back out.
 Use it with an empty hand to change its range.  
 
 More: [instruments](instruments.md).
+
+## Battery Shunt Monitor
+
+<ItemImage id="eln:battery_shunt_monitor" />
+
+Goes in a battery bank's + or - line:  
+the batteries at its front, everything else  
+at its back. It shows the bank's charge,  
+current, time left and energy today.  
+Left: state of charge signal.  
+Use it with an empty hand for a reading.  
 
 ## Small Diesel Generator
 

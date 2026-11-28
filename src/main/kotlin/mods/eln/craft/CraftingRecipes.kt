@@ -1278,6 +1278,8 @@ object CraftingRecipes {
         addRecipe(findItemStack("SCADA Linker"), "C", "S", 'C', Eln.dictCheapChip, 'S', ItemStack(Items.STICK))
         addRecipe(findItemStack("Recloser Pole"), "R", "P", 'R', findItemStack("Overcurrent Protection Relay"), 'P', findItemStack("Utility Pole"))
         addRecipe(findItemStack("Fuse Cutout Pole"), "F", "P", 'F', findItemStack("Cutout Fuse"), 'P', findItemStack("Utility Pole"))
+        addRecipe(findItemStack("Fault Indicator Pole"), "L", "C", "P", 'L', ItemStack(Items.REDSTONE_LAMP), 'C', Eln.dictCheapChip,
+            'P', findItemStack("Utility Pole"))
         addRecipe(findItemStack("Grid Map"), "C", "M", "I", 'C', Eln.dictCheapChip, 'M', ItemStack(Items.MAP), 'I', "ingotCopper")
         addRecipe(findItemStack("Cable Router"), " C", "S ", 'C', findItemStack("Low Voltage Cable"), 'S', ItemStack(Items.STICK))
         addRecipe(findItemStack("Label Gun"), "IP ", "ICI", " I ", 'I', ItemStack(Items.IRON_INGOT), 'P', ItemStack(Items.PAPER),
@@ -1369,6 +1371,9 @@ object CraftingRecipes {
             'M', findItemStack("MultiMeter"), 'C', findItemStack("Low Voltage Cable"))
         addRecipe(findItemStack("Panel Ammeter"), " G ", "IMI", "C C", 'G', ItemStack(Items.GLASS_PANE), 'I', "plateIron",
             'M', findItemStack("MultiMeter"), 'C', findItemStack("Medium Voltage Cable"))
+        // A copper shunt and a monitor with a chip.
+        addRecipe(findItemStack("Battery Shunt Monitor"), " G ", "KHK", " I ", 'G', ItemStack(Items.GLASS_PANE), 'K', "ingotCopper",
+            'H', Eln.dictCheapChip, 'I', "plateIron")
         // Power conduits: eight cables in an iron pipe. Bundles, which they replace, turn into conduits.
         for ((conduit, cable, bundle) in listOf(
             Triple("50V Power Conduit", "Low Voltage Cable", "50V Power Bundle Cable"),

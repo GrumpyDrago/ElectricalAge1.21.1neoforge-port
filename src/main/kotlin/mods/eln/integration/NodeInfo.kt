@@ -33,16 +33,22 @@ class NodeInfo(
                 is SixNode -> {
                     val element = side?.let { node.getElement(it) } ?: return NONE
                     val lines = element.getWaila()?.flatMap { (label, value) -> format(label, value.split('\n')) }
-                    NodeInfo(element.sixNodeElementDescriptor.newItemStack(1), labelLine(element.label) + (lines ?: emptyList()))
+                    val signal = (element as? mods.eln.sixnode.electricalcable.ElectricalCableElement)?.descriptor?.signalWire == true
+                    val off = if (signal) null else WhyOff.explain(element, element.electricalLoadList, element.electricalComponentList)
+                    NodeInfo(element.sixNodeElementDescriptor.newItemStack(1), labelLine(element.label) + (lines ?: emptyList()) + offLine(off))
                 }
                 is TransparentNode -> {
                     val element = node.element ?: return NONE
+                    val off = WhyOff.explain(element, element.electricalLoadList, element.electricalComponentList)
                     NodeInfo(element.transparentNodeDescriptor.newItemStack(1),
-                        labelLine(element.label) + element.getWaila().flatMap { (label, value) -> format(label, value.split('\n')) })
+                        labelLine(element.label) + element.getWaila().flatMap { (label, value) -> format(label, value.split('\n')) } + offLine(off))
                 }
                 else -> NONE
             }
         }
+
+        /** Why it has no voltage, in red, last. */
+        private fun offLine(reason: String?) = if (reason == null) emptyList() else listOf("§c⚠ " + reason)
 
         private fun labelLine(label: String) = if (label.isEmpty()) emptyList() else listOf("§e\u270e $label")
 

@@ -1,3 +1,27 @@
+## 2.0.0-testing.12
+
+- Fault indicator pole: flashes once a fault current has passed it, so the fault is beyond the last one flashing;
+  shown on the grid map, reset by itself once the line is back on, or by hand
+- Battery shunt monitor: in a bank's + or - line, it shows the state of charge, current, power, time to empty or full
+  and energy in and out today, and gives the state of charge as a signal
+- Substations have on-load tap changers: ±10 % in 16 taps, holding the voltage they feed within 1.5 % by themselves,
+  or set by hand in their screen or by computer
+- Jade says why a part or machine is off: the open breaker, switch, fuse or relay between it and a live line, or the
+  stopped generator or battery, with where it is
+- Jade shows the voltage drop on cables, below their system voltage and per block, in orange past 5 %
+- Removed the little power graph from Jade
+- Battery containers no longer show an addon slot: their screen says their BMS is built in
+- Diesel generator sets charge batteries: asked for more than their rating (as a battery below their voltage asks),
+  they give 130 % for five seconds and then their rating, instead of tripping after five seconds. They trip when the
+  voltage collapses: below 85 % for five seconds, or a short circuit within half a second (a dead short used to hold
+  them at a few volts forever)
+- Generator sets have an automatic controller (the default): with a battery on their line they charge it, at their
+  rating up to 108 % of their voltage and then holding that; when it is full they stop and stand by, and when it runs
+  low they start again. Without a battery they hold their voltage. Set by hand (90 to 110 %) in their screen or by
+  computer (`setVoltage`, `setAuto`), they hold what they are set to
+- Jade says when a battery is wired on one side only: batteries float, so their - side needs a ground cable for a
+  generator to charge them
+
 ## 2.0.0-testing.11
 
 - Life oriented batteries (the classic one and every chemistry and container variant) no longer wear out: the usual

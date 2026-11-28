@@ -11,7 +11,7 @@ import mods.eln.misc.Utils
 import net.minecraft.world.entity.player.Player
 
 class BatteryGuiDraw(player: Player, inventory: IInventory, var render: BatteryRender) :
-    GuiContainerEln(BatteryContainer(player, inventory, !render.descriptor.builtInBms)) {
+    GuiContainerEln(BatteryContainer(player, inventory)) {
     var energyBar: GuiVerticalProgressBar? = null
 
     override fun initGui() {
@@ -64,7 +64,8 @@ class BatteryGuiDraw(player: Player, inventory: IInventory, var render: BatteryR
         drawString(xDelta, 26, Utils.plotValue(Math.abs(render.power).toDouble(), "W/") + Utils.plotValue(render.descriptor.electricalStdP, "W"))
         drawString(8, 35, str1)
         drawString(xDelta, 35, str2)
-        val bmsX = BatteryContainer.BMS_X + 22
+        // With one built in there is no slot: the words go where it would be.
+        val bmsX = if (render.descriptor.builtInBms) BatteryContainer.BMS_X else BatteryContainer.BMS_X + 22
         val bmsY = BatteryContainer.BMS_Y + 4
         drawString(bmsX, bmsY, when {
             render.descriptor.builtInBms -> tr("BMS built in")

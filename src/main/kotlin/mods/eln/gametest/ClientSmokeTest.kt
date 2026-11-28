@@ -382,7 +382,7 @@ object ClientSmokeTest {
         val parts = listOf(
             "Overcurrent Protection Relay", "Automatic Transfer Switch",
             "MPPT Charge Controller", "Oscilloscope", "200V Breaker Box", "50V Breaker Box", "800V Breaker Box", "SCADA Monitor",
-            "Panel Voltmeter", "Panel Ammeter"
+            "Panel Voltmeter", "Panel Ammeter", "Battery Shunt Monitor"
         )
         later(20) { onServer { level, player -> buildShowcase(level, player, parts, x0, z) } }
         later(40) { look(x0 + 8.0, GROUND + 3.5, z - 3.5, 0f, 40f) }
@@ -614,6 +614,9 @@ object ClientSmokeTest {
             if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 20, 1)) {
                 Eln.logger.error("SMOKE could not place {}", name)
             }
+        }
+        if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("Fault Indicator Pole", 1), player, level, x0 + 16, GROUND, z + 24, 1)) {
+            Eln.logger.error("SMOKE could not place {}", "Fault Indicator Pole")
         }
         if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("String Combiner Box", 1), player, level, x0 + 33, GROUND, z + 17, 1)) {
             Eln.logger.error("SMOKE could not place {}", "String Combiner Box")

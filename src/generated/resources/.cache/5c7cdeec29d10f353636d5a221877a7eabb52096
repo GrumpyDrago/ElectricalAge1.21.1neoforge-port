@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-27T18:45:11.5141458	Electrical Age assets and data
+// 1.21.1	2026-11-28T15:30:13.8526311	Electrical Age assets and data
 f9e1fbf3c707c65831b94091f76012c25d9274d4 assets/eln/blockstates/arc_clay_block.json
 728a176cb7d6580d79a788dad0cb2a8c02782b5a assets/eln/blockstates/arc_metal_block.json
 3f3711dc8a63efa9eac0ed4942886027c0f1f674 assets/eln/blockstates/cinnabar_ore.json
@@ -125,6 +125,7 @@ a61438c4d9de108ce56db69f415309fa39c88ae8 assets/eln/models/item/basic_floodlight
 6b81f451203ead5dca62fd1fd3f8793945a2d3cb assets/eln/models/item/basic_magnet.json
 7cb2bc5db69880b64b5adc03cc855da12a61f84b assets/eln/models/item/battery_container.json
 2ea7f8d2f80379359bc8f87ff25c1e50aa332eb2 assets/eln/models/item/battery_management_system.json
+7b9e8151c2806be43bdf7a3240ad089ad3f6d963 assets/eln/models/item/battery_shunt_monitor.json
 bb0542bd187b33f1ea919f0d67075403f5478e19 assets/eln/models/item/big_fuel_burner.json
 9758e76f270bd5d72297ce550a4973c5a6008712 assets/eln/models/item/black_brush.json
 38840343597aa7f59057bc9c6ce55a488b5935f4 assets/eln/models/item/blown_lead_fuse.json
@@ -236,6 +237,7 @@ d11dc4fab595efeef94f1babfa1ac9e88214b26c assets/eln/models/item/e_coal_boots.jso
 9a129b8f1dd3643cb0c6108264454cd2975a8551 assets/eln/models/item/e_coal_leggings.json
 d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/fabricator.json
 e402bc57b74e61ee5450c8ed593ad18446ce620a assets/eln/models/item/fast_electrical_drill.json
+d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/fault_indicator_pole.json
 208eb399167c6722ba6a6b1ab97eb0a8e8a9b2fb assets/eln/models/item/ferrite_ingot.json
 f34bb6f1d8f53a125543dab7d0d974f67be8524c assets/eln/models/item/fixed_shaft.json
 6bbea1bce6b60a78df3e0373bf35c40a8fdd43f0 assets/eln/models/item/flat_lamp_socket.json

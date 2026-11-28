@@ -50,19 +50,27 @@ import kotlin.math.max
  * - A **fuse cutout** blows on a fault and its fuse tube drops open and hangs there, so a line worker sees from the
  *   ground which one went; they put a new fuse in with a hook stick.
  *
- * Both are utility poles for 12.8 kV lines with a supply side and a load side: the first line linked to one is its
+ * - A **faulted circuit indicator** never opens: it watches the current through it, and when a fault current passes
+ *   its red lamp flashes, until the line has been back on for a while or someone resets it. The fault is beyond the
+ *   last one flashing, before the first one dark: line workers walk the line to find it, or read the grid map.
+ *
+ * All are utility poles for 12.8 kV lines with a supply side and a load side: the first line linked to one is its
  * supply, the lines linked after it are the load.
  */
 class SectionalizerDescriptor(
     name: String, poleObj: Obj3D, private val deviceObj: Obj3D, cableDescriptor: ElectricalCableDescriptor,
     val recloser: Boolean,
     val voltage: Double,
-    val ratedCurrent: Double
+    val ratedCurrent: Double,
+    /** A faulted circuit indicator: it never opens, and flags fault currents. */
+    val indicator: Boolean = false
 ) : GridDescriptor(name, poleObj, SectionalizerElement::class.java, SectionalizerRender::class.java, "textures/wire.png", cableDescriptor, 40) {
     private val body = deviceObj.getPart("body")
     private val closedLamp = deviceObj.getPart("lampclosed")
     private val openLamp = deviceObj.getPart("lampopen")
     private val tube = deviceObj.getPart("tube")
+    private val lens = deviceObj.getPart("lens")
+    private val lamp = deviceObj.getPart("lamp")
 
     /** The resistance and heat of a line at this voltage, like the conductor of a utility pole. */
     val conductor = ElectricalCableDescriptor("$name conductor", cableDescriptor.render, "", false).apply {
@@ -72,7 +80,10 @@ class SectionalizerDescriptor(
 
     fun drawDevice(closed: Boolean, blinking: Boolean) {
         body?.draw()
-        if (recloser) {
+        if (indicator) {
+            // Blinking: it has seen a fault. Its lamp flashes, a short flash every second, as real ones do.
+            if (blinking && System.currentTimeMillis() % 1000 < 250) UtilsClient.drawLight(lamp) else lens?.draw()
+        } else if (recloser) {
             if (closed) UtilsClient.drawLight(closedLamp) else dim(closedLamp)
             if (!closed && (!blinking || System.currentTimeMillis() / 400 % 2 == 0L)) UtilsClient.drawLight(openLamp) else dim(openLamp)
         } else {
@@ -92,7 +103,8 @@ class SectionalizerDescriptor(
         super.addInformation(itemStack, entityPlayer, list, par4)
         list.add(tr("A utility pole for %1$ kV lines, rated %2$ A.", Utils.plotValue(voltage / 1000), Utils.plotValue(ratedCurrent)))
         list.add(tr("Link its supply first: later lines are its load."))
-        if (recloser) list.addAll(tr("Trips on a fault and closes again up to\nthree times, then locks out. Use it with an\nempty hand to open it, or to reset it.").split("\n"))
+        if (indicator) list.addAll(tr("Never opens. Its red lamp flashes once a fault\ncurrent has passed it: the fault is beyond the\nlast one flashing. It resets when the line has\nbeen back on for 30 s, or used with an empty hand.").split("\n"))
+        else if (recloser) list.addAll(tr("Trips on a fault and closes again up to\nthree times, then locks out. Use it with an\nempty hand to open it, or to reset it.").split("\n"))
         else list.addAll(tr("Its fuse blows on a fault and hangs open.\nUse a hook stick on it, with a cutout fuse\nin your inventory, to put a new one in.").split("\n"))
     }
 }
@@ -119,6 +131,12 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
     var blown = false
         private set
     private var wasClosed = true
+    /** The indicator has seen a fault current, of [faultCurrent] A. */
+    var faultSeen = false
+        private set
+    var faultCurrent = 0.0
+        private set
+    private var resetTimer = 0.0
 
     override val lockout = Lockout()
 
@@ -133,9 +151,13 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
         slowProcessList.add(NodePeriodicPublishProcess(node, 2.0, 1.0))
     }
 
-    val closed get() = if (desc.recloser) relay.closed && !lockout.isLocked else !blown && relay.closed && !lockout.isLocked
+    val closed get() = if (desc.indicator) true else if (desc.recloser) relay.closed && !lockout.isLocked else !blown && relay.closed && !lockout.isLocked
 
     private fun step(dt: Double) {
+        if (desc.indicator) {
+            indicate(dt)
+            return
+        }
         val current = if (wasClosed) contact.current else 0.0
         if (desc.recloser) {
             relay.step(dt, current, lockout.isLocked)
@@ -150,6 +172,35 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
             }
         }
         apply(current)
+    }
+
+    /**
+     * The indicator: a current past [FAULT_MULTIPLE] times the rating is a fault; it flags it at once. It resets when the
+     * line has been back on, without a fault, for [RESET_TIME] seconds.
+     */
+    private fun indicate(dt: Double) {
+        val current = abs(contact.current)
+        if (current > desc.ratedCurrent * FAULT_MULTIPLE) {
+            resetTimer = 0.0
+            if (!faultSeen || current > faultCurrent) {
+                if (!faultSeen) ElnAlarms.raise(this, "fault_passed", "Fault current passed: %.0f A".format(current))
+                faultSeen = true
+                faultCurrent = current
+                needPublish()
+            }
+        } else if (faultSeen && abs(supplyLoad.voltage) > desc.voltage * 0.8) {
+            resetTimer += dt
+            if (resetTimer > RESET_TIME) resetIndicator()
+        } else {
+            resetTimer = 0.0
+        }
+    }
+
+    fun resetIndicator() {
+        faultSeen = false
+        faultCurrent = 0.0
+        resetTimer = 0.0
+        needPublish()
     }
 
     private fun apply(current: Double = 0.0) {
@@ -169,6 +220,7 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
     }
 
     override fun lockoutChanged() {
+        if (desc.indicator) return
         if (lockout.isLocked) relay.open()
         apply()
         needPublish()
@@ -199,6 +251,12 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
     override fun onBlockActivated(player: Player, side: Direction, vx: Float, vy: Float, vz: Float): Boolean {
         if (player.worldObj.isClientSide) return false
         val held = player.currentEquippedItem
+        if (desc.indicator) {
+            if (held != null && !held.isEmpty) return super.onBlockActivated(player, side, vx, vy, vz)
+            resetIndicator()
+            Utils.addChatMessage(player, tr("Fault indicator reset."))
+            return true
+        }
         if (desc.recloser) {
             if (held != null && !held.isEmpty) return super.onBlockActivated(player, side, vx, vy, vz)
             operate(!relay.closed)
@@ -256,6 +314,7 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
     }
 
     private fun stateName(): String = when {
+        desc.indicator -> if (faultSeen) tr("Fault passed: %1$ A", "%.0f".format(faultCurrent)) else tr("Normal")
         lockout.isLocked -> tr("Locked out")
         blown -> tr("Fuse blown")
         relay.state == OvercurrentRelayLogic.State.RECLOSING -> tr("Waiting to reclose")
@@ -277,7 +336,8 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
         super.networkSerialize(stream)
         try {
             stream.writeBoolean(closed)
-            stream.writeBoolean(relay.state == OvercurrentRelayLogic.State.RECLOSING)
+            // For an indicator, whether it flashes.
+            stream.writeBoolean(if (desc.indicator) faultSeen else relay.state == OvercurrentRelayLogic.State.RECLOSING)
         } catch (e: IOException) {
             e.printStackTrace()
         }
@@ -289,6 +349,8 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
         relay.defaultPickup = desc.ratedCurrent
         blown = nbt.getBoolean("blown")
         fuseHeat = nbt.getDouble("fuseHeat")
+        faultSeen = nbt.getBoolean("faultSeen")
+        faultCurrent = nbt.getDouble("faultCurrent")
         lockout.readFromNBT(nbt)
     }
 
@@ -297,10 +359,17 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
         nbt.put("relay", CompoundTag().also { relay.writeToNBT(it) })
         nbt.putBoolean("blown", blown)
         nbt.putDouble("fuseHeat", fuseHeat)
+        nbt.putBoolean("faultSeen", faultSeen)
+        nbt.putDouble("faultCurrent", faultCurrent)
         lockout.writeToNBT(nbt)
     }
 
-    override fun computerValues(): Map<String, Any?> = linkedMapOf(
+    override fun computerValues(): Map<String, Any?> = if (desc.indicator) linkedMapOf(
+        "state" to (if (faultSeen) "fault" else "normal"),
+        "faultCurrent" to faultCurrent,
+        "current" to abs(contact.current),
+        "rating" to desc.ratedCurrent
+    ) else linkedMapOf(
         "state" to (if (blown) "blown" else relay.state.name.lowercase()),
         "closed" to closed,
         "current" to abs(contact.current),
@@ -308,9 +377,14 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
         "locked" to lockout.isLocked
     )
 
-    override fun computerActions() = listOf("setClosed(closed): opens it, or closes (resets) it; false while locked out or blown")
+    override fun computerActions() = if (desc.indicator) listOf("reset(): puts its lamp out")
+    else listOf("setClosed(closed): opens it, or closes (resets) it; false while locked out or blown")
 
     override fun computerCall(action: String, args: List<Any?>): Any? {
+        if (desc.indicator && action == "reset") {
+            resetIndicator()
+            return true
+        }
         if (action != "setClosed") throw IllegalArgumentException("no action $action")
         return operate(ComputerControllable.flag(args, 0, "closed"))
     }
@@ -320,6 +394,10 @@ class SectionalizerElement(node: TransparentNode, descriptor: TransparentNodeDes
         const val OPEN_RESISTANCE = 1e10
         /** Seconds; a cutout fuse blows in about 13 s at twice its rating. */
         const val FUSE_CONSTANT = 40.0
+        /** An indicator flags a current past this multiple of its rating as a fault. */
+        const val FAULT_MULTIPLE = 2.0
+        /** Seconds the line has to be back on, without a fault, before an indicator resets. */
+        const val RESET_TIME = 30.0
     }
 }
 

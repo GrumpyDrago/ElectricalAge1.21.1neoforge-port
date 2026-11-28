@@ -283,9 +283,26 @@ exports with the same part names; see the script for the parts each one needs.
 
 ## Generator sets (2.0.0-testing.6)
 
-`transparentnode/genset/GeneratorSet.kt`. The output is a `PowerSource` whose `maxVoltage` ramps from 0 to the
-nominal voltage over the 3 s crank, limited to 1.3 times the rated power; above 1.1 times for 5 s it trips (FAULT,
-alarm `overload`). Fuel is held as heat in joules: fluids by `FuelRegistry` heat per mB (buckets or pipes), solid
+`transparentnode/genset/GeneratorSet.kt`. The output is a `ChargerSource` (the MPPT's `PowerSource` that also gives
+the Thevenin voltage and resistance of what it feeds, without itself) whose `maxVoltage` ramps from 0 to the target
+voltage after the 3 s crank. Its power is limited to 1.3 times the rating for 5 s, then to the rating until the load
+has been below 95 % of it long enough to recover the peak; past that the voltage sags. It trips (FAULT, alarm
+`overload`) when the voltage collapses: below 85 % of nominal for 5 s ("Overload") or below 30 % for 0.5 s ("Short
+circuit").
+
+The controller is automatic by default. Once a second it looks for a battery on its circuit:
+`BatteryCellSource.onCircuitOf` searches its subsystem and the ones joined to it (up to 16) for a battery's cells
+(`BatteryElement.voltageSource` is a `BatteryCellSource`), so another generator or the grid is not taken for a
+battery. With one there, and a rest voltage above 30 % and a rest resistance under 1 kΩ, it aims for 1.08 times
+nominal (`MpptLogic.AUTO_CHARGE_RATIO`); else for nominal. A run that charged a battery stops (STOPPED, `standby`)
+after 30 s under 5 % of the rating; bursts under 0.5 s (BMS probes) do not reset that. Standing by, it starts when the
+battery's rest voltage is between 30 and 97 % of nominal for 3 steps in a row (a BMS that has cut a flat battery off
+shows it for 4 steps every 2 s). Signal-started runs never stop by themselves. `setVoltage` (or the - and + buttons)
+sets it by hand, 90 to 110 %; `setAuto` or the mode button puts it back. Before testing.12 it tripped on power above
+1.1 times the rating, so a battery below its voltage, which takes everything, tripped it in 5 s; and a battery above
+its voltage (a LiFePO4 container half charged is at 804 V) took nothing.
+
+Fuel is held as heat in joules: fluids by `FuelRegistry` heat per mB (buckets or pipes), solid
 fuel by burn time × 15 kJ. Pins: power at the front, a rising edge on the left starts it, the right is high while
 running. Lockable; computers and SCADA use `setRunning`. A `PowerSource` holds its voltage up to its power limit, so
 there is no dip-and-recover when a load is switched on; a governor model would come with grid frequency.
@@ -498,3 +515,30 @@ generators give half the power at half the fuel a second (the same energy a buck
 
 Supply cables and busways carry `maskHeavyFeeder`; machines that only use power (`Feeders.refuses`) add
 `maskRefusesFeeder` to their connection masks, and the two never connect. Motors are left out: they can be big loads.
+
+## Fault indicators, shunt monitor, tap changers, Jade (testing.12)
+
+- **Fault Indicator Pole** (`0x7B`/13): a third kind of `SectionalizerElement` (`indicator = true`), whose contact never
+  opens. A current past twice its 20 A rating latches `faultSeen` at once (alarm `fault_passed`); it resets after the
+  supply side has been above 80 % of 12.8 kV without a fault for 30 s, by hand (empty hand) or by computer (`reset`).
+  Its computer `state` is `fault` while flagged, which the grid map (`GridMap.Kind.INDICATOR`) shows blinking. Model
+  `polefaultindicator` (parts `body`, `lens`, `lamp`) from `script/expansion_models.py`.
+- **Battery Shunt Monitor** (`0x56`/2, `sixnode/panelmeter/BatteryShunt.kt`): a 1 mΩ shunt front to back, a state of
+  charge signal on the left. Every 2 s it finds its bank with `BatteryCellSource.cellsOnCircuitOf` (each cell source
+  now knows its `BatteryProcess`); state of charge is Σ Q·Q_nominal over Σ life·Q_nominal (coulombs, not energy), the
+  power is the bank's own Σ u·I (so it is right in either line), and it counts energy in and out per game day.
+- **On-load tap changers** (`SubstationElement`): ±8 taps of 1.25 %; the ratio is nominal × (1 + 1.25 % tap) for a
+  distribution substation and nominal ÷ it for a step-up one, so a tap up always raises the side fed. Automatic (the
+  default) moves a tap every 5 s while that side is outside ±1.5 % of nominal, only with both breakers closed and the
+  side above half its voltage. GUI and computer (`setTap`, `setTapAuto`) set it by hand. Saved as `tap`, `tapAuto`.
+- **Why is this off** (`integration/WhyOff.kt`): elements register their components and loads in `SimOwners` when
+  they connect. From a part without a source of its own it walks its circuit (closed components, up to 4000 states):
+  a running source (a voltage or current source whose owner gives no `OffReason`) means it is on; else it names the
+  first open component (≥ 1 MΩ) with a live far side, or a stopped source, by name, place and reason (`OffReason`, or
+  the element's Jade "State" line). An open `ElectricalConnection` is blamed on the side with the higher series
+  resistance (a vented battery, a BMS). Voltage alone does not tell: a line beyond an open breaker with nothing on it
+  floats at the live side's voltage.
+- **Voltage drop** (`integration/VoltageDrop.kt`): on power cables, the drop below the system voltage the line is
+  within -30 %/+15 % of (50, 200, 800, 3200, 12.8k, 51.2k), and I·2Rs a block; orange past 5 %.
+- Removed: the Jade power graph (`PowerHistory`). Battery containers have no addon slot (their inventory is empty);
+  their screen still says the BMS is built in.

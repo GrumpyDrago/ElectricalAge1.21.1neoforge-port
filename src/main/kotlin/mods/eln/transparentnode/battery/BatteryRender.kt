@@ -31,7 +31,7 @@ class BatteryRender(tileEntity: TransparentNodeEntity, descriptor: TransparentNo
     var hasBms = false
     var bmsOpen = false
 
-    override val inventory = TransparentNodeElementInventory(1, 1, this)
+    override val inventory = TransparentNodeElementInventory(if (this.descriptor.builtInBms) 0 else 1, 1, this)
 
     override fun draw() {
         front?.glRotateXnRef()
