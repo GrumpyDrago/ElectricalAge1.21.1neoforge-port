@@ -7,6 +7,7 @@ import mods.eln.misc.Direction
 import mods.eln.misc.UtilsClient
 import mods.eln.misc.LRDUMask
 import mods.eln.node.transparent.TransparentNodeDescriptor
+import mods.eln.node.transparent.TransparentNodeElementInventory
 import mods.eln.node.transparent.TransparentNodeElementRender
 import mods.eln.node.transparent.TransparentNodeEntity
 import net.minecraft.client.gui.screens.Screen
@@ -26,6 +27,11 @@ class BatteryRender(tileEntity: TransparentNodeEntity, descriptor: TransparentNo
     var vented = false
     /** 0 to 1, as the cells near their heat limit. */
     var heat = 0f
+    /** Managed by a BMS, built in or in the addon slot, and whether it has cut the cells off. */
+    var hasBms = false
+    var bmsOpen = false
+
+    override val inventory = TransparentNodeElementInventory(1, 1, this)
 
     override fun draw() {
         front?.glRotateXnRef()
@@ -55,6 +61,8 @@ class BatteryRender(tileEntity: TransparentNodeEntity, descriptor: TransparentNo
             lrdu.deserialize(stream)
             vented = stream.readBoolean()
             heat = (stream.readByte().toInt() and 0xFF) / 255f
+            hasBms = stream.readBoolean()
+            bmsOpen = stream.readBoolean()
             plus = true
             minus = true
         } catch (e: IOException) {
@@ -63,6 +71,6 @@ class BatteryRender(tileEntity: TransparentNodeEntity, descriptor: TransparentNo
     }
 
     override fun newGuiDraw(side: Direction, player: Player): Screen {
-        return BatteryGuiDraw(this)
+        return BatteryGuiDraw(player, inventory, this)
     }
 }

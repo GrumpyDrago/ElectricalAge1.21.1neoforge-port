@@ -155,6 +155,8 @@ object ElnGameTests {
         val failures = ArrayList<String>()
         var placed = 0
         for ((id, descriptor) in Eln.sixNodeItem.subItemList.toSortedMap()) {
+            // A battery addon now, not a part (batteryManagementIsNotPlacedAsAPart checks that).
+            if (descriptor is mods.eln.sixnode.protection.BatteryManagementDescriptor) continue
             try {
                 var ok = false
                 for (face in intArrayOf(1, 0, 2, 3, 4, 5)) {
@@ -169,6 +171,12 @@ object ElnGameTests {
                     // Things taller than a block, on a bare floor.
                     helper.setBlock(pos.below(), Blocks.STONE)
                     ok = Eln.sixNodeItem.placeBlockAt(descriptor.newItemStack(1), player, helper.level, abs.x, abs.y, abs.z, 1)
+                }
+                if (!ok && descriptor is mods.eln.sixnode.TreeResinCollector.TreeResinCollectorDescriptor) {
+                    // It only goes on the side of a tree: a log to the north, put on from the south.
+                    clear(helper, pos)
+                    helper.setBlock(pos.north(), Blocks.OAK_LOG)
+                    ok = Eln.sixNodeItem.placeBlockAt(descriptor.newItemStack(1), player, helper.level, abs.x, abs.y, abs.z, 3)
                 }
                 if (!ok) {
                     failures.add("${descriptor.name} ($id): could not be placed")

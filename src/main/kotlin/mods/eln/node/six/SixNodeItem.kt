@@ -72,6 +72,10 @@ class SixNodeItem : GenericItemBlockUsingDamage<SixNodeDescriptor>() {
         if (world.isClientSide) return false
         if (!isStackValidToPlace(stack)) return false
         val direction = fromIntMinecraftSide(side)!!.inverse
+        // The client checks this before it asks, but the server has to as well: the request comes either way. As on
+        // the client, the coordinate is the block the part is put on, and no player is given so nothing is said twice.
+        val support = BlockPos(x, y, z).relative(direction.toForge())
+        if (!getDescriptor(stack)!!.canBePlacedOnSide(null, Coordinate(support.x, support.y, support.z, world), direction)) return false
         val pos = BlockPos(x, y, z)
         val oldState = world.getBlockState(pos)
         val block = Eln.sixNodeBlock

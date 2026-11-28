@@ -124,6 +124,7 @@ class BatteryDescriptor(
     fun applyTo(process: BatterySlowProcess) {
         process.lifeNominalCurrent = lifeNominalCurrent
         process.lifeNominalLost = lifeNominalLost
+        process.lifeEnable = lifeEnable
     }
 
     override fun getDefaultNBT(): CompoundTag {

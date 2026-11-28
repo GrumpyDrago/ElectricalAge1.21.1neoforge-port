@@ -17,13 +17,12 @@ import mods.eln.sixnode.electricalbreaker.ElectricalBreakerContainer
 import mods.eln.sixnode.electricalsource.ElectricalSourceElement
 import mods.eln.sixnode.mppt.MpptControllerElement
 import mods.eln.sixnode.oscilloscope.OscilloscopeElement
-import mods.eln.sixnode.protection.BatteryManagementElement
-import mods.eln.sixnode.protection.BatteryManagementLogic
 import mods.eln.sixnode.protection.OvercurrentRelayElement
 import mods.eln.sixnode.protection.OvercurrentRelayLogic
 import mods.eln.sixnode.protection.SwitchgearElement
 import mods.eln.sixnode.protection.TransferSwitchElement
 import mods.eln.sixnode.protection.TransferSwitchLogic
+import mods.eln.transparentnode.battery.BatteryContainer
 import mods.eln.transparentnode.battery.BatteryDescriptor
 import mods.eln.transparentnode.battery.BatteryElement
 import mods.eln.sixnode.breakerbox.BreakerBoxElement
@@ -157,26 +156,67 @@ object ElnExpansionTests {
             .thenSucceed()
     }
 
+    /** A battery with a BMS in its addon slot is cut off when flat, and taking the BMS out connects it again. */
     @GameTest(template = EMPTY, timeoutTicks = 200)
     @JvmStatic
-    fun batteryManagementCutsOffAFlatBattery(helper: GameTestHelper) {
+    fun batteryManagementAddonCutsOffAFlatBattery(helper: GameTestHelper) {
         val player = player(helper)
         floor(helper)
-        val pos = BlockPos(5, 1, 5)
-        val bms = part<BatteryManagementElement>(helper, player, "Battery Management System", pos, McDirection.EAST)
-        val battery = source(helper, player, beside(pos, bms.front), 40.0)
-        withCable(bms)
+        val battery = placeTransparent(helper, player, "Cost Oriented Battery", BlockPos(5, 1, 5)).element as BatteryElement
+        val plain = placeTransparent(helper, player, "Cost Oriented Battery", BlockPos(2, 1, 5)).element as BatteryElement
+        for (b in listOf(battery, plain)) {
+            b.batteryProcess.charge = 0.02
+            b.dischargeResistor.resistance = 5.0
+        }
+        battery.inventory.setInventorySlotContents(BatteryContainer.BMS_SLOT, Eln.findItemStack("Battery Management System", 1))
+        battery.inventory.markDirty()
         helper.startSequence()
             .thenWaitUntil {
-                helper.assertTrue(bms.logic.state == BatteryManagementLogic.State.LOW, "not cut off at ${bms.batteryLoad.voltage} V")
-                helper.assertTrue(!bms.logic.closed, "still closed")
+                helper.assertTrue(battery.hasBms, "the BMS in the slot is not seen")
+                helper.assertTrue(battery.bmsOpen, "not cut off at ${battery.batteryProcess.charge}")
+                helper.assertTrue(battery.positiveLoad.serialResistance >= MnaConst.highImpedance, "still connected")
+                helper.assertTrue(!plain.bmsOpen, "a battery without a BMS was cut off")
             }
-            .thenExecute { battery.voltageSource.setVoltage(51.0) }
-            .thenWaitUntil {
-                helper.assertTrue(bms.logic.state == BatteryManagementLogic.State.NORMAL, "still ${bms.logic.state}")
-                helper.assertTrue(abs(bms.loadLoad.voltage - 51) < 1, "load side at ${bms.loadLoad.voltage} V")
+            .thenExecute {
+                battery.inventory.setInventorySlotContents(BatteryContainer.BMS_SLOT, null)
+                battery.inventory.markDirty()
+                helper.assertTrue(!battery.hasBms && !battery.bmsOpen, "still managed with the slot empty")
             }
             .thenSucceed()
+    }
+
+    /** The BMS is a battery addon: the server will not place it as a part, whatever the client says. */
+    @GameTest(template = EMPTY)
+    @JvmStatic
+    fun batteryManagementIsNotPlacedAsAPart(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val p = helper.absolutePos(BlockPos(5, 1, 5))
+        val placed = Eln.sixNodeItem.placeBlockAt(Eln.findItemStack("Battery Management System", 1), player, helper.level, p.x, p.y, p.z, 1)
+        helper.assertTrue(!placed, "the BMS was placed as a part")
+        helper.assertTrue(NodeManager.instance!!.getNodeFromCoordonate(Coordinate(p.x, p.y, p.z, helper.level)) == null, "a node was left behind")
+        helper.succeed()
+    }
+
+    /** The life oriented batteries do not wear out, however hard they are worked, and older worn ones are healed. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    @JvmStatic
+    fun lifeOrientedBatteriesDoNotWear(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val names = listOf("Life Oriented Battery", "Life Oriented Lead-Acid Battery", "Life Oriented LiFePO4 Battery", "Cost Oriented Battery")
+        val batteries = names.mapIndexed { i, n -> placeTransparent(helper, player, n, BlockPos(1 + 2 * i, 1, 5)).element as BatteryElement }
+        for (b in batteries) b.dischargeResistor.resistance = 2.0
+        helper.runAfterDelay(60) {
+            for ((i, b) in batteries.withIndex()) {
+                if (b.descriptor.lifeEnable) {
+                    helper.assertTrue(b.batteryProcess.life < 1.0, "${names[i]} did not wear at all")
+                } else {
+                    helper.assertTrue(b.batteryProcess.life == 1.0, "${names[i]} wore to ${b.batteryProcess.life}")
+                }
+            }
+            helper.succeed()
+        }
     }
 
     /** From a 100 V source into a 50 V "battery", across the voltages, as a buck converter does. */

@@ -30,13 +30,14 @@ locks out until reset. Its left pin tells its state; a signal on its right pin t
 
 ## Battery Management System
 
-Goes between a battery (front) and its load and charger (back). It cuts the load before the battery runs flat (a
-charger can still charge it), stops charging when it is full (the load can still draw), and opens on overcurrent.
+A battery addon: put it in the addon slot of a battery's GUI. The battery then cuts its cells off before they run
+flat (a charger can still charge them), stops charging when they are full (a load can still draw), and opens on
+overcurrent, all by itself. See [batteries](batteries.md).
 
 ## Automatic Transfer Switch
 
 Feeds a load (front) from the mains (back), and from a backup (left) when the mains fail, never joining the two.
-With a battery, a charger and a battery management system it makes a UPS.
+With a battery (a battery management system in its slot) and a charger it makes a UPS.
 
 ## Arc flash
 

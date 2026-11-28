@@ -1,3 +1,14 @@
+## 2.0.0-testing.11
+
+- Life oriented batteries (the classic one and every chemistry and container variant) no longer wear out: the usual
+  battery aging ignored that they should not, and venting took life from them too. Worn ones in older worlds get
+  their life back when loaded
+- The battery management system is now a battery addon: put it in the new addon slot of a battery's GUI and the
+  battery cuts itself off when flat, stops charging when full and opens on a short circuit, by itself. It can no
+  longer be placed as a part; ones already placed keep working
+- Parts that may only go in some places (the wind sensor on walls, the tree resin collector on logs, ...) were only
+  checked on the client, so a server still placed them anywhere; the server checks them too now
+
 ## 2.0.0-testing.10
 
 - Rebalance: battery containers take four cell packs, one for each block, and are worth three times their cells (the

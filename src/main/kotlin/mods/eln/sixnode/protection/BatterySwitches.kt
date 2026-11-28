@@ -189,9 +189,13 @@ class BatteryManagementDescriptor(name: String, obj: Obj3D) : PartsDescriptor(
 
     override fun addInformation(itemStack: ItemStack, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
-        list.addAll(tr("Goes between a battery and what it powers.\nCuts the load off before the battery is flat,\nstops charging when it is full,\nand opens on overcurrent.").split("\n"))
-        list.add(tr("Front: battery. Back: load and charger. Left: charge signal."))
-        list.add(tr("Put a cable in it to rate the contacts."))
+        list.addAll(tr("A battery addon: put it in a battery's slot.\nIt cuts the cells off when they are flat,\nstops charging when they are full,\nand opens on overcurrent, by itself.").split("\n"))
+    }
+
+    /** It goes in a battery's addon slot now. The ones already placed as parts in older worlds keep working. */
+    override fun canBePlacedOnSide(player: Player?, side: Direction): Boolean {
+        if (player != null) mods.eln.misc.Utils.addChatMessage(player, tr("Put it in a battery's addon slot instead"))
+        return false
     }
 
     override fun getFrontFromPlace(side: Direction, player: Player): LRDU? = super.getFrontFromPlace(side, player)?.inverse()

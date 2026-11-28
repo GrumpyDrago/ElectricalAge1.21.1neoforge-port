@@ -1,19 +1,21 @@
 package mods.eln.transparentnode.battery
 
+import mods.eln.compat.IInventory
+import mods.eln.gui.GuiContainerEln
 import mods.eln.gui.GuiHelperContainer
-import mods.eln.gui.GuiScreenEln
 import mods.eln.gui.GuiVerticalProgressBar
 import mods.eln.gui.HelperStdContainer
 import mods.eln.gui.IGuiObject
 import mods.eln.i18n.I18N.tr
 import mods.eln.misc.Utils
+import net.minecraft.world.entity.player.Player
 
-class BatteryGuiDraw(var render: BatteryRender) : GuiScreenEln() {
+class BatteryGuiDraw(player: Player, inventory: IInventory, var render: BatteryRender) :
+    GuiContainerEln(BatteryContainer(player, inventory, !render.descriptor.builtInBms)) {
     var energyBar: GuiVerticalProgressBar? = null
 
     override fun initGui() {
         super.initGui()
-        super.helper.ySize = 50
         energyBar = newGuiVerticalProgressBar(167 - 16, 8, 16, 35)
         energyBar!!.setColor(0.2f, 0.5f, 0.8f)
     }
@@ -62,6 +64,14 @@ class BatteryGuiDraw(var render: BatteryRender) : GuiScreenEln() {
         drawString(xDelta, 26, Utils.plotValue(Math.abs(render.power).toDouble(), "W/") + Utils.plotValue(render.descriptor.electricalStdP, "W"))
         drawString(8, 35, str1)
         drawString(xDelta, 35, str2)
+        val bmsX = BatteryContainer.BMS_X + 22
+        val bmsY = BatteryContainer.BMS_Y + 4
+        drawString(bmsX, bmsY, when {
+            render.descriptor.builtInBms -> tr("BMS built in")
+            render.bmsOpen -> tr("BMS: cells cut off")
+            render.hasBms -> tr("BMS: managing the cells")
+            else -> tr("No BMS: put one in the slot")
+        })
     }
 
     override fun newHelper(): GuiHelperContainer {

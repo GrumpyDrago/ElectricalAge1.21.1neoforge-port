@@ -527,14 +527,12 @@ More: [protection](protection.md).
 
 <ItemImage id="eln:battery_management_system" />
 
-Goes between a battery and what it powers.  
-Cuts the load off before the battery is flat,  
-stops charging when it is full,  
-and opens on overcurrent.  
-Front: battery. Back: load and charger. Left: charge signal.  
-Put a cable in it to rate the contacts.  
+A battery addon: put it in a battery's slot.  
+It cuts the cells off when they are flat,  
+stops charging when they are full,  
+and opens on overcurrent, by itself.  
 
-More: [protection](protection.md).
+More: [batteries](batteries.md).
 
 ## Automatic Transfer Switch
 

@@ -6,6 +6,8 @@ abstract class BatterySlowProcess(private var batteryProcess: BatteryProcess, va
 
     var lifeNominalCurrent = 0.0
     var lifeNominalLost = 0.0
+    /** False for batteries that do not wear out (the life oriented ones). */
+    var lifeEnable = true
 
     override fun process(time: Double) {
         val voltage = batteryProcess.u
@@ -17,7 +19,7 @@ abstract class BatterySlowProcess(private var batteryProcess: BatteryProcess, va
             destroy()
             return
         }
-        if (SaveConfig.instance!!.batteryAging) {
+        if (lifeEnable && SaveConfig.instance!!.batteryAging) {
             var newLife = batteryProcess.life
             val normalisedCurrent = Math.abs(batteryProcess.dischargeCurrent) / lifeNominalCurrent
             newLife -= normalisedCurrent * normalisedCurrent * lifeNominalLost * time

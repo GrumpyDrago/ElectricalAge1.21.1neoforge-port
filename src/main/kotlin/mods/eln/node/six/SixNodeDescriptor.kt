@@ -70,7 +70,8 @@ open class SixNodeDescriptor : GenericItemBlockUsingDamageDescriptor, IItemRende
             for (d in placeDirection!!) {
                 if (d === side) return true
             }
-            addChatMessage(player!!, tr("You can't place this block at this side"))
+            // The server checks again with no player, silently: the client has told the player already.
+            player?.let { addChatMessage(it, tr("You can't place this block at this side")) }
             return false
         }
         return true

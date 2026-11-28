@@ -380,7 +380,7 @@ object ClientSmokeTest {
         val z = 30
         val x0 = 60
         val parts = listOf(
-            "Overcurrent Protection Relay", "Battery Management System", "Automatic Transfer Switch",
+            "Overcurrent Protection Relay", "Automatic Transfer Switch",
             "MPPT Charge Controller", "Oscilloscope", "200V Breaker Box", "50V Breaker Box", "800V Breaker Box", "SCADA Monitor",
             "Panel Voltmeter", "Panel Ammeter"
         )
@@ -549,10 +549,6 @@ object ClientSmokeTest {
                 is mods.eln.sixnode.panelmeter.PanelMeterElement -> {
                     // 160 V on the 200 V range: the needle at four fifths.
                     if (name == "Panel Voltmeter") source(x + 1, z, 160.0)
-                }
-                is mods.eln.sixnode.protection.BatteryManagementElement -> {
-                    source(x + 1, z, 49.0)
-                    six("Low Voltage Cable", x - 1, z)
                 }
                 is mods.eln.sixnode.protection.TransferSwitchElement -> {
                     // The load is east, the mains west and the backup to the left.
@@ -733,6 +729,8 @@ object ClientSmokeTest {
         for (x in -2..45) for (z in -2..60) level.setBlock(BlockPos(x, GROUND - 1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 2)
         var n = 0
         for ((id, descriptor) in Eln.sixNodeItem.subItemList.toSortedMap()) {
+            // A battery addon now, not a part.
+            if (descriptor is mods.eln.sixnode.protection.BatteryManagementDescriptor) continue
             val pos = BlockPos(n % 20 * 2, GROUND, n / 20 * 3)
             n++
             var ok = Eln.sixNodeItem.placeBlockAt(descriptor.newItemStack(1), player, level, pos.x, pos.y, pos.z, 1)

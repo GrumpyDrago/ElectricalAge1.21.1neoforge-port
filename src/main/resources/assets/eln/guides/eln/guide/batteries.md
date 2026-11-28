@@ -94,7 +94,15 @@ band on the icon tells them apart:
 
 Batteries wear only with use, more at high current. Heat makes that wear faster (twice as fast for every 10 °C above
 25 °C), lead-acid wears when run flat, and lithium cells are damaged by charging below freezing. A battery that sits
-unused keeps its life. The cold also raises their resistance, so they give less power in winter.
+unused keeps its life. The cold also raises their resistance, so they give less power in winter. The life oriented
+batteries never wear out, not even when they vent.
+
+## Battery management
+
+Every battery has an **addon slot** in its GUI. Put a **battery management system** in it and it manages the cells by
+itself: it cuts them off when they are flat (a charger still brings them back), stops charging when they are full (a
+load can still draw) and opens on a short circuit. Take it out and the battery is unmanaged again. The battery
+containers have one built in.
 
 ## Overheating
 

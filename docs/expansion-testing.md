@@ -32,14 +32,15 @@ A breaker driven by a protection relay, as used on feeders and power lines.
 
 ### Battery Management System
 
-Goes between a battery (front) and whatever it powers and charges it (back).
+A battery addon: it goes in the addon slot of any battery's GUI (the battery containers have one built in). The
+battery then manages its cells by itself, with no wiring:
 
-- **Low-voltage cutoff**: below 90 % of the battery voltage it cuts the load off, before the battery is flat. A charger
-  on the load side can still push current in, and once the battery is back to its nominal voltage the load is
-  reconnected.
-- **High-voltage cutoff**: above 108 % it stops charging, but a load can still draw from the battery.
-- **Overcurrent**: above the current limit it opens, and tries again after five seconds.
-- The left pin gives a rough state of charge, worked out from the voltage. The five blue segments show it too.
+- It cuts the cells off when they are flat (below 5 %) and discharging, and when they are full and charging.
+- It opens on a short circuit (over three times the rated current).
+- While cut off, every two seconds it closes for a moment to see which way the current would go, and stays closed if
+  that is allowed: a charger brings a flat battery back, a load a full one.
+
+It can no longer be placed as a part. The ones already placed in older worlds keep working as before.
 
 ### Automatic Transfer Switch
 
@@ -52,7 +53,7 @@ Feeds a load (front) from the mains (back), and from a backup source (left) when
 - The modes are automatic, mains only, backup only and off. The right pin gives 1 while on the backup.
 
 **A UPS**: mains → battery charger → battery → *backup* side of the transfer switch, and mains → *mains* side. Add a
-battery management system between the battery and the switch to keep the battery from running flat.
+battery management system in the battery's addon slot to keep it from running flat.
 
 ### Breaker boxes, power bundle cables and supply cables
 

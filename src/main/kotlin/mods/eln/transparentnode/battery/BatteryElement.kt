@@ -12,6 +12,8 @@ import mods.eln.node.NodePeriodicPublishProcess
 import mods.eln.node.transparent.TransparentNode
 import mods.eln.node.transparent.TransparentNodeDescriptor
 import mods.eln.node.transparent.TransparentNodeElement
+import mods.eln.node.transparent.TransparentNodeElementInventory
+import mods.eln.sixnode.protection.BatteryManagementDescriptor
 import mods.eln.sim.ElectricalLoad
 import mods.eln.sim.ThermalLoad
 import mods.eln.sim.mna.component.Resistor
@@ -51,6 +53,8 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
             "temperature" to thermalLoad.temperatureCelsius + ambient,
             "temperatureLimit" to descriptor.thermalWarmLimit,
             "vented" to vented,
+            "bms" to hasBms,
+            "bmsOpen" to bmsOpen,
             "chemistry" to descriptor.chemistry?.name?.lowercase()
         )
     }
@@ -110,6 +114,8 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
             node!!.lrduCubeMask.getTranslate(Direction.YN).serialize(stream)
             stream.writeBoolean(vented)
             stream.writeByte((heatLevel() * 255).toInt().coerceIn(0, 255))
+            stream.writeBoolean(hasBms)
+            stream.writeBoolean(bmsOpen)
         } catch (e: IOException) {
             e.printStackTrace()
         }
@@ -129,6 +135,14 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
             batteryProcess.charge = fromItemstackCharge
             fromItemStack = false
         }
+        // The life oriented batteries never wear out. Until this was fixed they aged like the others: give the
+        // ones in older worlds back their life, keeping their charge.
+        if (!descriptor.lifeEnable && batteryProcess.life < 1.0) {
+            val charge = batteryProcess.charge
+            batteryProcess.life = 1.0
+            batteryProcess.charge = charge
+        }
+        bmsAddon = hasBmsAddon()
         connect()
     }
 
@@ -144,7 +158,36 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         return true
     }
 
-    // ---------------------------------------------------------------- Built-in BMS
+    // ---------------------------------------------------------------- BMS
+
+    /** The addon slot: a Battery Management System put in it manages the cells, like the one built into containers. */
+    override val inventory = TransparentNodeElementInventory(1, 1, this)
+
+    private var bmsAddon = false
+
+    /** Managed by a BMS, built in or in its addon slot. */
+    val hasBms: Boolean
+        get() = descriptor.builtInBms || bmsAddon
+
+    private fun hasBmsAddon(): Boolean {
+        val stack = inventory.getStackInSlot(BatteryContainer.BMS_SLOT) ?: return false
+        if (stack.isEmpty || !Eln.sixNodeItem.owns(stack.item)) return false
+        return Eln.sixNodeItem.getDescriptor(stack) is BatteryManagementDescriptor
+    }
+
+    override fun inventoryChange(inventory: mods.eln.compat.IInventory?) {
+        super.inventoryChange(inventory)
+        bmsAddon = hasBmsAddon()
+        // Taken out, it can no longer hold the cells off.
+        if (!hasBms) {
+            probing = 0
+            bmsTimer = 0.0
+            setBms(false)
+        }
+        needPublish()
+    }
+
+    override fun newContainer(side: Direction, player: Player) = BatteryContainer(player, inventory, !descriptor.builtInBms)
 
     /** Open: the BMS has cut the cells off, flat or full. */
     var bmsOpen = false
@@ -159,7 +202,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
      * is allowed: a charger brings a flat bank back, a load a full one.
      */
     private fun bms(dt: Double) {
-        if (!descriptor.builtInBms) return
+        if (!hasBms) return
         val current = batteryProcess.dischargeCurrent
         val charge = batteryProcess.charge
         if (probing > 0) {
@@ -241,7 +284,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
     fun vent() {
         if (vented) return
         vented = true
-        batteryProcess.changeLife(Math.max(0.1, batteryProcess.life * (1 - VENT_LIFE_LOSS)))
+        if (descriptor.lifeEnable) batteryProcess.changeLife(Math.max(0.1, batteryProcess.life * (1 - VENT_LIFE_LOSS)))
         // Venting lets out the gas of an overcharge.
         if (batteryProcess.charge > 1.0) batteryProcess.charge = 1.0
         applyConnection()
@@ -337,6 +380,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         }
         if (vented) info[tr("Vented")] = tr("Overheated and cut off: cool it with a water bucket")
         if (bmsOpen) info[tr("BMS")] = if (batteryProcess.charge < 0.5) tr("Flat: waiting for a charger") else tr("Full: waiting for a load")
+        else if (hasBms) info[tr("BMS")] = tr("Managing the cells")
         if (cooling > descriptor.builtInCooling) {
             info[tr("Cooling")] = tr("%1$ times faster, by the water or ice next to it", "%.1f".format(cooling / descriptor.builtInCooling))
         } else if (!vented && heatLevel() > WARM_HINT) {
