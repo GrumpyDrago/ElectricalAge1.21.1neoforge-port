@@ -102,7 +102,6 @@ item_ids:
   - eln:grid_dc_dc_converter
   - eln:utility_pole_w_dc_dc_converter
   - eln:direct_utility_pole
-  - eln:fault_indicator_pole
   - eln:grid_switch
 ---
 
@@ -116,11 +115,15 @@ Cables, generators, transformers, batteries and switching.
 
 Gives Electrical Age power to the machines of other mods, as FE.  
 
+Only one way: power from other mods cannot be turned into Electrical Age power. Burn their fuels in the generators instead, or their steam in the steam turbine.
+
 ## Solar Tracker
 
 <ItemImage id="eln:solar_tracker" />
 
 Solar panel upgrade  
+
+Goes in a rotating solar panel so it follows the sun all day by itself, which gives much more power than a fixed panel.
 
 ## Small Fuel Burner
 
@@ -150,6 +153,8 @@ Produced heat power: 25.0kW
 Allows crossing cables  
 on one single block.  
 
+Routes cables: in its screen, click the paths between its sides on or off, to cross cables, or make a T or Y. Each of its four sides has its own cable slot, and a side connects only with a cable in it. That cable sets the side's limits, whatever cable meets it, so mind the voltages: a low voltage cable in a side on a high voltage line burns.
+
 ## Low Voltage Cable
 
 <ItemImage id="eln:low_voltage_cable" />
@@ -160,6 +165,10 @@ Nominal Ratings:
 - Current: 20.0A
 - Power: 1.00kW
 - Serial resistance: 25.0mΩ
+
+Place it on any side of a solid block, even upside down on a ceiling; cables on faces that meet join by themselves, unless a solid block is in the way. Painted cables only join cables of their colour, and a Hub joins exactly the ones you choose. Players walk through cables.
+
+Every cable has a resistance, so it loses power as heat: the loss grows with the square of the current, which is why high voltages carry power further. Two cables side by side between the same points share the current and lose less. Above its voltage or current limit a cable burns: an Electrical Breaker prevents that.
 
 ## Medium Voltage Cable
 
@@ -172,6 +181,10 @@ Nominal Ratings:
 - Power: 2.00kW
 - Serial resistance: 100mΩ
 
+Place it on any side of a solid block, even upside down on a ceiling; cables on faces that meet join by themselves, unless a solid block is in the way. Painted cables only join cables of their colour, and a Hub joins exactly the ones you choose. Players walk through cables.
+
+Every cable has a resistance, so it loses power as heat: the loss grows with the square of the current, which is why high voltages carry power further. Two cables side by side between the same points share the current and lose less. Above its voltage or current limit a cable burns: an Electrical Breaker prevents that.
+
 ## High Voltage Cable
 
 <ItemImage id="eln:high_voltage_cable" />
@@ -183,6 +196,10 @@ Nominal Ratings:
 - Power: 5.00kW
 - Serial resistance: 200mΩ
 
+Place it on any side of a solid block, even upside down on a ceiling; cables on faces that meet join by themselves, unless a solid block is in the way. Painted cables only join cables of their colour, and a Hub joins exactly the ones you choose. Players walk through cables.
+
+Every cable has a resistance, so it loses power as heat: the loss grows with the square of the current, which is why high voltages carry power further. Two cables side by side between the same points share the current and lose less. Above its voltage or current limit a cable burns: an Electrical Breaker prevents that.
+
 ## Very High Voltage Cable
 
 <ItemImage id="eln:very_high_voltage_cable" />
@@ -193,6 +210,10 @@ Nominal Ratings:
 - Current: 4.69A
 - Power: 15.0kW
 - Serial resistance: 133mΩ
+
+Place it on any side of a solid block, even upside down on a ceiling; cables on faces that meet join by themselves, unless a solid block is in the way. Painted cables only join cables of their colour, and a Hub joins exactly the ones you choose. Players walk through cables.
+
+Every cable has a resistance, so it loses power as heat: the loss grows with the square of the current, which is why high voltages carry power further. Two cables side by side between the same points share the current and lose less. Above its voltage or current limit a cable burns: an Electrical Breaker prevents that.
 
 ## Low Current Cable
 
@@ -236,6 +257,8 @@ Low serial resistance
 -\> High conductivity.  
 High parallel resistance  
 -\> Low power dissipation.  
+
+Carries heat, as a cable carries power: between heat furnaces, turbines and dissipators. It stands up to 980 °C, hotter than the furnaces themselves.
 
 ## Low Current Relay
 
@@ -295,6 +318,8 @@ voltage is applied.
 The relay's input behaves  
 like a Schmitt Trigger.  
 
+Opens or closes its line by signal: it switches on when the signal rises above 70 %, and off again only when it falls below 30 %, so a noisy signal does not make it chatter. In its screen you can choose whether it is closed or open without a signal. It has the same voltage and current limits as its cable.
+
 ## Medium Voltage Relay
 
 <ItemImage id="eln:medium_voltage_relay" />
@@ -305,6 +330,8 @@ current when a signal
 voltage is applied.  
 The relay's input behaves  
 like a Schmitt Trigger.  
+
+Opens or closes its line by signal: it switches on when the signal rises above 70 %, and off again only when it falls below 30 %, so a noisy signal does not make it chatter. In its screen you can choose whether it is closed or open without a signal. It has the same voltage and current limits as its cable.
 
 ## High Voltage Relay
 
@@ -317,6 +344,8 @@ voltage is applied.
 The relay's input behaves  
 like a Schmitt Trigger.  
 
+Opens or closes its line by signal: it switches on when the signal rises above 70 %, and off again only when it falls below 30 %, so a noisy signal does not make it chatter. In its screen you can choose whether it is closed or open without a signal. It has the same voltage and current limits as its cable.
+
 ## Very High Voltage Relay
 
 <ItemImage id="eln:very_high_voltage_relay" />
@@ -328,6 +357,8 @@ voltage is applied.
 The relay's input behaves  
 like a Schmitt Trigger.  
 
+Opens or closes its line by signal: it switches on when the signal rises above 70 %, and off again only when it falls below 30 %, so a noisy signal does not make it chatter. In its screen you can choose whether it is closed or open without a signal. It has the same voltage and current limits as its cable.
+
 ## Signal Relay
 
 <ItemImage id="eln:signal_relay" />
@@ -338,6 +369,8 @@ current when a signal
 voltage is applied.  
 The relay's input behaves  
 like a Schmitt Trigger.  
+
+Opens or closes its line by signal: it switches on when the signal rises above 70 %, and off again only when it falls below 30 %, so a noisy signal does not make it chatter. In its screen you can choose whether it is closed or open without a signal. It has the same voltage and current limits as its cable.
 
 ## 10A Diode
 
@@ -361,11 +394,17 @@ from anode to cathode
 
 Provides capacitance. Use with dielectrics and redstone  
 
+Stores a little energy in an electric field, and gives it back as fast as it is taken: it smooths the voltage of a line and bridges short gaps, as when one generator takes over from another. Redstone sets its capacitance, and dielectrics its voltage: each dielectric raises its voltage but lowers its capacitance, so use no more than the line needs. It stores C × V² ÷ 2 joules.
+
+Connect it between the line and ground: it charges while the line is high and discharges when it sags. In series, capacitors add their voltages; side by side, their capacitance.
+
 ## Power Inductor
 
 <ItemImage id="eln:power_inductor" />
 
 Provides inductance. Use with iron cores and bare copper cables  
+
+Keeps a current flowing: it stores energy in a magnetic field while current flows, and gives it back when the current drops. Bare copper cables set its inductance, up to 19 cables for 100 H, and the core how much it wastes. It stores L × I² ÷ 2 joules, so it stores the most at a high current and low voltage. With nowhere for its current to go, its energy is lost.
 
 ## Variable Inductor
 
@@ -381,11 +420,15 @@ Inductance range: 100mH-100H
 
 It's a resistor  
 
+Limits the current: by Ohm's law, current = voltage ÷ resistance, so 50 V across 50 Ω gives 1 A. Coal dust sets its resistance. The power it takes becomes heat, and too much burns it.
+
 ## Rheostat
 
 <ItemImage id="eln:rheostat" />
 
 It's a resistor  
+
+A resistor whose resistance a signal sets: at 100 % it is the resistance set with coal dust; at less, it resists less.
 
 ## Thermistor
 
@@ -400,12 +443,16 @@ It's a resistor
 Can break an electrical circuit  
 interrupting the current.  
 
+Breaks the circuit: use it to turn it on and off. It has the same limits as the cable it is made from.
+
 ## High Voltage Switch
 
 <ItemImage id="eln:high_voltage_switch" />
 
 Can break an electrical circuit  
 interrupting the current.  
+
+Breaks the circuit: use it to turn it on and off. It has the same limits as the cable it is made from.
 
 ## Low Voltage Switch
 
@@ -414,12 +461,16 @@ interrupting the current.
 Can break an electrical circuit  
 interrupting the current.  
 
+Breaks the circuit: use it to turn it on and off. It has the same limits as the cable it is made from.
+
 ## Medium Voltage Switch
 
 <ItemImage id="eln:medium_voltage_switch" />
 
 Can break an electrical circuit  
 interrupting the current.  
+
+Breaks the circuit: use it to turn it on and off. It has the same limits as the cable it is made from.
 
 ## Electrical Breaker
 
@@ -429,6 +480,10 @@ Protects electrical components
 Opens contact if:  
 - - Voltage exceeds a certain level
 - - Current exceeds the cable limit
+
+Opens the line before a cable burns: when the current is more than its cable carries, or the voltage leaves the range you set. Its button opens and closes it by hand; closing it while the line is outside its limits trips it again.
+
+The cable in its slot is what it measures by, not what it connects to: put in the cable of the line it protects. A high voltage cable in a breaker on a heavy low voltage line trips it (and can burn) even though the line itself is fine.
 
 ## Energy Meter
 
@@ -464,6 +519,8 @@ The summing unit outputs the sum of
 the three weighted inputs.The  
 gain for each input can be configured.  
 
+Adds its inputs, each multiplied by its own gain set in its screen (1 by default). A negative gain subtracts that input.
+
 ## Sample and hold
 
 <ItemImage id="eln:sample_and_hold" />
@@ -492,6 +549,8 @@ Flash Light, X-Ray scanner
 and Portable Battery ...  
 Nominal power: 200W  
 
+Charges portable batteries and capacitors, flashlights, the portable drill and axe, the X-Ray scanner and E-Coal armor. Machine Boosters make it charge faster.
+
 ## 50V Battery Charger
 
 <ItemImage id="eln:50v_battery_charger" />
@@ -502,6 +561,8 @@ Flash Light, X-Ray scanner
 and Portable Battery ...  
 Nominal power: 400W  
 
+Charges portable batteries and capacitors, flashlights, the portable drill and axe, the X-Ray scanner and E-Coal armor. Machine Boosters make it charge faster.
+
 ## 200V Battery Charger
 
 <ItemImage id="eln:200v_battery_charger" />
@@ -511,6 +572,8 @@ electrical items like:
 Flash Light, X-Ray scanner  
 and Portable Battery ...  
 Nominal power: 1.00kW  
+
+Charges portable batteries and capacitors, flashlights, the portable drill and axe, the X-Ray scanner and E-Coal armor. Machine Boosters make it charge faster.
 
 ## Overcurrent Protection Relay
 
@@ -790,6 +853,8 @@ from a signal input
 Transforms an input voltage to  
 an output voltage.  
 
+Changes one voltage into another. Put cables in its two windings and a ferromagnetic core in the middle: output voltage = input voltage × output cables ÷ input cables. One Low Voltage Cable on a 50 V side and four Medium Voltage Cables on the other give 200 V. Either side can be the input. Do not change the cables while it is powered.
+
 ## 50V Turbine
 
 <ItemImage id="eln:50v_turbine" />
@@ -800,6 +865,8 @@ Nominal usage:
 - Voltage: 50.0V
 - Power: 1.00kW
 
+Makes power from the difference in temperature between its hot side (red) and its cold side (blue): a Stone Heat Furnace on the hot side, dissipators on the cold side. The bigger the difference, the more power, and the higher its pitch. It passes heat through as the load asks for power. The hotter the hot side compared with the cold side, the larger the share of the heat it turns into power. Turbines in a line, front to back, share their power. Spin it up too hard and it fails. See the 50 V starter build.
+
 ## 200V Turbine
 
 <ItemImage id="eln:200v_turbine" />
@@ -809,6 +876,8 @@ Nominal usage:
 - Temperature difference: 350°C
 - Voltage: 200V
 - Power: 2.00kW
+
+Makes power from the difference in temperature between its hot side (red) and its cold side (blue), as the 50V Turbine, at 200 V. See the 200 V build.
 
 ## Steam Turbine
 
@@ -821,6 +890,8 @@ Nominal usage -\>
 Optimal rads: 200rad/s  
 Max rads: 250rad/s  
 
+Turns steam into rotation; put a Generator on its shaft for power. It starts on steam alone, slowly; for a quicker start, spin it up with the generator. See the steam turbine example.
+
 ## Generator
 
 <ItemImage id="eln:generator" />
@@ -832,6 +903,8 @@ Power out: 4.00kW
 - Rads:  200rad/s
 Max rads: 250rad/s  
 
+Turns the rotation of a shaft into power, and back: fed power, it spins the shaft up, which is how gas turbines are started. That way round it is less efficient, so do not let power flow back into it unless you mean to. Its voltage follows the shaft speed: 3.2 kV at 200 rad/s. Its lights show red while it draws power, green while it gives power. See the turbine examples.
+
 ## Gas Turbine
 
 <ItemImage id="eln:gas_turbine" />
@@ -842,6 +915,8 @@ Nominal usage -\>
 - Power out: 2.05kW  - 13.5kW
 Optimal rads: 200rad/s  
 Max rads: 250rad/s  
+
+Turns fuel into rotation; put a Generator on its shaft for power. It burns light fuels (gasoline, diesel, ethanol and the like) and burnable gases. It cannot start itself: spin it past about 160 rad/s with its generator first, then throttle it by signal, or it speeds up until the shaft breaks. See the gas turbine example.
 
 ## Joint
 
@@ -861,11 +936,15 @@ Joins up to four shafts.
 
 Stores energy in its spin and smooths the speed of a shaft.  
 
+Stores energy in its spin, so the shaft speed changes more slowly: steadier, but slower to start.
+
 ## Tachometer
 
 <ItemImage id="eln:tachometer" />
 
 Gives the speed of a shaft as a signal.  
+
+Gives a shaft's speed as a signal. Set the speed for 100 % and the speed for 0 %; in between, the signal follows the speed, and beyond them it stays at the end. Set the 100 % speed below the 0 % one for a signal that falls as the shaft speeds up: 100 % at 100 rad/s and 0 % at 150 rad/s gives 50 % at 125 rad/s.
 
 ## Shaft Motor
 
@@ -992,6 +1071,8 @@ Nominal usage:
 - Range: 200 blocks
 - Efficiency: 70.0% up to 90.0%
 
+Beams power through the air to a receiver antenna facing it, less of it the further away. Its control input sets how much it sends (nothing at 0 %); its signal input gets what the receiver sends back, so the receiver can throttle it before it is overloaded. Strong transmitters can set things on fire.
+
 ## Low Power Receiver Antenna
 
 <ItemImage id="eln:low_power_receiver_antenna" />
@@ -1000,6 +1081,8 @@ Wireless energy receiver.
 Nominal usage:  
 - Voltage: 50.0V
 - Power: 250W
+
+Catches the power of a transmitter antenna facing it. A signal on its signal input goes back to the transmitter, to throttle it: a receiver given more power than it handles fails.
 
 ## Medium Power Transmitter Antenna
 
@@ -1012,6 +1095,8 @@ Nominal usage:
 - Range: 250 blocks
 - Efficiency: 75.0% up to 90.0%
 
+Beams power through the air to a receiver antenna facing it; see the Low Power Transmitter Antenna.
+
 ## Medium Power Receiver Antenna
 
 <ItemImage id="eln:medium_power_receiver_antenna" />
@@ -1020,6 +1105,8 @@ Wireless energy receiver.
 Nominal usage:  
 - Voltage: 200V
 - Power: 1.00kW
+
+Catches the power of a transmitter antenna facing it; see the Low Power Receiver Antenna.
 
 ## High Power Transmitter Antenna
 
@@ -1032,6 +1119,8 @@ Nominal usage:
 - Range: 300 blocks
 - Efficiency: 80.0% up to 95.0%
 
+Beams power through the air to a receiver antenna facing it; see the Low Power Transmitter Antenna.
+
 ## High Power Receiver Antenna
 
 <ItemImage id="eln:high_power_receiver_antenna" />
@@ -1040,6 +1129,8 @@ Wireless energy receiver.
 Nominal usage:  
 - Voltage: 800V
 - Power: 2.00kW
+
+Catches the power of a transmitter antenna facing it; see the Low Power Receiver Antenna.
 
 ## Cost Oriented Battery
 
@@ -1051,6 +1142,8 @@ Energy capacity: 120KJ
 Internal resistance: 400mΩ  
 Actual charge: 50.0%  
 Life: 100%  
+
+The cheapest rechargeable battery, from lead. Like real batteries, it wears with use, faster when charged or discharged too hard or pushed above its voltage. See the batteries page.
 
 More: [batteries](batteries.md).
 
@@ -1065,6 +1158,8 @@ Internal resistance: 50.0mΩ
 Actual charge: 50.0%  
 Life: 100%  
 
+Holds the most energy, at a lower voltage. Like real batteries, it wears with use, faster when charged or discharged too hard or pushed above its voltage. See the batteries page.
+
 ## Voltage Oriented Battery
 
 <ItemImage id="eln:voltage_oriented_battery" />
@@ -1075,6 +1170,8 @@ Energy capacity: 120KJ
 Internal resistance: 6.40Ω  
 Actual charge: 50.0%  
 Life: 100%  
+
+A 200 V battery, where most are 50 V. Like real batteries, it wears with use, faster when charged or discharged too hard or pushed above its voltage. See the batteries page.
 
 ## Current Oriented Battery
 
@@ -1087,6 +1184,8 @@ Internal resistance: 100mΩ
 Actual charge: 50.0%  
 Life: 100%  
 
+Gives and takes large currents without harm: fast to charge and discharge. Like real batteries, it wears with use, faster when charged or discharged too hard or pushed above its voltage. See the batteries page.
+
 ## Life Oriented Battery
 
 <ItemImage id="eln:life_oriented_battery" />
@@ -1097,6 +1196,8 @@ Energy capacity: 120KJ
 Internal resistance: 400mΩ  
 Actual charge: 50.0%  
 
+Lasts much longer than the others, for gold. Like real batteries, it wears with use, faster when charged or discharged too hard or pushed above its voltage. See the batteries page.
+
 ## Single-use Battery
 
 <ItemImage id="eln:single_use_battery" />
@@ -1106,6 +1207,8 @@ Nominal power: 500W
 Energy capacity: 60.0kJ  
 Internal resistance: 200mΩ  
 Actual charge: 100%  
+
+Comes fully charged and cannot be recharged; it holds a little more than the others. Made with coal or charcoal.
 
 ## Experimental Battery
 
@@ -1702,6 +1805,8 @@ Produces power from solar radiation.
 - Max. voltage: 14.8V
 - Max. power: 65.0W
 
+Makes power from sunlight, less in the morning and evening, and none when covered. One panel gives up to 14.8 V: put panels in series to add their voltages (four for about 50 V), and strings side by side for more power.
+
 ## Small Rotating Solar Panel
 
 <ItemImage id="eln:small_rotating_solar_panel" />
@@ -1710,6 +1815,8 @@ Produces power from solar radiation.
 - Max. voltage: 14.8V
 - Max. power: 65.0W
 Can be geared towards the sun.  
+
+A solar panel that can turn to face the sun: set it by hand, or put a Solar Tracker in it to follow the sun by itself. Up to 14.8 V; put panels in series for more.
 
 ## 2x3 Solar Panel
 
@@ -1750,6 +1857,8 @@ Wind area:
 - Up/Down: 2
 - Left/Right: 2
 
+Makes power from the wind: up to 160 W, but usually much less, and it varies a lot. Higher is better (the wind is strongest around Y 100), with nothing in front or behind it. It gives more in rain and storms. Its cable connects at the back; a DC-DC converter gives other voltages.
+
 ## Permanent-Magnet Wind Turbine
 
 <ItemImage id="eln:permanent_magnet_wind_turbine" />
@@ -1784,6 +1893,8 @@ Nominal usage:
 - Temperature: 30.0°C
 - Cooling power: 250W
 
+Cools what touches its cold side: put it against the cold side (blue) of a heat turbine. Passive ones need no power, but cool slowly.
+
 ## Small Active Thermal Dissipator
 
 <ItemImage id="eln:small_active_thermal_dissipator" />
@@ -1796,6 +1907,8 @@ Nominal usage:
 - Fan voltage: 50.0V
 - Fan power consumption: 50.0W
 - Fan cooling power: 800W
+
+Cools what touches its cold side with a fan, much faster than a passive one: put it against the cold side (blue) of a heat turbine, and power its fan with 50 V.
 
 ## 200V Active Thermal Dissipator
 
@@ -1810,6 +1923,8 @@ Nominal usage:
 - Fan power consumption: 60.0W
 - Fan cooling power: 1.20kW
 
+Cools what touches its cold side with a fan, much faster than a passive one: put it against the cold side (blue) of a heat turbine, and power its fan with 200 V.
+
 ## 50V Fuel Generator
 
 <ItemImage id="eln:50v_fuel_generator" />
@@ -1818,6 +1933,8 @@ Produces electricity using gasoline or diesel.
 - Nominal voltage: 50.0 V
 - Nominal power: 1.20k W
 
+Burns liquid fuel for power. It has no screen: fill it with buckets of fuel (it holds 2000 mB), and use it to turn it on and off.
+
 ## 200V Fuel Generator
 
 <ItemImage id="eln:200v_fuel_generator" />
@@ -1825,6 +1942,8 @@ Produces electricity using gasoline or diesel.
 Produces electricity using gasoline or diesel.  
 - Nominal voltage: 200 V
 - Nominal power: 6.00k W
+
+Burns liquid fuel for power. It has no screen: fill it with buckets of fuel, and use it to turn it on and off. Its large output is handy for spinning up turbines.
 
 ## Overhead Lines
 
@@ -1839,6 +1958,8 @@ Lines strung between poles; see the grid page.
 Set resistance with coal dust  
 Control resistance with signal  
 Dissapates ~4kW of heat passively  
+
+A rheostat for big loads: its cooling fins get rid of about 4 kW, more with dissipators on its heat side. Coal dust sets its resistance, ten times higher for every 12 dust: about 10 Ω with 12, 100 Ω with 24, 1 kΩ with 36 and 10 kΩ with 48. Use it to dump the power of a generator that has nowhere to send it. It glows redder as it heats: disconnect it if it glows dark red. Heat turbines on its heat side can get some of the power back.
 
 ## Grid DC-DC Converter
 
@@ -1908,6 +2029,8 @@ Never opens. Its red lamp flashes once a fault
 current has passed it: the fault is beyond the  
 last one flashing. It resets when the line has  
 been back on for 30 s, or used with an empty hand.  
+
+More: [grid](grid.md).
 
 ## Distribution Substation
 

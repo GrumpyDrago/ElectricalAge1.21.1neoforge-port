@@ -89,7 +89,6 @@ item_ids:
   - eln:ntc_thermistor
   - eln:nibble_memory_chip
   - eln:arithmetic_logic_unit
-  - eln:battery_shunt_monitor
   - eln:copper_ore
   - eln:lead_ore
   - eln:tungsten_ore
@@ -126,6 +125,8 @@ Cold water.
 
 <ItemImage id="eln:replicator_spawn_egg" />
 
+
+Replicators come out in thunderstorms and feed on power: they look for live lines, the higher the voltage the further they notice it, and drain them. Fed well, they bud off new replicators; unfed, they starve. They attack players, and drop a dust when they die: redstone, glowstone, iron, copper or gold. A live line just out of reach makes a trap, and keeps them off your others.
 
 ## Lead Fuse for low voltage cables
 
@@ -167,6 +168,8 @@ of Batteries
 
 Upgrade for the Stone Heat Furnace.  
 
+Each one in a Stone Heat Furnace adds 500 W to its heat, up to eight.
+
 ## Thermal Insulation
 
 <ItemImage id="eln:thermal_insulation" />
@@ -182,11 +185,15 @@ Organic Asbestos™
 
 Cable loss factor: 100.0  
 
+The core of a DC-DC converter or inductor. A cheap core wastes the most: a hundred times the resistance of an optimal one.
+
 ## Average Ferromagnetic Core
 
 <ItemImage id="eln:average_ferromagnetic_core" />
 
 Cable loss factor: 50.0  
+
+The core of a DC-DC converter or inductor. An average core has fifty times the resistance of an optimal one.
 
 ## Optimal Ferromagnetic Core
 
@@ -194,10 +201,14 @@ Cable loss factor: 50.0
 
 Cable loss factor: 1.0  
 
+The core of a DC-DC converter or inductor, with the least loss. Three Basic Magnets make one in a magnetizer.
+
 ## Copper Ingot
 
 <ItemImage id="eln:copper_ingot" />
 
+
+For cables, tools and armor. Copper tools wear faster than iron, but work faster.
 
 ## Lead Ingot
 
@@ -220,6 +231,8 @@ Really useless
 
 <ItemImage id="eln:alloy_ingot" />
 
+
+For Very High Voltage Cable and the 200 V machines. Smelted from alloy dust.
 
 ## Mercury
 
@@ -268,10 +281,14 @@ miaou
 <ItemImage id="eln:coal_dust" />
 
 
+From coal or charcoal in a macerator. It sets the resistance of resistors and rheostats; four compressed make a coal plate.
+
 ## Alloy Dust
 
 <ItemImage id="eln:alloy_dust" />
 
+
+Smelt it into alloy ingots.
 
 ## Cinnabar Dust
 
@@ -283,6 +300,8 @@ miaou
 <ItemImage id="eln:electrical_motor" />
 
 
+A part for machines, wind and water turbines.
+
 ## Advanced Electrical Motor
 
 <ItemImage id="eln:advanced_electrical_motor" />
@@ -293,10 +312,14 @@ miaou
 <ItemImage id="eln:tree_resin" />
 
 
+From a Tree Resin Collector, or oak logs in a compressor. Smelt it into rubber.
+
 ## Rubber
 
 <ItemImage id="eln:rubber" />
 
+
+The insulation of cables: rubber and copper cable make a Low Voltage Cable, and each further rubber the next voltage up.
 
 ## Copper Cable
 
@@ -373,6 +396,8 @@ miaou
 <ItemImage id="eln:cheap_chip" />
 
 
+A part used in a great many recipes.
+
 ## Advanced Chip
 
 <ItemImage id="eln:advanced_chip" />
@@ -433,10 +458,14 @@ miaou
 <ItemImage id="eln:silicon_dust" />
 
 
+From sand in a macerator. Smelt it into silicon ingots, for chips and solar panels.
+
 ## Silicon Ingot
 
 <ItemImage id="eln:silicon_ingot" />
 
+
+For chips, and pressed into plates for solar panels.
 
 ## Advanced Machine Block
 
@@ -448,10 +477,14 @@ miaou
 <ItemImage id="eln:basic_magnet" />
 
 
+From two iron ingots in a magnetizer. Three make an Optimal Ferromagnetic Core there.
+
 ## Advanced Magnet
 
 <ItemImage id="eln:advanced_magnet" />
 
+
+From two alloy ingots in a magnetizer; for the Advanced Electrical Motor.
 
 ## Signal Antenna
 
@@ -462,6 +495,8 @@ miaou
 
 <ItemImage id="eln:dielectric" />
 
+
+From sand in a compressor. Sets the voltage of a capacitor.
 
 ## Casing
 
@@ -581,6 +616,8 @@ at its back. It shows the bank's charge,
 current, time left and energy today.  
 Left: state of charge signal.  
 Use it with an empty hand for a reading.  
+
+More: [batteries](batteries.md).
 
 ## Small Diesel Generator
 

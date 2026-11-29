@@ -26,6 +26,8 @@ electrical network to 0V potential.
 For example to ground negative battery contacts.  
 Internal resistance: 12.5mΩ  
 
+A connection to ground, 0 V: the other side of batteries and capacitors. Never put it on a live line without a resistance between: the current would burn the cable. A relay to ground through a resistor, closed by a probe, is a safe way to discharge a line.
+
 ## Voltage Source
 
 <ItemImage id="eln:electrical_source" />
@@ -35,6 +37,8 @@ without energy or power limitation.
 Internal resistance: 12.5mΩ  
 Creative block.  
 
+Holds its cable at the voltage you set, with nearly unlimited power: for testing and learning. Only the cable or part on it limits the current.
+
 ## Signal Source
 
 <ItemImage id="eln:signal_source" />
@@ -43,6 +47,8 @@ Provides an ideal voltage source
 without energy or power limitation.  
 Internal resistance: 12.5mΩ  
 Creative block.  
+
+Gives a signal you set in its screen, for testing. Its light is on above 50 %.
 
 ## Current Source
 

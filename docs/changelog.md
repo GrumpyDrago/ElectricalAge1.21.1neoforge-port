@@ -1,5 +1,9 @@
 ## 2.0.0-testing.12
 
+- Guide: the wiki's example builds, from the 50 V starter build to a turbine power station, auto miner, power lines
+  and a renewable power station, with their numbers fitted to this version
+- Guide: longer descriptions from the wiki for about 190 of the older items, from cables and relays to logic chips,
+  the signal processor and the computer probe
 - Fault indicator pole: flashes once a fault current has passed it, so the fault is beyond the last one flashing;
   shown on the grid map, reset by itself once the line is back on, or by hand
 - Battery shunt monitor: in a bank's + or - line, it shows the state of charge, current, power, time to empty or full

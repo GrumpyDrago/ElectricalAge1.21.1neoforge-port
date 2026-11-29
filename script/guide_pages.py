@@ -7,12 +7,16 @@ The item list comes from the game itself. Dump it with the development game test
     python script/guide_pages.py /path/to/guide_items.json
 
 Descriptions are the items' own tooltips; for the few items whose tooltip is only made on the client, a short one is
-written here (EXTRA). Items with a hand-written page keep it: they are listed here too, with a link to it.
+written here (EXTRA). Below it comes a longer description, for the items the old wiki covered (guide_wiki.py). Items
+with a hand-written page keep it: they are listed here too, with a link to it.
 """
 import json
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guide_wiki import WIKI  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'eln',
                     'guides', 'eln', 'guide')
@@ -122,6 +126,9 @@ def main(path):
             for line in describe(item):
                 text = escape(line.strip())
                 out.append(('- ' + text) if line.startswith('  ') else text + '  ')
+            if item['name'] in WIKI:
+                out.append('')
+                out.append(WIKI[item['name']])
             if item['id'] in own:
                 out.append('')
                 out.append('More: [%s](%s).' % (own[item['id']][:-3].replace('-', ' '), own[item['id']]))

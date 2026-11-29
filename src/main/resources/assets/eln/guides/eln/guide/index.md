@@ -23,5 +23,6 @@ Hold the guide key over an item of the mod to jump to its page.
 - [Instruments](instruments.md): the oscilloscope and the thermal camera.
 - [Computers](computers.md): reading and switching everything from CC: Tweaked.
 - [SCADA](scada.md): a control room screen for your whole power system.
-- [Example builds](examples.md): a grid from power station to street, a house, a control room, backup power.
+- [Example builds](examples.md): from a 50 V starter build to turbine power stations, a grid from power station to
+  street, a house, a control room, backup power.
 - [All items](items.md): every item of the mod, with its picture and description.

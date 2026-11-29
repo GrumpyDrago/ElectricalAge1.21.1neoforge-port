@@ -257,7 +257,8 @@ page. Without GuideME the mod works as before.
 
 The item pages are made by `script/guide_pages.py` from a list the game writes: run the game tests with
 `JAVA_TOOL_OPTIONS=-Deln.dumpGuide=<file>`, then `python script/guide_pages.py <file>`. Do it again after adding
-items.
+items. Longer descriptions, adapted from the old wiki, are in `script/guide_wiki.py` by item name; edit them there,
+not in the generated pages.
 
 ## Instruments
 

@@ -6,6 +6,24 @@ navigation:
 
 # Example builds
 
+Electrical Age has no all-in-one blocks: many parts work together, as in real circuits. These are example systems,
+with power and machines; yours do not have to be exactly like them. Everything useful is unlocked by the 800 V tier,
+but there are good things before it.
+
+| Voltage | Difficulty | Example |
+| --- | --- | --- |
+| 50 V | Start here | [50 V starter build](example-50v.md) |
+| 200 V | Fairly simple | [200 V build](example-200v.md) |
+| 800 V | Medium | [Auto miner](example-autominer.md) |
+| 3.2 kV | Complex | [Gas turbine control](example-gas-turbine.md) |
+| 3.2 kV | Complex | [Steam turbine](example-steam-turbine.md) |
+| 3.2 kV to 51.2 kV | Very complex | [Turbine power station](example-turbine-station.md) |
+| 200 V to 12.8 kV | Complex | [Power lines](example-powerline.md) |
+| 50 V to 12.8 kV | Complex | [Renewable power station](example-renewable-station.md) |
+
+These are adapted from the examples on the Electrical Age wiki. Shaft speeds here are a quarter of the wiki's: a
+turbine's best speed is 200 rad/s and a shaft breaks over 250 rad/s.
+
 ## A grid, from power station to street
 
 ![A step-up substation, a transmission tower, a distribution substation, a recloser pole and a fuse cutout pole](images/grid_chain.png)

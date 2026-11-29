@@ -62,12 +62,16 @@ Meters, brushes and other tools.
 When on Head:  
 +2 Armor  
 
+Copper armor protects about as well as iron.
+
 ## Copper Chestplate
 
 <ItemImage id="eln:copper_chestplate" />
 
 When on Body:  
 +6 Armor  
+
+Copper armor protects about as well as iron.
 
 ## Copper Leggings
 
@@ -76,12 +80,16 @@ When on Body:
 When on Legs:  
 +5 Armor  
 
+Copper armor protects about as well as iron.
+
 ## Copper Boots
 
 <ItemImage id="eln:copper_boots" />
 
 When on Feet:  
 +2 Armor  
+
+Copper armor protects about as well as iron.
 
 ## E-Coal Helmet
 
@@ -91,6 +99,8 @@ Charge power: 2000W
 Stored energy: 0.0J (0%)  
 When on Head:  
 
+E-Coal armor stops damage with stored energy: the harder the hit, the more it takes. Empty, it gives no protection at all, not even its plain armor. Charged batteries and capacitors in your inventory recharge it: batteries slowly for a long time, capacitors at once.
+
 ## E-Coal Chestplate
 
 <ItemImage id="eln:e_coal_chestplate" />
@@ -98,6 +108,8 @@ When on Head:
 Charge power: 2000W  
 Stored energy: 0.0J (0%)  
 When on Body:  
+
+E-Coal armor stops damage with stored energy; see the E-Coal Helmet.
 
 ## E-Coal Leggings
 
@@ -107,6 +119,8 @@ Charge power: 2000W
 Stored energy: 0.0J (0%)  
 When on Legs:  
 
+E-Coal armor stops damage with stored energy; see the E-Coal Helmet.
+
 ## E-Coal Boots
 
 <ItemImage id="eln:e_coal_boots" />
@@ -114,6 +128,8 @@ When on Legs:
 Charge power: 2000W  
 Stored energy: 0.0J (0%)  
 When on Feet:  
+
+E-Coal armor stops damage with stored energy; see the E-Coal Helmet.
 
 ## Copper Sword
 
@@ -277,6 +293,10 @@ Shows the wireless signal channels around you.
 
 Copies the settings of a part (sneak-use) and pastes them onto another of the same kind.  
 
+Sneak-use it on a part to copy its settings (a low then high beep), then use it on another to paste them (high then low). Two low beeps: that part cannot be copied or pasted. It keeps the settings, so you can paste them as often as you like, and hand the tool to someone else.
+
+It is clever about different parts: copying a probe onto a data logger or digital display sets its range and unit; onto another probe, its cable too. It also sets capacitors, inductors and converters, taking the items they need from your inventory.
+
 ## Black Brush
 
 <ItemImage id="eln:black_brush" />
@@ -381,6 +401,8 @@ Electrical age wrench,
 Can be used to turn  
 small wall blocks  
 
+Turns small parts on walls, such as chips and sensors, so their sides face the way you need. On a cable, it switches whether it joins only cables of its own colour or any colour.
+
 ## Electric Minecart
 
 <ItemImage id="eln:electric_minecart" />
@@ -395,6 +417,8 @@ Discharge power: 20.0W
 Stored Energy: 0J (0%)  
 State: Off  
 
+Lights the way ahead while held, using its charge. Recharge it in a battery charger.
+
 ## Improved Flashlight
 
 <ItemImage id="eln:improved_flashlight" />
@@ -403,12 +427,16 @@ Discharge power: 20.0W
 Stored Energy: 0J (0%)  
 State: Off  
 
+Lights the way ahead while held, using its charge. Recharge it in a battery charger.
+
 ## Portable Electrical Mining Drill
 
 <ItemImage id="eln:portable_electrical_mining_drill" />
 
 Stored energy: 0J (0%)  
 Opens holes. Right-click to open smaller holes.  
+
+Mines what a diamond pickaxe mines, as fast, on charge instead of durability. Recharge it in a battery charger. It cannot be enchanted.
 
 ## Portable Electrical Axe
 
@@ -425,6 +453,8 @@ Charge power: 125W
 Discharge power: 250W  
 Stored energy: 0J (0%)  
 
+Stores energy for portable things such as the watch and the X-Ray scanner, and charges them in your inventory. Recharge it in a battery charger. A pack holds four times as much.
+
 ## Portable Battery Pack
 
 <ItemImage id="eln:portable_battery_pack" />
@@ -432,6 +462,8 @@ Stored energy: 0J (0%)
 Charge power: 500W  
 Discharge power: 1.00kW  
 Stored energy: 0J (0%)  
+
+Four times the energy and power of a portable battery.
 
 ## Portable Capacitor
 
@@ -441,6 +473,8 @@ Charge power: 2.00kW
 Discharge power: 2.00kW  
 Stored energy: 0J (0%)  
 
+Like a portable battery, it charges portable things, but holds less and gives it much faster. Recharge it in a battery charger.
+
 ## Portable Capacitor Pack
 
 <ItemImage id="eln:portable_condensator_pack" />
@@ -449,9 +483,13 @@ Charge power: 8.00kW
 Discharge power: 8.00kW  
 Stored energy: 0J (0%)  
 
+Four times the energy and power of a portable capacitor.
+
 ## X-Ray Scanner
 
 <ItemImage id="eln:x_ray_scanner" />
 
 Discharge power: 300W  
 Stored energy: 20.0kJ (20%)  
+
+Shows the ores in front of you, through the ground. It runs on its charge: recharge it in a battery charger, or from charged portable batteries in your inventory. Breaking blocks with it cracks its screen, until it stops working.
