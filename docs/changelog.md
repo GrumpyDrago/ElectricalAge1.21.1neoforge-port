@@ -1,4 +1,4 @@
-## Unreleased
+## 2.0.0-testing.14
 
 - Battery containers give their energy at a rate set by their chemistry, as grid batteries are built; their energy is
   unchanged. Nickel-cadmium 13 kW for 6 minutes (short bursts, backup), LiFePO4 18 kW for 10 minutes, lithium-ion
