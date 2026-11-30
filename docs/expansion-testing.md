@@ -510,7 +510,7 @@ it is full. Grid-tie inverters (these and the six-node ones) scale their output 
 
 ## Cell packs (2.0.0-testing.7)
 
-Shared items in group 18, crafting parts only: six batteries make one, three make a battery container.
+Shared items in group 18, crafting parts only: nine batteries (3x3) make one, three make a battery container.
 
 Hybrid inverters are two blocks high (a ghost above), their cables on the bottom block. The wall ones have their back
 to a wall: they take the panels and battery on the floor at their left and right (LRDU towards `YN`), and the grid
@@ -676,3 +676,45 @@ Supply cables and busways carry `maskHeavyFeeder`; machines that only use power 
   within -30 %/+15 % of (50, 200, 800, 3200, 12.8k, 51.2k), and I·2Rs a block; orange past 5 %.
 - Removed: the Jade power graph (`PowerHistory`). Battery containers have no addon slot (their inventory is empty);
   their screen still says the BMS is built in.
+
+## Cable spools
+
+`CableSpoolDescriptor` (`item/CableSpool.kt`) is shared item 121:16 in `sharedItemStackOne`: one to a stack, since what
+it holds is on the stack (custom data `cable`, the cable's item id, and `metres`; its paint under `CableColour.KEY`).
+Placed cable is the ordinary cable, so nothing in a world depends on spools. The descriptor hooks added to
+`GenericItemUsingDamageDescriptor` (`displayName`, `barWidth`, `clickedOnSlot`, `clickedWith`) are forwarded by
+`SharedDescriptorItem` and work like the bundle's. `CableSpool.onPickup` (an `ItemEntityPickupEvent.Pre` handler)
+winds picked-up cable onto spools of its kind; `Player.totalItemsCarried` and `removeMultipleItems` count spools, so
+poles take lines from them. Machine slots still take loose cable: transformer windings count cables as turns.
+
+## Cable sizes and feeders
+
+Every power cable is a multiple of the cable of its voltage, in copper, current and cost, at the same drop at its
+rating (`electricalNominalPowerDropFactor`), so its resistance is the cable's divided by the multiple: light 1/2,
+heavy 2 (`ElectricalCableDescriptor.size` -1 and 1; six-node cables 32:5-6, 9-10, 13-14 and 17-18), supply cables
+`SixNodeRegistration.SUPPLY_FACTOR` (4) and busways `BUSWAY_FACTOR` (32). Their recipes take as many cables
+(`feedersCostTheirCopper` checks it). `Feeders.refuses` keeps heavy feeders off machines that only use power and off
+plain power cables, current cables, bundles and conduits (any `ElectricalCableElement` that is not a feeder or a signal
+cable); anything else joins them. Substations smooth the current their relays and oil model see over
+`SubstationElement.INRUSH_FILTER` (0.1 s), so energising a line does not trip them.
+
+## Machine rebalance
+
+Every machine's ports are sized to a cable class (see the cable sizes above), and `everyMachineHasACableForItsCurrent`
+checks the panel inputs of the MPPT controller and solar inverters too.
+
+- Battery containers: `TransparentNodeRegistration` gives each the energy of 27 cells times 1.1 (`bank`), over a time
+  at full power set by chemistry: nickel-cadmium 6 minutes, LiFePO4 10, lithium-ion 16, lead-acid 20
+  (`containersDischargeByChemistry`).
+- Solar: panel inputs up to 600 V (the 50 V MPPT controller 300 V), with about 1.2 times the output in panels at
+  their working voltage (`panelInputsReachTheirOutput` checks every inverter can reach its output from strings of
+  monocrystalline panels at their maximum power point); string combiner boxes 8 A a string. The central inverter is
+  60 kW, two inputs of 77 A.
+- Recombiner box (73:6): a `StringCombinerDescriptor` with four inputs and `wide`, two blocks wide (a ghost block to
+  its right). Inputs 1 and 2 are the left and back of its block; inputs 3 and 4 the back and right of the ghost block,
+  as ghost ports keyed (right, Down) and (right, Left), which no cable reaches on its own block. Out on an 800V busway
+  at its front. Model built by `script/blender_models/recombiner.py`; its icon is `textures/block/recombinerbox.png`.
+- Generator sets: `GeneratorSetDescriptor.efficiency` multiplies the electricity from fuel (small 1, medium 13/12,
+  large 7/6). The medium set (72:2) uses `model/gensetmedium`, the small set's model with a blue case and a 25 kW plate.
+- Step-up substation: 400 kW.
+

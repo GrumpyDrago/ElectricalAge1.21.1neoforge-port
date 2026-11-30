@@ -52,6 +52,9 @@ goes there, and whether a cable is on it. The colours are the same everywhere:
 Holding a machine bigger than one block, you see an outline of every block it will take where you look: green if it
 fits, red if not, with the reason above the hotbar.
 
+Machines, cables and parts go against any full, solid face: a full block, a top or double slab, an upside-down stair
+or glass. Not a bottom slab, whose surface is half a block down: they would float over it.
+
 ## Powering other mods
 
 The **energy exporter** turns the grid's power into Forge Energy for the machines beside it: an Applied Energistics 2
@@ -72,6 +75,13 @@ with their load; inverters whine as they work. A loud substation is a busy one.
   sheet of paper from your inventory. Jade, SCADA and the grid map show it. An empty label takes one off, for free.
 - **Cable colours**: sneak and scroll with cables in hand to pick the colour they are placed in, as if painted with a
   brush; the cable router lays them in it too.
+- **Cable sizes**: each voltage has a light cable (half the current), the cable, and a heavy one (twice the current).
+  Supply cables (four times) and busways feed breaker boxes and big machines; see [breaker boxes](breaker-boxes.md).
+- **Cable spools**: a spool holds 256 m of one cable in a single slot. Click cable onto it to wind it on (an empty
+  spool takes any cable), and right-click it onto an empty slot to take a stack off. Use it to lay its cable, a metre a
+  block; the cable router lays from a spool in your other hand, and poles take their lines from it. Cable of its kind
+  that you pick up, such as a run you broke, winds back onto it, and what does not fit goes in your inventory as
+  usual. Sneak and scroll with it to pick its colour, as with cable.
 - **Wiring overlay**: hold a cable, and the ports of the machines and parts around you light up in their colours.
 - **Whole circuit**: sneak and use a cable with an empty hand, and every block of its circuit is outlined for a few
   seconds.

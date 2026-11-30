@@ -305,7 +305,7 @@ The Auto Miner lowers it into its shaft as it digs, and pulls it up again when d
 
 <ItemImage id="eln:lifepo4_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -314,7 +314,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:lead_acid_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -323,7 +323,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:nickel_cadmium_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -332,7 +332,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:lithium_ion_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -341,7 +341,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:capacity_oriented_lifepo4_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -350,7 +350,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:current_oriented_lifepo4_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -359,7 +359,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:life_oriented_lifepo4_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -368,7 +368,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:capacity_oriented_lead_acid_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -377,7 +377,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:current_oriented_lead_acid_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -386,7 +386,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:life_oriented_lead_acid_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -395,7 +395,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:capacity_oriented_nickel_cadmium_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -404,7 +404,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:current_oriented_nickel_cadmium_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -413,7 +413,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:life_oriented_nickel_cadmium_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -422,7 +422,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:capacity_oriented_lithium_ion_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -431,7 +431,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:current_oriented_lithium_ion_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).
@@ -440,7 +440,7 @@ More: [batteries](batteries.md).
 
 <ItemImage id="eln:life_oriented_lithium_ion_cell_pack" />
 
-Six batteries wired and strapped together.  
+Nine batteries wired and strapped together.  
 A part for battery containers: it cannot be placed.  
 
 More: [batteries](batteries.md).

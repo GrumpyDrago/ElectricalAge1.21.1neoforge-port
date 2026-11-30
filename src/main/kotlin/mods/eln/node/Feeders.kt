@@ -1,11 +1,12 @@
 package mods.eln.node
 
 /**
- * Supply cables and busways are feeders: they join batteries, generators, inverters, transformers, substations,
- * breaker boxes and other cables, but not the machines that only use power, which take an ordinary cable.
+ * Heavy feeders (supply cables and busways) carry the power of a battery, generator or inverter to where it is shared
+ * out: breaker boxes, switchgear, transformers and substations. They do not join the machines that only use power, nor
+ * plain cables, so a load is always fed through something that protects or switches it, not straight off a feeder.
  */
 object Feeders {
-    /** Whether [element], a transparent or six node element, is a machine that only uses power. */
+    /** Whether [element], a transparent or six node element, refuses to be joined by a heavy feeder. */
     @JvmStatic
     fun refuses(element: Any?): Boolean = when (element) {
         is mods.eln.transparentnode.electricalmachine.ElectricalMachineElement,
@@ -25,8 +26,17 @@ object Feeders {
         is mods.eln.sixnode.lampsocket.LampSocketElement,
         is mods.eln.sixnode.batterycharger.BatteryChargerElement,
         is mods.eln.sixnode.powersocket.PowerSocketElement,
-        is mods.eln.sixnode.EmergencyLampElement -> true
+        is mods.eln.sixnode.EmergencyLampElement,
+        // Plain cables, of any size, and the current cables.
+        is mods.eln.sixnode.currentcable.CurrentCableElement -> true
+        // Plain power cables, bundles and conduits; feeders join each other.
+        is mods.eln.sixnode.electricalcable.ElectricalCableElement -> isPlainCable(element)
         else -> false
+    }
+
+    private fun isPlainCable(element: mods.eln.sixnode.electricalcable.ElectricalCableElement): Boolean {
+        val d = element.descriptor
+        return !d.heavyFeeder && !d.signalWire
     }
 
     /** The bit to add to the connection mask of [element]. */

@@ -41,6 +41,7 @@ object CableColour {
     /** Cables that can be painted: not bundles or conduits, whose lines are not picked by paint. */
     fun paintable(stack: ItemStack): Boolean {
         if (stack.isEmpty) return false
+        if (CableSpool.isSpool(stack)) return CableSpool.cable(stack, 1)?.let { paintable(it) } ?: false
         val d = Eln.sixNodeItem.getDescriptor(stack) ?: return false
         return d is ElectricalCableDescriptor && d !is PowerBundleCableDescriptor && d !is PowerConduitDescriptor
     }

@@ -37,7 +37,11 @@ A breaker box is a house's consumer unit: one supply in, eight circuits out, eac
 | | 50 V | 200 V | 800 V |
 | --- | --- | --- | --- |
 | Each line | 20 A | 10 A | 6.25 A |
-| Whole box | 8 kW | 16 kW | 40 kW |
+| All eight lines | 8 kW | 16 kW | 40 kW |
+| Its supply cable | 4 kW | 8 kW | 20 kW |
+
+Like a real consumer unit, a box is built for its circuits not all running flat out at once: its supply cable carries
+half of what all eight lines could. To run every line at full load, feed a 200 V or 800 V box with a busway.
 
 1. Feed the front of the box with the **supply cable** of its voltage; an ordinary cable only carries one line's worth.
 2. Run the **power conduit** of the same voltage from its back. Conduits join each other line for line.
@@ -65,20 +69,38 @@ they are, but conduits replace them: a bundle crafts into a conduit of its volta
 </Row>
 
 Bus duct: heavy copper bars in a steel case, for the machines bigger than a supply cable carries. Each is a single
-circuit, laid like a cable, and costs three supply cables of its voltage.
+circuit, laid like a cable, and costs eight supply cables of its voltage and an iron plate.
 
-| Cable | 50 V | 200 V | 800 V | 3.2 kV |
-| --- | --- | --- | --- | --- |
-| Supply cable | 8 kW | 16 kW | 40 kW | 120 kW |
-| Busway | | 50 kW | 250 kW | 1 MW |
+## Cable sizes
 
-Use them for the bigger battery containers (up to 108 kW at 800 V), the 800V hybrid inverters (50 kW), the panel inputs of the
-800V and central inverters and a string combiner's output (up to 180 A of panels in series, at up to 300 V: an 800V
-busway), and the high side of a step-up substation.
+Every cable costs copper in proportion to what it carries, and at its rating loses the same share of its voltage
+per block, whatever its size: a bigger cable is not better than the smaller ones it is made of, only more compact.
 
-Supply cables and busways are feeders: they join batteries, generators, inverters, transformers, substations,
-breaker boxes and other cables, but not the machines that only use power (furnaces, macerators and the other
-machines, lamps, sockets, chargers). Run an ordinary cable of the right voltage to those.
+| Cable | Copper | 50 V | 200 V | 800 V | 3.2 kV |
+| --- | --- | --- | --- | --- | --- |
+| Light cable | half a cable | 500 W | 1 kW | 2.5 kW | 7.5 kW |
+| Cable | 1 cable | 1 kW | 2 kW | 5 kW | 15 kW |
+| Heavy cable | 2 cables | 2 kW | 4 kW | 10 kW | 30 kW |
+| Supply cable | 4 cables | 4 kW | 8 kW | 20 kW | 60 kW |
+| Busway | 8 supply cables | | 64 kW | 160 kW | 480 kW |
+
+A cable splits into two light ones, and two light ones make a cable again; two cables and a rubber make a heavy one,
+and four cables and a rubber a supply cable. A cable carries up to 1.2 times its rating before it overheats.
+
+Use a busway for:
+- the current oriented LiFePO4 and nickel-cadmium battery containers (36 and 27 kW at 800 V);
+- the 800V hybrid inverters (40 kW);
+- the medium diesel generator set (25 kW at 800 V);
+- the panel inputs of the 800V hybrid inverters (100 A) and of the central solar inverter (77 A each);
+- a recombiner box's output (four string combiner boxes, up to 96 A).
+
+## Feeders
+
+Supply cables and busways are **feeders**: they carry the power of a battery, generator or inverter to where it is
+shared out. They join batteries, generators, inverters, transformers, substations, breaker boxes, switchgear, ground
+cables and each other, but **not plain cables** of any size, nor the machines that only use power (furnaces,
+macerators and the other machines, lamps, sockets, chargers). A load is always fed through a breaker box, a breaker,
+relay or switch from a feeder, never straight off it.
 
 ## Lockout/tagout
 

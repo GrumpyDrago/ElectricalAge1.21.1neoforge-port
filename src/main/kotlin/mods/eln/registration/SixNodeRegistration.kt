@@ -164,21 +164,21 @@ object SixNodeRegistration {
         run {
             val name = I18N.TR_NAME(I18N.Type.NONE, "MPPT Charge Controller")
             Eln.sixNodeItem.addDescriptor(0 + (81 shl 6), MpptControllerDescriptor(
-                name, Eln.obj.getObj("MpptController"), 300.0, 40.0, 60.0, Eln.LVU * 1.05
+                name, Eln.obj.getObj("MpptController"), 300.0, 20.0, 60.0, Eln.LVU * 1.05
             ))
         }
         // Solar inverters: the MPPT controller's tracking, feeding a fixed voltage instead of a battery.
         Eln.sixNodeItem.addDescriptor(1 + (81 shl 6), MpptControllerDescriptor(
             I18N.TR_NAME(I18N.Type.NONE, "200V Grid-Tie Solar Inverter"), Eln.obj.getObj("SolarInverter"),
-            300.0, 40.0, 25.0, Eln.MVU, Eln.MVU, true
+            600.0, 10.0, 20.0, Eln.MVU, Eln.MVU, true
         ))
         Eln.sixNodeItem.addDescriptor(2 + (81 shl 6), MpptControllerDescriptor(
             I18N.TR_NAME(I18N.Type.NONE, "800V Grid-Tie Solar Inverter"), Eln.obj.getObj("SolarInverter"),
-            300.0, 40.0, 7.5, Eln.HVU, Eln.HVU, true
+            600.0, 25.0, 12.5, Eln.HVU, Eln.HVU, true
         ))
         Eln.sixNodeItem.addDescriptor(3 + (81 shl 6), MpptControllerDescriptor(
             I18N.TR_NAME(I18N.Type.NONE, "200V Off-Grid Solar Inverter"), Eln.obj.getObj("SolarInverterOffGrid"),
-            300.0, 40.0, 25.0, Eln.MVU, Eln.MVU, false
+            600.0, 10.0, 20.0, Eln.MVU, Eln.MVU, false
         ))
         Eln.sixNodeItem.setCreativeTabForGroup(82, Eln.creativeTabSignalProcessing)
         run {
@@ -197,7 +197,8 @@ object SixNodeRegistration {
             Eln.sixNodeItem.addDescriptor(sub + (85 shl 6), mods.eln.sixnode.sign.WarningSignDescriptor(
                 sign.first, Eln.obj.getObj("WarningSign"), sign.second, mods.eln.sixnode.sign.WarningSigns.meaning(sign.second)))
         }
-        // Panel meters, added on the expansion-testing branch.
+        // Panel meters, added on the expansion-testing branch. Their tab first: items take it as they are added.
+        Eln.sixNodeItem.setCreativeTabForGroup(86, Eln.creativeTabSignalProcessing)
         Eln.sixNodeItem.addDescriptor(0 + (86 shl 6), mods.eln.sixnode.panelmeter.PanelMeterDescriptor(
             I18N.TR_NAME(I18N.Type.NONE, "Panel Voltmeter"), Eln.obj.getObj("PanelVoltmeter"), false))
         Eln.sixNodeItem.addDescriptor(1 + (86 shl 6), mods.eln.sixnode.panelmeter.PanelMeterDescriptor(
@@ -205,7 +206,6 @@ object SixNodeRegistration {
         Eln.sixNodeItem.addDescriptor(2 + (86 shl 6), mods.eln.sixnode.panelmeter.BatteryShuntDescriptor(
             I18N.TR_NAME(I18N.Type.NONE, "Battery Shunt Monitor"), Eln.obj.getObj("BatteryShunt")))
         Eln.sixNodeItem.setCreativeTabForGroup(84, Eln.creativeTabSignalProcessing)
-        Eln.sixNodeItem.setCreativeTabForGroup(86, Eln.creativeTabSignalProcessing)
         run {
             val name = I18N.TR_NAME(I18N.Type.NONE, "SCADA Monitor")
             Eln.sixNodeItem.addDescriptor(0 + (84 shl 6), mods.eln.sixnode.scada.ScadaMonitorDescriptor(name, Eln.obj.getObj("ScadaMonitor")))
@@ -253,9 +253,15 @@ object SixNodeRegistration {
     }
 
     /**
-     * Eight power lines in one cable, for 50, 200 and 800 V: each line like the cable of its voltage. And the supply
-     * cables of the breaker boxes, which carry eight times what that cable does.
+     * Eight power lines in one cable, for 50, 200 and 800 V: each line like the cable of its voltage. And the feeders:
+     * supply cables, which carry four times what the cable of their voltage does and cost four of them, and busways,
+     * which carry eight supply cables' worth and cost eight. Each loses what the cables it is made of would, so it is no
+     * better than those cables, only more compact.
      */
+    /** A supply cable carries this many of the cable of its voltage; a busway this many. Each costs as many. */
+    const val SUPPLY_FACTOR = 4.0
+    const val BUSWAY_FACTOR = 32.0
+
     private fun registerPowerBundleCable(id: Int) {
         fun bundle(sub: Int, name: String, sprite: String, voltage: Double, power: Double, drop: Double): PowerBundleCableDescriptor {
             val desc = PowerBundleCableDescriptor(name, CableRenderDescriptor("eln", "sprites/$sprite.png", 3.95f, 1.95f))
@@ -285,11 +291,11 @@ object SixNodeRegistration {
             return desc
         }
         Eln.instance.lowVoltageSupplyCableDescriptor = supply(3, I18N.TR_NAME(I18N.Type.NONE, "50V Supply Cable"),
-            Eln.LVU, Eln.instance.LVP() * 8, 0.2 / 20)
+            Eln.LVU, Eln.instance.LVP() * SUPPLY_FACTOR, 0.2 / 20)
         Eln.instance.mediumVoltageSupplyCableDescriptor = supply(4, I18N.TR_NAME(I18N.Type.NONE, "200V Supply Cable"),
-            Eln.MVU, Eln.instance.MVP() * 8, 0.10 / 20)
+            Eln.MVU, Eln.instance.MVP() * SUPPLY_FACTOR, 0.10 / 20)
         Eln.instance.highVoltageSupplyCableDescriptor = supply(5, I18N.TR_NAME(I18N.Type.NONE, "800V Supply Cable"),
-            Eln.HVU, Eln.instance.HVP() * 8, 0.025 * 5 / 4 / 20)
+            Eln.HVU, Eln.instance.HVP() * SUPPLY_FACTOR, 0.025 * 5 / 4 / 20)
         // Power conduits, which take over from the bundles: eight lines, and one picked for each machine on them.
         fun conduit(sub: Int, name: String, sprite: String, voltage: Double, power: Double, drop: Double) {
             // Drawn from its model (model/<sprite>/: a pipe and fittings), or as a cable from the sprite without one.
@@ -318,15 +324,15 @@ object SixNodeRegistration {
             )
             Eln.sixNodeItem.addDescriptor(sub + (id shl 6), desc)
         }
-        busway(10, I18N.TR_NAME(I18N.Type.NONE, "200V Busway"), "busway200", Eln.MVU, 50e3, 0.10 / 20)
-        busway(11, I18N.TR_NAME(I18N.Type.NONE, "800V Busway"), "busway800", Eln.HVU, 250e3, 0.025 * 5 / 4 / 20)
-        busway(12, I18N.TR_NAME(I18N.Type.NONE, "3200V Busway"), "busway3200", Eln.VVU, 1e6, 0.025 * 5 / 4 / 20 / 8)
+        busway(10, I18N.TR_NAME(I18N.Type.NONE, "200V Busway"), "busway200", Eln.MVU, Eln.instance.MVP() * BUSWAY_FACTOR, 0.10 / 20)
+        busway(11, I18N.TR_NAME(I18N.Type.NONE, "800V Busway"), "busway800", Eln.HVU, Eln.instance.HVP() * BUSWAY_FACTOR, 0.025 * 5 / 4 / 20)
+        busway(12, I18N.TR_NAME(I18N.Type.NONE, "3200V Busway"), "busway3200", Eln.VVU, Eln.instance.VVP() * BUSWAY_FACTOR, 0.025 * 5 / 4 / 20 / 8)
         // The bundles stay for the worlds that have them, but conduits replace them: no longer in the creative tab.
         for (b in listOf(Eln.instance.powerBundleCableDescriptor, Eln.instance.highVoltagePowerBundleCableDescriptor,
             Eln.instance.lowVoltagePowerBundleCableDescriptor)) b?.hideFromCreative()
         // For the low voltage side of a step-up substation.
         Eln.instance.veryHighVoltageSupplyCableDescriptor = supply(6, I18N.TR_NAME(I18N.Type.NONE, "3200V Supply Cable"),
-            Eln.VVU, Eln.instance.VVP() * 8, 0.025 * 5 / 4 / 20 / 8)
+            Eln.VVU, Eln.instance.VVP() * SUPPLY_FACTOR, 0.025 * 5 / 4 / 20 / 8)
     }
 
     private fun registerGround(id: Int) {
@@ -476,6 +482,38 @@ object SixNodeRegistration {
             desc.ElementClass = ElectricalSignalBusCableElement::class.java
             Eln.sixNodeItem.addDescriptor(subId + (id shl 6), desc)
         }
+
+        // Light and heavy cables, added on the expansion-testing branch: half and twice the copper of the cable of
+        // their voltage, so half and twice its current, at the same loss for their rating (twice and half its
+        // resistance). Each next to the cable of its voltage.
+        fun sized(sub: Int, name: String, render: CableRenderDescriptor, voltage: Double, power: Double, drop: Double,
+                  thermal: Double, description: String, size: Int) {
+            val d = ElectricalCableDescriptor(name, render, description, false).power()
+            d.size = size
+            d.setPhysicalConstantLikeNormalCable(
+                voltage, power, drop, voltage * 1.3, power * 1.2, thermal, Eln.cableWarmLimit,
+                -100.0, Eln.cableHeatingTime, Eln.cableThermalConductionTao
+            )
+            Eln.sixNodeItem.addDescriptor(sub + (id shl 6), d)
+        }
+        val light = "Half the copper: half the current, twice the loss per block."
+        val heavy = "Twice the copper: twice the current, half the loss per block."
+        sized(5, I18N.TR_NAME(I18N.Type.NONE, "Light Low Voltage Cable"),
+            CableRenderDescriptor("eln", "sprites/cable.png", 1.45f, 0.7f), Eln.LVU, Eln.instance.LVP() / 2, 0.2 / 20, 20.0, light, -1)
+        sized(6, I18N.TR_NAME(I18N.Type.NONE, "Heavy Low Voltage Cable"),
+            CableRenderDescriptor("eln", "sprites/cable.png", 2.45f, 1.2f), Eln.LVU, Eln.instance.LVP() * 2, 0.2 / 20, 20.0, heavy, 1)
+        sized(9, I18N.TR_NAME(I18N.Type.NONE, "Light Medium Voltage Cable"),
+            CableRenderDescriptor("eln", "sprites/cable.png", 2.2f, 0.75f), Eln.MVU, Eln.instance.MVP() / 2, 0.10 / 20, 30.0, light, -1)
+        sized(10, I18N.TR_NAME(I18N.Type.NONE, "Heavy Medium Voltage Cable"),
+            CableRenderDescriptor("eln", "sprites/cable.png", 3.45f, 1.2f), Eln.MVU, Eln.instance.MVP() * 2, 0.10 / 20, 30.0, heavy, 1)
+        sized(13, I18N.TR_NAME(I18N.Type.NONE, "Light High Voltage Cable"),
+            CableRenderDescriptor("eln", "sprites/cable.png", 2.95f, 1.45f), Eln.HVU, Eln.instance.HVP() / 2, 0.025 * 5 / 4 / 20, 40.0, light, -1)
+        sized(14, I18N.TR_NAME(I18N.Type.NONE, "Heavy High Voltage Cable"),
+            CableRenderDescriptor("eln", "sprites/cable.png", 4.45f, 2.2f), Eln.HVU, Eln.instance.HVP() * 2, 0.025 * 5 / 4 / 20, 40.0, heavy, 1)
+        sized(17, I18N.TR_NAME(I18N.Type.NONE, "Light Very High Voltage Cable"),
+            CableRenderDescriptor("eln", "sprites/cableVHV.png", 2.95f, 1.45f), Eln.VVU, Eln.instance.VVP() / 2, 0.025 * 5 / 4 / 20 / 8, 40.0, light, -1)
+        sized(18, I18N.TR_NAME(I18N.Type.NONE, "Heavy Very High Voltage Cable"),
+            CableRenderDescriptor("eln", "sprites/cableVHV.png", 4.45f, 2.2f), Eln.VVU, Eln.instance.VVP() * 2, 0.025 * 5 / 4 / 20 / 8, 40.0, heavy, 1)
     }
 
     private fun registerCurrentCables(id: Int) {

@@ -1,0 +1,17 @@
+# The pivots of the breaker handles, made by script/blender_models/recombiner.py
+o handle0
+f originX -0.2720
+f originY -0.0400
+f originZ -0.1200
+o handle1
+f originX -0.2720
+f originY -0.0400
+f originZ 0.2000
+o handle2
+f originX -0.2720
+f originY -0.0400
+f originZ 0.5200
+o handle3
+f originX -0.2720
+f originY -0.0400
+f originZ 0.8400

@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-28T15:30:13.8526311	Electrical Age assets and data
+// 1.21.1	2026-11-29T23:39:27.7773193	Electrical Age assets and data
 f9e1fbf3c707c65831b94091f76012c25d9274d4 assets/eln/blockstates/arc_clay_block.json
 728a176cb7d6580d79a788dad0cb2a8c02782b5a assets/eln/blockstates/arc_metal_block.json
 3f3711dc8a63efa9eac0ed4942886027c0f1f674 assets/eln/blockstates/cinnabar_ore.json
@@ -132,6 +132,7 @@ bb0542bd187b33f1ea919f0d67075403f5478e19 assets/eln/models/item/big_fuel_burner.
 4a0eef19be6e684726baa5c3fe07352a27f1049e assets/eln/models/item/blue_brush.json
 7d081a933d9ee70d77df07e7ceb69bea6a6d2edf assets/eln/models/item/brown_brush.json
 262426a17a8e955677a68ea7f390255229b4373b assets/eln/models/item/cable_router.json
+997b7907af28e7ed381a196dd8a001fa368510f5 assets/eln/models/item/cable_spool.json
 5f41f372ed7dfab8ebb5769fedd70d449ca775df assets/eln/models/item/canister_of_arc_water.json
 bf17c0dd430f56b7be618c40ea04c59475064eb1 assets/eln/models/item/canister_of_water.json
 ee4b2a763dbd48f7d985c30066262698a32eb22f assets/eln/models/item/capacity_oriented_battery.json
@@ -257,6 +258,10 @@ edd3603df8000ddb7c60582bf8c87179ca7d2769 assets/eln/models/item/gray_brush.json
 c7b6c6c134aeb6f41240a068eaa53abe3957a59c assets/eln/models/item/grid_map.json
 d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/grid_switch.json
 63a5eada3728c858443baee1eb0996fe3c5ab3c3 assets/eln/models/item/ground_cable.json
+d09a1d9f93d5d4cf07ee564aed50755f2b28da58 assets/eln/models/item/heavy_high_voltage_cable.json
+c0711e4472dd16815124917de363df942fe82b75 assets/eln/models/item/heavy_low_voltage_cable.json
+3f476b4b4e4b369255dc8e56b039a76970a4086c assets/eln/models/item/heavy_medium_voltage_cable.json
+9cadf422a9db6dd24d05f4b5cac0963ce51d56a2 assets/eln/models/item/heavy_very_high_voltage_cable.json
 6faea81ae798a644ef3af040463326ebc33e38e0 assets/eln/models/item/heavy_winding.json
 ce84b5bef16a6829db5f7dba77bc71cae46d62ef assets/eln/models/item/high_current_cable.json
 c8f890cf189db2cf232121cd798d21d82b386fc6 assets/eln/models/item/high_current_relay.json
@@ -323,6 +328,10 @@ ea465d76ee24106b17e22b361321d4b8a0185ba3 assets/eln/models/item/life_oriented_li
 738fab718e8c4107be547a0f787ab29c66407cf2 assets/eln/models/item/life_oriented_nickel_cadmium_battery_container.json
 246d8afae5975787aa5540717756bd81a0300d7c assets/eln/models/item/life_oriented_nickel_cadmium_cell_pack.json
 aaaa03f185d9f1ebb3fc0d228e1aaab87fd91820 assets/eln/models/item/light_blue_brush.json
+f8f8fba5f1e56ac2dae95f55955e3bd9ceadd320 assets/eln/models/item/light_high_voltage_cable.json
+be0de00a74c7227afd98dc8924dbed70a68f77ba assets/eln/models/item/light_low_voltage_cable.json
+0c44da595ecfaf6aa8e6a0c167c2cd0be1c7cb8d assets/eln/models/item/light_medium_voltage_cable.json
+af4162f849aaa37e5a884f6d7c2003b4038c1b3d assets/eln/models/item/light_very_high_voltage_cable.json
 0ca111f1cfd0df6810e529a2e6319a2728d7932d assets/eln/models/item/lime_brush.json
 7626c44843c3a88712f8dee3e1218c731904a7c3 assets/eln/models/item/lithium_ion_battery.json
 dcd6ec8b7d4f92cdb456ffcb3c2d4f59429fdb45 assets/eln/models/item/lithium_ion_battery_container.json
@@ -344,6 +353,7 @@ a12f730f78f9572f49815f8d11a0a369390572b3 assets/eln/models/item/machine_block.js
 7bd9fa9f2966a843b4e87d19d964b5978f0d10b8 assets/eln/models/item/magenta_brush.json
 4df720fabf0ccfa0d9916dc40a218a2887f8e98b assets/eln/models/item/medium_current_cable.json
 3ca295362046a12a24db11704f81600216b62dae assets/eln/models/item/medium_current_relay.json
+d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/medium_diesel_generator.json
 8d3f2545deda49fc602ddefe74b3f16c3f9e6e2f assets/eln/models/item/medium_fuel_burner.json
 0eb7f709bbeff18533133ed231718452f7e623a2 assets/eln/models/item/medium_power_receiver_antenna.json
 f698c57d92e9cb2cbe8d0605f006d70b4d74ffe0 assets/eln/models/item/medium_power_transmitter_antenna.json
@@ -411,6 +421,7 @@ f76a038e8bdc79d5caa56d802dd516202844e616 assets/eln/models/item/portable_battery
 6069ac00fbfafd4ba55507ce9d03fd6d8fa845a1 assets/eln/models/item/purple_brush.json
 caa72c8b842310e55616a253ab9ad34088f4fb8d assets/eln/models/item/radial_motor.json
 d29c1174290aabcfcfaf43a8b87a8d5de843e124 assets/eln/models/item/recloser_pole.json
+21de83f34dc1450cfd0770a782de14346009d32f assets/eln/models/item/recombiner_box.json
 41b15a93f39a6d5af75d9e821538fd16ce832133 assets/eln/models/item/redstone_to_voltage_converter.json
 e96c4377dc82065e1971543ad22e40ed75a58044 assets/eln/models/item/red_brush.json
 cc2b44595cc7712d4e3f74e9707f98ee1cc36063 assets/eln/models/item/reinforced_shaft.json
@@ -528,7 +539,7 @@ d12407a2267926b0657fbf9802470a8507095512 assets/eln/models/item/wireless_signal_
 ff56d4b48b5a5bfb9fcea5cdda552c49622161b5 assets/eln/models/item/wireless_signal_repeater.json
 b2a0fe0010854bf4854603ad0c659b886bf5f975 assets/eln/models/item/wireless_signal_transmitter.json
 d71029a335dd792879b3ed012d3c308f8baef46b assets/eln/models/item/wireless_switch.json
-65c1d03dfa1df874200d3ed6e7d8b984496a8187 assets/eln/models/item/wire_cutter.json
+085a872246487798fe9f5248a30582e45fae5352 assets/eln/models/item/wire_cutter.json
 5e5a8a45bb38425a5aaf868a74b2cd7abd53c119 assets/eln/models/item/wrench.json
 0eb16d069160251b5ba1e45094f252c202f77b6d assets/eln/models/item/xnor_chip.json
 5333ee5beb44f02800888cc4410c4ee91e45898f assets/eln/models/item/xor_chip.json

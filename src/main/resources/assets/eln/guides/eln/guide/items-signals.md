@@ -679,6 +679,39 @@ Samples at the rate of the simulation.
 
 More: [instruments](instruments.md).
 
+## Panel Voltmeter
+
+<ItemImage id="eln:panel_voltmeter" />
+
+Measures the voltage of the cable  
+at its front, from ground.  
+Use it with an empty hand to change its range.  
+
+More: [instruments](instruments.md).
+
+## Panel Ammeter
+
+<ItemImage id="eln:panel_ammeter" />
+
+Measures the current through it:  
+front in, back out.  
+Use it with an empty hand to change its range.  
+
+More: [instruments](instruments.md).
+
+## Battery Shunt Monitor
+
+<ItemImage id="eln:battery_shunt_monitor" />
+
+Goes in a battery bank's + or - line:  
+the batteries at its front, everything else  
+at its back. It shows the bank's charge,  
+current, time left and energy today.  
+Left: state of charge signal.  
+Use it with an empty hand for a reading.  
+
+More: [batteries](batteries.md).
+
 ## SCADA Monitor
 
 <ItemImage id="eln:scada_monitor" />

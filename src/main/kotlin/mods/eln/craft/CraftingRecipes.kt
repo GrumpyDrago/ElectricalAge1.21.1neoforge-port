@@ -1266,7 +1266,6 @@ object CraftingRecipes {
         )
 
         val medium = findItemStack("Medium Voltage Cable")
-        addRecipe(Eln.findItemStack("3200V Supply Cable", 2), "CRC", "CRC", 'C', findItemStack("Very High Voltage Cable"), 'R', "itemRubber")
         val protection = findItemStack("Overcurrent Protection Relay")
         addRecipe(
             findItemStack("SCADA Monitor"), "GGG", "GAG", "III", 'G', ItemStack(Blocks.GLASS_PANE), 'A', Eln.dictAdvancedChip,
@@ -1285,9 +1284,11 @@ object CraftingRecipes {
         addRecipe(findItemStack("Label Gun"), "IP ", "ICI", " I ", 'I', ItemStack(Items.IRON_INGOT), 'P', ItemStack(Items.PAPER),
             'C', Eln.dictCheapChip)
         addRecipe(findItemStack("Wire Cutter"), "I I", " I ", "R R", 'I', ItemStack(Items.IRON_INGOT), 'R', "itemRubber")
+        // A spool: two wooden flanges on an iron hub.
+        addRecipe(findItemStack("Cable Spool"), "P", "I", "P", 'P', "plankWood", 'I', ItemStack(Items.IRON_INGOT))
         addRecipe(findItemStack("Hook Stick"), "  W", " S ", "S  ", 'W', "itemRubber", 'S', ItemStack(Items.STICK))
         addRecipe(Eln.findItemStack("Cutout Fuse", 4), "G", "C", "G", 'G', ItemStack(Blocks.GLASS), 'C', "ingotCopper")
-        // Containers are expensive: six batteries make a cell pack, and four cell packs a container, one for each block.
+        // Containers are expensive: nine batteries make a cell pack, and three cell packs a container.
         for ((container, pack, battery) in listOf(
             Triple("Battery Container", "LiFePO4 Cell Pack", "LiFePO4 Battery"),
             Triple("Lead-Acid Battery Container", "Lead-Acid Cell Pack", "Lead-Acid Battery"),
@@ -1306,8 +1307,8 @@ object CraftingRecipes {
             Triple("Current Oriented Lithium-Ion Battery Container", "Current Oriented Lithium-Ion Cell Pack", "Current Oriented Lithium-Ion Battery"),
             Triple("Life Oriented Lithium-Ion Battery Container", "Life Oriented Lithium-Ion Cell Pack", "Life Oriented Lithium-Ion Battery"),
         )) {
-            addRecipe(findItemStack(pack), "BB", "BB", "BB", 'B', findItemStack(battery))
-            addRecipe(findItemStack(container), "PPP", "SMS", "IPI", 'P', findItemStack(pack),
+            addRecipe(findItemStack(pack), "BBB", "BBB", "BBB", 'B', findItemStack(battery))
+            addRecipe(findItemStack(container), "PPP", "SMS", "III", 'P', findItemStack(pack),
                 'S', findItemStack("800V Supply Cable"), 'M', findItemStack("Battery Management System"), 'I', "plateIron")
         }
         val mppt = findItemStack("MPPT Charge Controller")
@@ -1322,6 +1323,9 @@ object CraftingRecipes {
         addShapelessRecipe(findItemStack("200V Hybrid Inverter"), findItemStack("200V Wall Hybrid Inverter"))
         addShapelessRecipe(findItemStack("800V Wall Hybrid Inverter"), findItemStack("800V Hybrid Inverter"))
         addShapelessRecipe(findItemStack("800V Hybrid Inverter"), findItemStack("800V Wall Hybrid Inverter"))
+        // Two combiner boxes' breakers and a busway out, in a bigger case.
+        addRecipe(findItemStack("Recombiner Box"), "PPP", "CBC", "PPP", 'P', "plateIron",
+            'C', findItemStack("String Combiner Box"), 'B', findItemStack("800V Busway"))
         addRecipe(findItemStack("String Combiner Box"), "BBB", "ICI", 'B', findItemStack("Electrical Breaker"),
             'I', "plateIron", 'C', findItemStack("Medium Voltage Cable"))
         addRecipe(findItemStack("Central Solar Inverter"), "GGG", "ACA", "SMS", 'G', findItemStack("800V Grid-Tie Solar Inverter"),
@@ -1337,8 +1341,13 @@ object CraftingRecipes {
             findItemStack("Small Diesel Generator"), "III", "FAC", "III", 'I', "plateIron", 'F', findItemStack("200V Fuel Generator"),
             'A', Eln.dictAdvancedChip, 'C', findItemStack("High Voltage Cable")
         )
+        // Each size takes two of the one below, as it gives about twice its power.
         addRecipe(
-            findItemStack("Large Diesel Generator"), "SSS", "GAG", "SVS", 'S', "plateIron", 'G', findItemStack("Small Diesel Generator"),
+            findItemStack("Medium Diesel Generator"), "SSS", "GAG", "SBS", 'S', "plateIron", 'G', findItemStack("Small Diesel Generator"),
+            'A', Eln.dictAdvancedChip, 'B', findItemStack("800V Busway")
+        )
+        addRecipe(
+            findItemStack("Large Diesel Generator"), "SSS", "GAG", "SVS", 'S', "plateIron", 'G', findItemStack("Medium Diesel Generator"),
             'A', Eln.dictAdvancedChip, 'V', findItemStack("3200V Supply Cable")
         )
         // Signs: an iron plate and a dye.
@@ -1362,10 +1371,10 @@ object CraftingRecipes {
             findItemStack("200V Breaker Box"), "IBI", "BCB", "IBI", 'I', "plateIron", 'B', findItemStack("Electrical Breaker"),
             'C', medium
         )
-        // Busways: supply cables laid together in a steel case.
-        addRecipe(findItemStack("200V Busway"), "III", "SSS", "III", 'I', "plateIron", 'S', findItemStack("200V Supply Cable"))
-        addRecipe(findItemStack("800V Busway"), "SSS", "III", "SSS", 'I', "plateIron", 'S', findItemStack("800V Supply Cable"))
-        addRecipe(findItemStack("3200V Busway"), "SSS", "III", "SSS", 'I', "plateIron", 'S', findItemStack("3200V Supply Cable"))
+        // Busways: eight supply cables laid together in a steel case, as they carry eight supply cables' worth.
+        for (v in listOf("200V", "800V", "3200V")) {
+            addRecipe(findItemStack("$v Busway"), "SSS", "SIS", "SSS", 'I', "plateIron", 'S', findItemStack("$v Supply Cable"))
+        }
         // Panel meters: a multimeter's movement in a panel case.
         addRecipe(findItemStack("Panel Voltmeter"), " G ", "IMI", " C ", 'G', ItemStack(Items.GLASS_PANE), 'I', "plateIron",
             'M', findItemStack("MultiMeter"), 'C', findItemStack("Low Voltage Cable"))
@@ -1383,10 +1392,14 @@ object CraftingRecipes {
             addRecipe(Eln.findItemStack(conduit, 2), "III", "CCC", "III", 'I', "plateIron", 'C', findItemStack(cable))
             addShapelessRecipe(findItemStack(conduit), findItemStack(bundle))
         }
-        // Supply cables: four cables of their voltage twisted together, in rubber.
-        for ((supply, cable) in listOf("50V Supply Cable" to "Low Voltage Cable", "200V Supply Cable" to "Medium Voltage Cable",
-            "800V Supply Cable" to "High Voltage Cable")) {
-            addRecipe(Eln.findItemStack(supply, 2), "CRC", "CRC", 'C', findItemStack(cable), 'R', "itemRubber")
+        // Supply cables: four cables of their voltage twisted together, in rubber, as they carry four cables' worth.
+        // Light and heavy cables: a cable split in two, and two laid together in rubber; two light ones make a cable.
+        for ((voltage, cable) in listOf("50V" to "Low Voltage Cable", "200V" to "Medium Voltage Cable",
+            "800V" to "High Voltage Cable", "3200V" to "Very High Voltage Cable")) {
+            addRecipe(findItemStack("$voltage Supply Cable"), "C C", "CRC", 'C', findItemStack(cable), 'R', "itemRubber")
+            addShapelessRecipe(Eln.findItemStack("Light $cable", 2), findItemStack(cable))
+            addShapelessRecipe(findItemStack(cable), findItemStack("Light $cable"), findItemStack("Light $cable"))
+            addShapelessRecipe(findItemStack("Heavy $cable"), findItemStack(cable), findItemStack(cable), "itemRubber")
         }
         addRecipe(
             findItemStack("50V Breaker Box"), "IBI", "BCB", "IBI", 'I', "plateIron", 'B', findItemStack("Electrical Breaker"),

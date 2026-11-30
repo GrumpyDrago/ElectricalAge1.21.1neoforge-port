@@ -118,6 +118,9 @@ object TransparentNodeRegistration {
         Eln.transparentNodeItem.setCreativeTabForGroup(69, Eln.creativeTabLighting)
         Eln.transparentNodeItem.setCreativeTabForGroup(70, Eln.creativeTabMachines)
         Eln.transparentNodeItem.setCreativeTabForGroup(71, Eln.creativeTabPowerElectronics)
+        // Generator sets, inverters and combiner boxes (expansion-testing).
+        Eln.transparentNodeItem.setCreativeTabForGroup(72, Eln.creativeTabPowerElectronics)
+        Eln.transparentNodeItem.setCreativeTabForGroup(73, Eln.creativeTabPowerElectronics)
         Eln.transparentNodeItem.setCreativeTabForGroup(96, Eln.creativeTabPowerElectronics)
         Eln.transparentNodeItem.setCreativeTabForGroup(117, Eln.creativeTabSignalProcessing)
         Eln.transparentNodeItem.setCreativeTabForGroup(123, Eln.creativeTabPowerElectronics)
@@ -1116,7 +1119,7 @@ object TransparentNodeRegistration {
         chemistry(11, TR_NAME(I18N.Type.NONE, "LiFePO4 Battery"), BatteryChemistry.LITHIUM_IRON_PHOSPHATE, 3.0, 1.0, 0.97, 6.0, 90.0)
 
         // The battery container, added on the expansion-testing branch: a grid-scale LiFePO4 bank at 800 V, four blocks
-        // long and two high, with liquid cooling and a BMS built in. 100 kW for about 12 minutes.
+        // long and two high, with liquid cooling and a BMS built in. 18 kW for ten minutes.
         // The other containers are the same LiFePO4 one's multiples of their chemistry, like the batteries, and its
         // variants keep 800 V (a grid tier): capacity trades power for time, current time for power, life never wears.
         fun container(
@@ -1140,41 +1143,46 @@ object TransparentNodeRegistration {
             desc.ghostGroup = g
             transparentNodeItem.addDescriptor(sub + (id shl 6), desc)
         }
-        // A container is worth three times the 24 cells of its four cell packs, one for each block of its length, in
-        // power and in energy: the cells' own power and discharge time, times 72.
+        // A container holds the energy of its 27 cells (three cell packs of nine) and a tenth more. Its built-in BMS sets
+        // how fast it gives it, by chemistry, as grid batteries are made: nickel-cadmium for short hard bursts (6
+        // minutes at full power), LiFePO4 the all-rounder (10), lithium-ion for long storage (16), lead-acid cheap and
+        // slow (20).
+        val cells = 27 * 1.1
+        /** The power that empties a container of cells of [cellPower] W for [cellTime] s in [minutes]. */
+        fun bank(cellPower: Double, cellTime: Double, minutes: Double) = cellPower * cellTime * cells / (minutes * 60)
         val lfp = BatteryChemistry.LITHIUM_IRON_PHOSPHATE
-        container(28, TR_NAME(I18N.Type.NONE, "Battery Container"), lfp, "container", 54e3, 480.0, 0.97, 6.0, 90.0)
+        container(28, TR_NAME(I18N.Type.NONE, "Battery Container"), lfp, "container", bank(750.0, 480.0, 10.0), 600.0, 0.97, 6.0, 90.0)
         container(29, TR_NAME(I18N.Type.NONE, "Lead-Acid Battery Container"), BatteryChemistry.LEAD_ACID, "container_leadacid",
-            27e3, 576.0, 0.9, 1.5, 60.0)
+            bank(375.0, 576.0, 20.0), 1200.0, 0.9, 1.5, 60.0)
         container(30, TR_NAME(I18N.Type.NONE, "Nickel-Cadmium Battery Container"), BatteryChemistry.NICKEL_CADMIUM, "container_nicd",
-            36e3, 324.0, 0.93, 4.0, 70.0)
+            bank(500.0, 321.6, 6.0), 360.0, 0.93, 4.0, 70.0)
         container(31, TR_NAME(I18N.Type.NONE, "Lithium-Ion Battery Container"), BatteryChemistry.LITHIUM_ION, "container_liion",
-            36e3, 720.0, 0.97, 2.0, 130.0)
-        container(32, TR_NAME(I18N.Type.NONE, "Capacity Oriented Battery Container"), lfp, "container", 54e3, 480.0, 0.97, 6.0, 90.0,
+            bank(500.0, 720.0, 16.0), 960.0, 0.97, 2.0, 130.0)
+        container(32, TR_NAME(I18N.Type.NONE, "Capacity Oriented Battery Container"), lfp, "container", bank(750.0, 480.0, 10.0), 600.0, 0.97, 6.0, 90.0,
             Variant.CAPACITY)
-        container(33, TR_NAME(I18N.Type.NONE, "Current Oriented Battery Container"), lfp, "container", 54e3, 480.0, 0.97, 6.0, 90.0,
+        container(33, TR_NAME(I18N.Type.NONE, "Current Oriented Battery Container"), lfp, "container", bank(750.0, 480.0, 10.0), 600.0, 0.97, 6.0, 90.0,
             Variant.CURRENT)
-        container(34, TR_NAME(I18N.Type.NONE, "Life Oriented Battery Container"), lfp, "container", 54e3, 480.0, 0.97, 6.0, 90.0,
+        container(34, TR_NAME(I18N.Type.NONE, "Life Oriented Battery Container"), lfp, "container", bank(750.0, 480.0, 10.0), 600.0, 0.97, 6.0, 90.0,
             Variant.LIFE)
         // The variants of the other chemistries too.
         container(35, TR_NAME(I18N.Type.NONE, "Capacity Oriented Lead-Acid Battery Container"), BatteryChemistry.LEAD_ACID, "container_leadacid",
-            27e3, 576.0, 0.9, 1.5, 60.0, Variant.CAPACITY)
+            bank(375.0, 576.0, 20.0), 1200.0, 0.9, 1.5, 60.0, Variant.CAPACITY)
         container(36, TR_NAME(I18N.Type.NONE, "Current Oriented Lead-Acid Battery Container"), BatteryChemistry.LEAD_ACID, "container_leadacid",
-            27e3, 576.0, 0.9, 1.5, 60.0, Variant.CURRENT)
+            bank(375.0, 576.0, 20.0), 1200.0, 0.9, 1.5, 60.0, Variant.CURRENT)
         container(37, TR_NAME(I18N.Type.NONE, "Life Oriented Lead-Acid Battery Container"), BatteryChemistry.LEAD_ACID, "container_leadacid",
-            27e3, 576.0, 0.9, 1.5, 60.0, Variant.LIFE)
+            bank(375.0, 576.0, 20.0), 1200.0, 0.9, 1.5, 60.0, Variant.LIFE)
         container(38, TR_NAME(I18N.Type.NONE, "Capacity Oriented Nickel-Cadmium Battery Container"), BatteryChemistry.NICKEL_CADMIUM, "container_nicd",
-            36e3, 324.0, 0.93, 4.0, 70.0, Variant.CAPACITY)
+            bank(500.0, 321.6, 6.0), 360.0, 0.93, 4.0, 70.0, Variant.CAPACITY)
         container(39, TR_NAME(I18N.Type.NONE, "Current Oriented Nickel-Cadmium Battery Container"), BatteryChemistry.NICKEL_CADMIUM, "container_nicd",
-            36e3, 324.0, 0.93, 4.0, 70.0, Variant.CURRENT)
+            bank(500.0, 321.6, 6.0), 360.0, 0.93, 4.0, 70.0, Variant.CURRENT)
         container(40, TR_NAME(I18N.Type.NONE, "Life Oriented Nickel-Cadmium Battery Container"), BatteryChemistry.NICKEL_CADMIUM, "container_nicd",
-            36e3, 324.0, 0.93, 4.0, 70.0, Variant.LIFE)
+            bank(500.0, 321.6, 6.0), 360.0, 0.93, 4.0, 70.0, Variant.LIFE)
         container(41, TR_NAME(I18N.Type.NONE, "Capacity Oriented Lithium-Ion Battery Container"), BatteryChemistry.LITHIUM_ION, "container_liion",
-            36e3, 720.0, 0.97, 2.0, 130.0, Variant.CAPACITY)
+            bank(500.0, 720.0, 16.0), 960.0, 0.97, 2.0, 130.0, Variant.CAPACITY)
         container(42, TR_NAME(I18N.Type.NONE, "Current Oriented Lithium-Ion Battery Container"), BatteryChemistry.LITHIUM_ION, "container_liion",
-            36e3, 720.0, 0.97, 2.0, 130.0, Variant.CURRENT)
+            bank(500.0, 720.0, 16.0), 960.0, 0.97, 2.0, 130.0, Variant.CURRENT)
         container(43, TR_NAME(I18N.Type.NONE, "Life Oriented Lithium-Ion Battery Container"), BatteryChemistry.LITHIUM_ION, "container_liion",
-            36e3, 720.0, 0.97, 2.0, 130.0, Variant.LIFE)
+            bank(500.0, 720.0, 16.0), 960.0, 0.97, 2.0, 130.0, Variant.LIFE)
 
         // The four variants of the classic batteries, for each chemistry: the same multiples of their own
         // chemistry as the classic ones are of the cost oriented battery.
@@ -1345,21 +1353,21 @@ object TransparentNodeRegistration {
         }
         run {
             val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
-                TR_NAME(I18N.Type.NONE, "200V Hybrid Inverter"), Eln.obj.getObj("HybridInverter"), Eln.MVU, 10e3, 300.0, 40.0, true
+                TR_NAME(I18N.Type.NONE, "200V Hybrid Inverter"), Eln.obj.getObj("HybridInverter"), Eln.MVU, 8e3, 600.0, 20.0, true
             ) { instance.mediumVoltageSupplyCableDescriptor }
             d.ghostGroup = tall()
             transparentNodeItem.addDescriptor(0 + (id shl 6), d)
         }
         run {
             val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
-                TR_NAME(I18N.Type.NONE, "800V Hybrid Inverter"), Eln.obj.getObj("HybridInverterLarge"), Eln.HVU, 50e3, 300.0, 170.0, true
+                TR_NAME(I18N.Type.NONE, "800V Hybrid Inverter"), Eln.obj.getObj("HybridInverterLarge"), Eln.HVU, 40e3, 600.0, 100.0, true
             ) { instance.highVoltageSupplyCableDescriptor }
             d.ghostGroup = tall()
             transparentNodeItem.addDescriptor(1 + (id shl 6), d)
         }
         run {
             val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
-                TR_NAME(I18N.Type.NONE, "Central Solar Inverter"), Eln.obj.getObj("CentralInverter"), Eln.VVU, 100e3, 300.0, 180.0, false
+                TR_NAME(I18N.Type.NONE, "Central Solar Inverter"), Eln.obj.getObj("CentralInverter"), Eln.VVU, 60e3, 600.0, 77.0, false
             ) { instance.veryHighVoltageSupplyCableDescriptor }
             val g = GhostGroup()
             g.addRectangle(0, 1, 0, 1, 0, 0)
@@ -1370,21 +1378,30 @@ object TransparentNodeRegistration {
         // Wall mounted, as most home inverters are: the same inside, thin, with two of its cables along the wall.
         run {
             val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
-                TR_NAME(I18N.Type.NONE, "200V Wall Hybrid Inverter"), Eln.obj.getObj("WallInverter"), Eln.MVU, 10e3, 300.0, 40.0, true, true
+                TR_NAME(I18N.Type.NONE, "200V Wall Hybrid Inverter"), Eln.obj.getObj("WallInverter"), Eln.MVU, 8e3, 600.0, 20.0, true, true
             ) { instance.mediumVoltageSupplyCableDescriptor }
             d.ghostGroup = tall()
             transparentNodeItem.addDescriptor(3 + (id shl 6), d)
         }
         run {
             val d = mods.eln.transparentnode.inverter.PowerInverterDescriptor(
-                TR_NAME(I18N.Type.NONE, "800V Wall Hybrid Inverter"), Eln.obj.getObj("WallInverterLarge"), Eln.HVU, 50e3, 300.0, 170.0, true, true
+                TR_NAME(I18N.Type.NONE, "800V Wall Hybrid Inverter"), Eln.obj.getObj("WallInverterLarge"), Eln.HVU, 40e3, 600.0, 100.0, true, true
             ) { instance.highVoltageSupplyCableDescriptor }
             d.ghostGroup = tall()
             transparentNodeItem.addDescriptor(4 + (id shl 6), d)
         }
         // For solar farms: three strings in, one out, a breaker each.
         transparentNodeItem.addDescriptor(5 + (id shl 6), mods.eln.transparentnode.combiner.StringCombinerDescriptor(
-            TR_NAME(I18N.Type.NONE, "String Combiner Box"), Eln.obj.getObj("StringCombiner"), 40.0))
+            TR_NAME(I18N.Type.NONE, "String Combiner Box"), Eln.obj.getObj("StringCombiner"), 8.0))
+        // The recombiner box: four combiner boxes (24 A each) into one busway, two blocks wide.
+        run {
+            val d = mods.eln.transparentnode.combiner.StringCombinerDescriptor(
+                TR_NAME(I18N.Type.NONE, "Recombiner Box"), Eln.obj.getObj("Recombiner"), 24.0, 4, true)
+            val g = GhostGroup()
+            g.addElement(0, 0, 1)
+            d.ghostGroup = g
+            transparentNodeItem.addDescriptor(6 + (id shl 6), d)
+        }
     }
 
     private fun registerGeneratorSets(id: Int) {
@@ -1403,10 +1420,19 @@ object TransparentNodeRegistration {
         }
         run {
             val d = mods.eln.transparentnode.genset.GeneratorSetDescriptor(
-                TR_NAME(I18N.Type.NONE, "Large Diesel Generator"), Eln.obj.getObj("GensetLarge"), Eln.VVU, 60e3, 32000
+                TR_NAME(I18N.Type.NONE, "Large Diesel Generator"), Eln.obj.getObj("GensetLarge"), Eln.VVU, 60e3, 32000, 3.5 / 3.0
             ) { instance.veryHighVoltageSupplyCableDescriptor }
             d.ghostGroup = ghosts()
             transparentNodeItem.addDescriptor(1 + (id shl 6), d)
+        }
+        // Between the two: 25 kW at 800 V, a busway's worth, and a little more efficient than the small one. Drawn with
+        // the small one's model, in blue (model/gensetmedium).
+        run {
+            val d = mods.eln.transparentnode.genset.GeneratorSetDescriptor(
+                TR_NAME(I18N.Type.NONE, "Medium Diesel Generator"), Eln.obj.getObj("GensetMedium"), Eln.HVU, 25e3, 16000, 3.25 / 3.0
+            ) { instance.highVoltageSupplyCableDescriptor }
+            d.ghostGroup = ghosts()
+            transparentNodeItem.addDescriptor(2 + (id shl 6), d)
         }
     }
 
@@ -1727,7 +1753,7 @@ object TransparentNodeRegistration {
             subId = 10
             val descriptor = mods.eln.gridnode.substation.SubstationDescriptor(
                 I18N.TR_NAME(I18N.Type.NONE, "Step-Up Substation"), Eln.obj.getObj("SubstationStepUp"), "textures/wire.png",
-                instance.highVoltageCableDescriptor, 51200.0, Eln.VVU, false, 1.0e6
+                instance.highVoltageCableDescriptor, 51200.0, Eln.VVU, false, 4.0e5
             ) { instance.veryHighVoltageSupplyCableDescriptor }
             descriptor.ghostGroup = substationGhosts()
             transparentNodeItem.addDescriptor(subId + (id shl 6), descriptor)

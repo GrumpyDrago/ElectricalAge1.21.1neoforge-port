@@ -1,3 +1,56 @@
+## Unreleased
+
+- Battery containers give their energy at a rate set by their chemistry, as grid batteries are built; their energy is
+  unchanged. Nickel-cadmium 13 kW for 6 minutes (short bursts, backup), LiFePO4 18 kW for 10 minutes, lithium-ion
+  11 kW for 16 minutes (long storage), lead-acid 5.3 kW for 20 minutes (cheap, slow). Were 15, 22, 15 and 11 kW. The
+  variants keep their multiples; the current oriented LiFePO4 and nickel-cadmium containers need a busway
+- Solar: panel inputs take strings of up to 600 V (five monocrystalline panels in series; were 300 V), and every
+  inverter can reach its output from its panels, with about 1.2 times it in panels at their working voltage, sized to
+  the cables: the 200V grid-tie and off-grid inverters 4 kW from 10 A (were 5 kW from 40 A at 300 V), the 800V
+  grid-tie one 10 kW from 25 A (were 6 kW), the 200V hybrid inverters 8 kW from 20 A (were 10 kW), the 800V ones 40 kW
+  from 100 A (were 50 kW from 170 A). The MPPT charge controller takes 20 A at up to 300 V (was 40 A). String combiner
+  boxes take one string per breaker, 8 A each (were 40 A), and give 24 A: a supply cable's worth. **In existing
+  worlds, a combiner box carrying several strings per input now trips: give each string its own input or box**
+- The central solar inverter gives 60 kW (was 100 kW, which took about 200 panels), from two inputs of 77 A at up to
+  600 V: 120 panels in strings of five. Its 3.2 kV output fits a 3200V supply cable into a step-up substation
+- Recombiner box: two blocks wide, four string combiner boxes in (24 A each, through their own breakers), one 800V
+  busway out (up to 96 A), to bring a big solar farm into a central inverter's input
+- Medium diesel generator set: 25 kW at 800 V, between the small and the large one, with a blue case. Each size gets
+  more out of its fuel than the one below: the medium 8 % more than the small, the large 17 % more. The large set is
+  now made from two medium ones
+- The step-up substation is rated 400 kW, so a single 3200V busway carries all of it; up to five load a distribution
+  substation (2 MW)
+- Cable sizes: each voltage has a light cable (half the copper and current, twice the loss per block) and a heavy one
+  (twice), next to the cable. A cable splits into two light ones and two light ones make one; two cables and a rubber
+  make a heavy one. Tooltips show a cable's conductor size
+- Rebalance of supply cables and busways: every cable now costs copper in proportion to what it carries, and loses
+  the same share of its voltage at its rating, so a bigger cable is only more compact, not better. Supply cables
+  carry four times the cable of their voltage (4, 8, 20 and 60 kW, were 8, 16, 40 and 120 kW) and cost four cables and
+  a rubber (were two). Busways carry eight supply cables' worth (64, 160 and 480 kW, were 50 kW, 250 kW and 1 MW) and
+  cost eight supply cables and an iron plate. **In existing worlds, check machines on supply cables and busways: one
+  carrying more than its new rating (1.2 times it) overheats.** The central solar inverter's output now
+  needs a busway; a breaker box's supply cable carries half of all its lines at full load
+- Supply cables and busways are feeders: they no longer join plain cables (nor current cables, bundles or conduits),
+  only batteries, generators, inverters, transformers, substations, breaker boxes, switchgear, ground cables and each
+  other. **In existing worlds, a supply cable or busway that ran into a plain cable is cut off there: put a breaker
+  box, breaker, relay or switch between them**
+- Substations' protection ignores the surge of switching a line or transformer on (inrush restraint), so a lightly
+  rated one no longer trips or overheats as it is energised
+- Wire cutter: has its icon (it showed a barrier)
+- Machines, cables and parts can be placed against any full, solid face: top and double slabs, upside-down stairs and
+  glass too (were full opaque blocks only). Not bottom slabs, which they would float over
+- The diesel generator sets, hybrid and central inverters and string combiner box are in the Power Electronics tab, and
+  the panel meters and battery shunt monitor in Signal Processing (they were among the ores and materials)
+- Cable spool: holds 256 m of one cable in a slot. Click cable onto it to wind it on (an empty spool takes any
+  cable), right-click it onto an empty slot to take a stack off, and use it to lay its cable a metre a block. The
+  cable router lays from a spool in the other hand, poles take their lines from spools and the wire cutter winds
+  cut lines back on. Cable of its kind that the player picks up winds back onto it, the rest goes in the inventory.
+  Its colour is picked as for cable (sneak and scroll). Crafted from two planks and an iron ingot
+- Rebalance: cell packs are nine batteries in a 3x3 (were six), and battery containers take three (were four), so
+  they are made of 27 cells and worth them and a tenth more (were three times): the LiFePO4 one 22 kW and 3 kWh (was
+  54 kW and 7.2 kWh), lead-acid 11 kW, nickel-cadmium and lithium-ion 15 kW. Only the current oriented LiFePO4
+  container still needs a busway
+
 ## 2.0.0-testing.13
 
 - New models for the expansion's parts and machines: breaker boxes (with their voltage on the door), power conduits,

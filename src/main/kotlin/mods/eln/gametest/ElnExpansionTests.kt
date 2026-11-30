@@ -6,6 +6,8 @@ import mods.eln.item.ThermalCamera
 import mods.eln.misc.Coordinate
 import mods.eln.misc.Direction
 import mods.eln.misc.LRDU
+import mods.eln.misc.removeMultipleItems
+import mods.eln.misc.totalItemsCarried
 import mods.eln.node.NodeManager
 import mods.eln.node.six.SixNode
 import mods.eln.node.six.SixNodeElement
@@ -1018,7 +1020,8 @@ object ElnExpansionTests {
         val pos = BlockPos(5, 1, 5)
         val box = placeTransparent(helper, player, "String Combiner Box", pos).element
             as mods.eln.transparentnode.combiner.StringCombinerElement
-        source(helper, player, pos.relative(box.front.left().toForge()), 100.0)
+        // String 1 a little above the output, a few amps forward, within its 8 A; string 2 has nothing on it.
+        source(helper, player, pos.relative(box.front.left().toForge()), 98.4)
         source(helper, player, pos.relative(box.front.inverse.toForge()), 98.0)
         box.node!!.reconnect()
         helper.succeedWhen {
@@ -1220,10 +1223,202 @@ object ElnExpansionTests {
                 // Panels go in series, in strings up to the inverter's panel voltage.
                 check(d.name + " panels", d.pvMaxVoltage, d.pvMaxCurrent)
             }
-            is mods.eln.transparentnode.combiner.StringCombinerDescriptor ->
-                check(d.name, 300.0, d.stringRating * mods.eln.transparentnode.combiner.StringCombinerDescriptor.STRINGS)
+            is mods.eln.transparentnode.combiner.StringCombinerDescriptor -> {
+                // Strings of panels in series, up to 600 V, each on its own cable; all three out on one.
+                check(d.name + " string", 600.0, d.stringRating)
+                check(d.name, 600.0, d.stringRating * d.inputs)
+            }
+        }
+        // The charge controller and the solar inverters: their panels, and what they give.
+        for (d in Eln.sixNodeItem.descriptors) if (d is mods.eln.sixnode.mppt.MpptControllerDescriptor) {
+            check(d.name + " panels", d.maxInputVoltage, d.maxInputCurrent)
         }
         helper.assertTrue(gaps.isEmpty(), gaps.joinToString("; "))
+        helper.succeed()
+    }
+
+    /**
+     * The cable sizes: light, heavy, supply cable and busway carry 1/2, 2, 4 and 32 times the cable of their voltage, and
+     * lose the same share of their voltage at their rating, so their resistance goes down as their copper goes up.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun cableSizesScaleWithTheirCopper(helper: GameTestHelper) {
+        fun cable(name: String) = Eln.sixNodeItem.getDescriptor(Eln.findItemStack(name, 1)) as mods.eln.sixnode.electricalcable.ElectricalCableDescriptor
+        for ((voltage, name) in listOf("50V" to "Low Voltage Cable", "200V" to "Medium Voltage Cable",
+            "800V" to "High Voltage Cable", "3200V" to "Very High Voltage Cable")) {
+            val standard = cable(name)
+            val sizes = mutableListOf("Light $name" to 0.5, "Heavy $name" to 2.0, "$voltage Supply Cable" to 4.0)
+            if (voltage != "50V") sizes.add("$voltage Busway" to 32.0)
+            for ((other, factor) in sizes) {
+                val d = cable(other)
+                val power = d.electricalNominalPower / standard.electricalNominalPower
+                val resistance = d.electricalRs / standard.electricalRs
+                helper.assertTrue(abs(power - factor) < 1e-6, "$other carries $power times $name, not $factor")
+                helper.assertTrue(abs(resistance * factor - 1) < 1e-6, "$other has $resistance times the resistance of $name")
+            }
+        }
+        helper.succeed()
+    }
+
+    /** A supply cable or busway costs as many cables of its voltage as it carries; a heavy cable two, a light one half. */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun feedersCostTheirCopper(helper: GameTestHelper) {
+        val access = helper.level.registryAccess()
+        val recipes = helper.level.recipeManager.recipes.map { it.value() }
+        /** How many [ingredient] the recipe for [result] takes, and how many it makes. */
+        fun cost(result: String, ingredient: String): Pair<Int, Int> {
+            val out = Eln.findItemStack(result, 1)
+            val probe = Eln.findItemStack(ingredient, 1)
+            val recipe = recipes.firstOrNull { r ->
+                net.minecraft.world.item.ItemStack.isSameItem(r.getResultItem(access), out) && r.ingredients.any { it.test(probe) }
+            } ?: throw net.minecraft.gametest.framework.GameTestAssertException("no recipe for $result from $ingredient")
+            return recipe.ingredients.count { it.test(probe) } to recipe.getResultItem(access).count
+        }
+        for ((voltage, name) in listOf("50V" to "Low Voltage Cable", "200V" to "Medium Voltage Cable",
+            "800V" to "High Voltage Cable", "3200V" to "Very High Voltage Cable")) {
+            helper.assertTrue(cost("$voltage Supply Cable", name) == (4 to 1), "$voltage supply cable: ${cost("$voltage Supply Cable", name)}")
+            helper.assertTrue(cost("Heavy $name", name) == (2 to 1), "heavy $name: ${cost("Heavy $name", name)}")
+            helper.assertTrue(cost("Light $name", name) == (1 to 2), "light $name: ${cost("Light $name", name)}")
+            if (voltage != "50V") helper.assertTrue(cost("$voltage Busway", "$voltage Supply Cable") == (8 to 1),
+                "$voltage busway: ${cost("$voltage Busway", "$voltage Supply Cable")}")
+        }
+        helper.succeed()
+    }
+
+    /** Feeders join each other, but not plain cables of any size; plain cables of any size join each other. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun feedersDoNotJoinPlainCables(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        fun pair(a: String, b: String, z: Int): Boolean {
+            val first = placeSix(helper, player, a, BlockPos(2, 1, z))
+            placeSix(helper, player, b, BlockPos(3, 1, z))
+            first.reconnect()
+            return first.nodeConnectionList.isNotEmpty()
+        }
+        helper.assertTrue(!pair("800V Supply Cable", "High Voltage Cable", 1), "a supply cable joins a plain cable")
+        helper.assertTrue(!pair("800V Supply Cable", "Heavy High Voltage Cable", 3), "a supply cable joins a heavy cable")
+        helper.assertTrue(!pair("800V Busway", "Light High Voltage Cable", 5), "a busway joins a light cable")
+        helper.assertTrue(pair("800V Supply Cable", "800V Busway", 7), "a supply cable does not join a busway")
+        helper.assertTrue(pair("Heavy High Voltage Cable", "High Voltage Cable", 9), "a heavy cable does not join a cable")
+        helper.succeed()
+    }
+
+    /**
+     * Every inverter can reach its output from its panels alone: strings of monocrystalline panels in series, as many as
+     * its input voltage allows, at their maximum power point in full sun, as many strings as its input current allows.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun panelInputsReachTheirOutput(helper: GameTestHelper) {
+        val panel = Eln.transparentNodeItem.getDescriptor(Eln.findItemStack("Monocrystalline Solar Panel", 1))
+            as mods.eln.transparentnode.solarpanel.SolarPanelDescriptor
+        val curve = mods.eln.sim.renewable.PvCurve(panel.electricalUmax, panel.electricalPmax)
+        val (panelVmp, _) = curve.maximumPowerPoint(1.0)
+        /** The most the panels give through an input of [maxVoltage] and [maxCurrent]. */
+        fun reach(maxVoltage: Double, maxCurrent: Double): Double {
+            val inSeries = kotlin.math.floor(maxVoltage / panel.electricalUmax)
+            return inSeries * panelVmp * maxCurrent
+        }
+        val short = ArrayList<String>()
+        for (d in Eln.transparentNodeItem.descriptors) if (d is mods.eln.transparentnode.inverter.PowerInverterDescriptor) {
+            val r = reach(d.pvMaxVoltage, d.pvMaxCurrent) * d.pvInputs
+            if (r < d.ratedPower) short.add("${d.name}: ${r.toInt()} W of panels for ${d.ratedPower.toInt()} W")
+        }
+        for (d in Eln.sixNodeItem.descriptors) if (d is mods.eln.sixnode.mppt.MpptControllerDescriptor) {
+            val r = reach(d.maxInputVoltage, d.maxInputCurrent)
+            val out = d.maxOutputCurrent * d.defaultChargeVoltage
+            if (r < out) short.add("${d.name}: ${r.toInt()} W of panels for ${out.toInt()} W")
+        }
+        helper.assertTrue(short.isEmpty(), short.joinToString("; "))
+        helper.succeed()
+    }
+
+    /** The recombiner box takes a combiner on each of its four inputs, two of them on its ghost block. */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    @JvmStatic
+    fun recombinerBoxTakesFourInputs(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(4, 1, 4)
+        val box = placeTransparent(helper, player, "Recombiner Box", pos).element
+            as mods.eln.transparentnode.combiner.StringCombinerElement
+        val f = box.front
+        val ghost = pos.relative(f.right().toForge())
+        for (at in listOf(pos.relative(f.left().toForge()), pos.relative(f.inverse.toForge()),
+            ghost.relative(f.inverse.toForge()), ghost.relative(f.right().toForge()))) {
+            source(helper, player, at, 98.4)
+        }
+        source(helper, player, pos.relative(f.toForge()), 98.0)
+        box.node!!.reconnect()
+        helper.succeedWhen {
+            for (i in 0 until 4) {
+                helper.assertTrue(!box.tripped[i], "input ${i + 1} tripped")
+                helper.assertTrue(box.current(i) > 0.5, "input ${i + 1} carries ${box.current(i)} A")
+            }
+        }
+    }
+
+    /** Parts and machines go on any full face: a top slab or glass, but not a bottom slab, which they would float over. */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun partsGoOnTopSlabsAndGlass(helper: GameTestHelper) {
+        val player = player(helper)
+        val slab = Blocks.STONE_SLAB.defaultBlockState()
+        val half = net.minecraft.world.level.block.SlabBlock.TYPE
+        val top = net.minecraft.world.level.block.state.properties.SlabType.TOP
+        val bottom = net.minecraft.world.level.block.state.properties.SlabType.BOTTOM
+        for (x in 0..10) for (z in 0..10) helper.setBlock(BlockPos(x, 0, z), slab.setValue(half, top))
+        helper.setBlock(BlockPos(2, 0, 8), Blocks.GLASS)
+        helper.setBlock(BlockPos(6, 0, 8), slab.setValue(half, bottom))
+        helper.setBlock(BlockPos(8, 0, 8), slab.setValue(half, bottom))
+        placeSix(helper, player, "Low Voltage Cable", BlockPos(2, 1, 2))
+        placeTransparent(helper, player, "50V Macerator", BlockPos(5, 1, 2))
+        placeSix(helper, player, "Low Voltage Cable", BlockPos(2, 1, 8))
+        fun at(p: BlockPos) = helper.absolutePos(p)
+        val c = at(BlockPos(6, 1, 8))
+        helper.assertTrue(!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack("Low Voltage Cable", 1), player, helper.level, c.x, c.y, c.z, 1),
+            "a cable went on a bottom slab")
+        val m = at(BlockPos(8, 1, 8))
+        helper.assertTrue(!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("50V Macerator", 1), player, helper.level, m.x, m.y, m.z, 1),
+            "a machine went on a bottom slab")
+        helper.succeed()
+    }
+
+    /** Battery containers empty at full power in a time set by their chemistry, and keep the energy of their cells. */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun containersDischargeByChemistry(helper: GameTestHelper) {
+        fun battery(name: String) = (Eln.transparentNodeItem.getDescriptor(Eln.findItemStack(name, 1)) as BatteryDescriptor)
+        val factor = Eln.instance.batteryCapacityFactor
+        for ((name, cell, minutes) in listOf(
+            Triple("Battery Container", "LiFePO4 Battery", 10.0),
+            Triple("Lead-Acid Battery Container", "Lead-Acid Battery", 20.0),
+            Triple("Nickel-Cadmium Battery Container", "Nickel-Cadmium Battery", 6.0),
+            Triple("Lithium-Ion Battery Container", "Lithium-Ion Battery", 16.0),
+        )) {
+            val c = battery(name)
+            val time = c.electricalStdDischargeTime / factor / 60
+            helper.assertTrue(abs(time - minutes) < 1e-6, "$name empties in $time minutes, not $minutes")
+            val cells = c.electricalStdP * c.electricalStdDischargeTime /
+                (battery(cell).electricalStdP * battery(cell).electricalStdDischargeTime)
+            helper.assertTrue(abs(cells - 27 * 1.1) < 1e-6, "$name holds $cells cells' energy")
+        }
+        helper.succeed()
+    }
+
+    /** Bigger diesel sets get more electricity from their fuel. */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun biggerDieselSetsAreMoreEfficient(helper: GameTestHelper) {
+        val sets = listOf("Small Diesel Generator", "Medium Diesel Generator", "Large Diesel Generator").map {
+            Eln.transparentNodeItem.getDescriptor(Eln.findItemStack(it, 1)) as mods.eln.transparentnode.genset.GeneratorSetDescriptor
+        }
+        helper.assertTrue(sets.zipWithNext().all { (a, b) -> b.ratedPower > a.ratedPower && b.efficiency > a.efficiency },
+            sets.joinToString { "${it.name}: ${it.ratedPower} W at ${it.efficiency}" })
         helper.succeed()
     }
 
@@ -1600,4 +1795,136 @@ object ElnExpansionTests {
     }
 
     private const val RED = 1
+
+    /**
+     * A survival player with an empty inventory, so what they use is used up: the mock player is always creative. A
+     * fresh one each time, as fake players are kept by name.
+     */
+    private fun survivor(helper: GameTestHelper): ServerPlayer {
+        val player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(helper.level,
+            com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "eln_survivor"))
+        val at = helper.absolutePos(BlockPos(5, 1, 5))
+        player.moveTo(at.x + 0.5, at.y.toDouble(), at.z + 0.5)
+        return player
+    }
+
+    /** A cable spool with [metres] of [cable] wound on. */
+    private fun spool(cable: String, metres: Int): net.minecraft.world.item.ItemStack {
+        val spool = Eln.findItemStack("Cable Spool", 1)
+        var left = metres
+        while (left > 0) {
+            val n = minOf(left, 64)
+            mods.eln.item.CableSpool.wind(spool, Eln.findItemStack(cable, n))
+            left -= n
+        }
+        return spool
+    }
+
+    /** Cable winds onto a spool up to 256 m, only its own kind, keeps its paint, and comes off again. */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun cableSpoolWindsAndUnwinds(helper: GameTestHelper) {
+        val spool = Eln.findItemStack("Cable Spool", 1)
+        val s = mods.eln.item.CableSpool
+        val red = Eln.findItemStack("Low Voltage Cable", 64)
+        mods.eln.item.CableColour.set(red, RED)
+        helper.assertTrue(s.wind(spool, red) == 64 && red.isEmpty, "64 cables did not wind on")
+        helper.assertTrue(s.metres(spool) == 64, "${s.metres(spool)} m on")
+        helper.assertTrue(mods.eln.item.CableColour.of(s.cable(spool, 1)!!) == RED, "the paint was lost")
+        val other = Eln.findItemStack("High Voltage Cable", 10)
+        helper.assertTrue(s.wind(spool, other) == 0 && other.count == 10, "another cable wound on")
+        repeat(3) { s.wind(spool, Eln.findItemStack("Low Voltage Cable", 64)) }
+        val rest = Eln.findItemStack("Low Voltage Cable", 64)
+        helper.assertTrue(s.wind(spool, rest) == 0 && rest.count == 64, "wound on past 256 m")
+        helper.assertTrue(s.metres(spool) == s.MAX_METRES, "${s.metres(spool)} m on a full spool")
+        val off = s.take(spool, s.STACK)
+        helper.assertTrue(off.count == 64 && s.metres(spool) == 192, "took ${off.count}, left ${s.metres(spool)}")
+        helper.assertTrue(Eln.sixNodeItem.getDescriptor(off) == Eln.instance.lowVoltageCableDescriptor, "took off ${off.item}")
+        while (s.metres(spool) > 0) s.take(spool, s.STACK)
+        helper.assertTrue(s.cable(spool, 1) == null, "an empty spool still holds cable")
+        helper.assertTrue(s.wind(spool, other) == 10, "an empty spool did not take another cable")
+        helper.succeed()
+    }
+
+    /** A spool lays its cable as the cable would, a metre a block. */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun cableSpoolLaysCable(helper: GameTestHelper) {
+        val player = survivor(helper)
+        floor(helper)
+        val spool = spool("Low Voltage Cable", 10)
+        val tool = mods.eln.generic.GenericItemUsingDamageDescriptor.getDescriptor(spool) as mods.eln.item.CableSpoolDescriptor
+        val at = helper.absolutePos(BlockPos(5, 0, 5))
+        helper.assertTrue(tool.onItemUse(spool, player, helper.level, at.x, at.y, at.z, 1, 0.5f, 1f, 0.5f), "not used")
+        val node = NodeManager.instance!!.getNodeFromCoordonate(Coordinate(at.x, at.y + 1, at.z, helper.level)) as? SixNode
+        helper.assertTrue(node?.getElement(Direction.YN) is ElectricalCableElement, "no cable laid")
+        helper.assertTrue(mods.eln.item.CableSpool.metres(spool) == 9, "${mods.eln.item.CableSpool.metres(spool)} m left")
+        helper.succeed()
+    }
+
+    /**
+     * Cable the player picks up winds onto their spool of its kind, the rest of a full spool goes in the inventory,
+     * and cable with no spool of its kind is picked up as usual.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun pickedUpCableWindsOntoASpool(helper: GameTestHelper) {
+        val player = survivor(helper)
+        floor(helper)
+        val spool = spool("Low Voltage Cable", 250)
+        player.inventory.setItem(3, spool)
+        val lv = Eln.instance.lowVoltageCableDescriptor.newItemStack(1).item
+        val hv = Eln.instance.highVoltageCableDescriptor.newItemStack(1).item
+        fun drop(name: String, n: Int): net.minecraft.world.entity.item.ItemEntity {
+            val e = net.minecraft.world.entity.item.ItemEntity(helper.level, player.x, player.y, player.z, Eln.findItemStack(name, n))
+            e.setNoPickUpDelay()
+            helper.level.addFreshEntity(e)
+            e.playerTouch(player)
+            return e
+        }
+        drop("Low Voltage Cable", 4)
+        helper.assertTrue(mods.eln.item.CableSpool.metres(player.inventory.getItem(3)) == 254, "${mods.eln.item.CableSpool.metres(player.inventory.getItem(3))} m on the spool")
+        helper.assertTrue(player.inventory.countItem(lv) == 0, "loose cable in the inventory")
+        drop("Low Voltage Cable", 5)
+        helper.assertTrue(mods.eln.item.CableSpool.metres(player.inventory.getItem(3)) == 256, "the spool is not full")
+        helper.assertTrue(player.inventory.countItem(lv) == 3, "${player.inventory.countItem(lv)} loose past a full spool")
+        drop("High Voltage Cable", 6)
+        helper.assertTrue(player.inventory.countItem(hv) == 6, "${player.inventory.countItem(hv)} high voltage cable picked up")
+        helper.succeed()
+    }
+
+    /** The cable router lays from a spool in the other hand. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun cableRouterLaysFromASpool(helper: GameTestHelper) {
+        val player = survivor(helper)
+        floor(helper)
+        val spool = spool("Low Voltage Cable", 20)
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, spool)
+        val start = mods.eln.item.CableRouterDescriptor.Spot.clicked(helper.absolutePos(BlockPos(2, 0, 3)), 1)
+        val end = mods.eln.item.CableRouterDescriptor.Spot.clicked(helper.absolutePos(BlockPos(7, 0, 3)), 1)
+        val path = mods.eln.item.CableRouterDescriptor.route(helper.level, start, end)
+        helper.assertTrue(path != null, "no way found")
+        val laid = mods.eln.item.CableRouterDescriptor.lay(player, helper.level, path!!)
+        val left = mods.eln.item.CableSpool.metres(player.getItemInHand(net.minecraft.world.InteractionHand.OFF_HAND))
+        helper.assertTrue(laid == 6 && left == 14, "laid $laid, $left m left")
+        helper.succeed()
+    }
+
+    /** Poles and the wire cutter count and give back cable on spools. */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun linesTakeAndGiveCableOnSpools(helper: GameTestHelper) {
+        val player = survivor(helper)
+        player.inventory.setItem(3, spool("High Voltage Cable", 20))
+        player.inventory.setItem(4, Eln.findItemStack("High Voltage Cable", 2))
+        val hv = Eln.findItemStack("High Voltage Cable", 1)
+        helper.assertTrue(player.totalItemsCarried(hv) == 22, "${player.totalItemsCarried(hv)} carried")
+        player.removeMultipleItems(hv, 6)
+        helper.assertTrue(player.inventory.getItem(4).isEmpty, "the loose cable was not used first")
+        helper.assertTrue(mods.eln.item.CableSpool.metres(player.inventory.getItem(3)) == 16, "${mods.eln.item.CableSpool.metres(player.inventory.getItem(3))} m left")
+        mods.eln.item.CableSpool.give(player, Eln.findItemStack("High Voltage Cable", 6))
+        helper.assertTrue(mods.eln.item.CableSpool.metres(player.inventory.getItem(3)) == 22, "the cut cable did not wind back on")
+        helper.succeed()
+    }
 }

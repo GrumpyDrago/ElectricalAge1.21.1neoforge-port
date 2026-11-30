@@ -3,6 +3,10 @@ package mods.eln.generic;
 import mods.eln.compat.IItemRenderer;
 import mods.eln.misc.RealisticEnum;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -108,6 +112,39 @@ public class SharedDescriptorItem extends DescriptorItem {
     @Override
     public boolean onDroppedByPlayer(@NotNull ItemStack item, @NotNull Player player) {
         return descriptor.onDroppedByPlayer(item, player);
+    }
+
+    @Override
+    public @NotNull Component getName(@NotNull ItemStack stack) {
+        String name = descriptor.displayName(stack);
+        return name != null ? Component.literal(name) : super.getName(stack);
+    }
+
+    @Override
+    public boolean isBarVisible(@NotNull ItemStack stack) {
+        return descriptor.barWidth(stack) != null || super.isBarVisible(stack);
+    }
+
+    @Override
+    public int getBarWidth(@NotNull ItemStack stack) {
+        Integer width = descriptor.barWidth(stack);
+        return width != null ? width : super.getBarWidth(stack);
+    }
+
+    @Override
+    public int getBarColor(@NotNull ItemStack stack) {
+        return descriptor.barWidth(stack) != null ? descriptor.barColour(stack) : super.getBarColor(stack);
+    }
+
+    @Override
+    public boolean overrideStackedOnOther(@NotNull ItemStack stack, @NotNull Slot slot, @NotNull ClickAction action, @NotNull Player player) {
+        return descriptor.clickedOnSlot(stack, slot, action, player);
+    }
+
+    @Override
+    public boolean overrideOtherStackedOnMe(@NotNull ItemStack stack, @NotNull ItemStack other, @NotNull Slot slot, @NotNull ClickAction action,
+                                            @NotNull Player player, @NotNull SlotAccess access) {
+        return descriptor.clickedWith(stack, other, slot, action, player, access);
     }
 
     /** Energy and wear live in the stack's data; do not replay the equip animation each time they change. */

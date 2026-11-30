@@ -70,16 +70,18 @@ class ElnJeiPlugin : IModPlugin {
         for ((names, text) in listOf(
             listOf("Label Gun") to tr("Use it in the air to type a label, then on any part or machine to print it on, for a sheet of paper. An empty label takes one off."),
             listOf("Cable Router") to tr("Use it on a block, then on another: it lays cable the shortest way along floors and walls. Sneak and use it in the air to take the last run back."),
+            listOf("Cable Spool") to tr("Holds 256 m of one cable. Click cable onto it to wind it on, right-click it onto an empty slot to take a stack off, and use it to lay its cable. Cable of its kind you pick up winds back on."),
             listOf("Wire Cutter") to tr("Use it on two towers, poles or substations to cut the line between them; sneaking, on one to cut all its lines. The cable comes back."),
             listOf("Grid Map") to tr("Use it to see the grid within 512 blocks from above, and what has tripped."),
             listOf("LiFePO4 Cell Pack", "Lead-Acid Cell Pack", "Nickel-Cadmium Cell Pack", "Lithium-Ion Cell Pack",
                 "Capacity Oriented LiFePO4 Cell Pack", "Current Oriented LiFePO4 Cell Pack", "Life Oriented LiFePO4 Cell Pack")
-                to tr("Six batteries make a cell pack, and four cell packs a battery container. A cell pack cannot be placed."),
+                to tr("Nine batteries make a cell pack, and three cell packs a battery container. A cell pack cannot be placed."),
             listOf("200V Hybrid Inverter", "800V Hybrid Inverter") to tr("Two blocks high. Front: loads. Back: grid. Left: solar panels. Right: battery. Runs the loads through an outage."),
             listOf("200V Wall Hybrid Inverter", "800V Wall Hybrid Inverter") to tr("Hangs on a wall. Battery at the front of its bottom block, grid on top, panels at the left and loads at the right of its top block."),
+            listOf("Recombiner Box") to tr("Two blocks wide. Four string combiner boxes in (the left and back of its left block, the back and right of its right block), out on a busway at the front of its left block. For a central solar inverter's input."),
             listOf("String Combiner Box") to tr("Three strings of panels in (left, back, right), one cable out (front), a breaker each."),
             listOf("50V Power Conduit", "200V Power Conduit", "800V Power Conduit") to tr("Eight lines in one pipe, from a breaker box. Open it to pick the line each side joins a machine or a cable on."),
-            listOf("Small Diesel Generator", "Large Diesel Generator") to tr("Burns diesel, gasoline or gas from buckets or pipes; coal only in an emergency. Start it from its screen, a signal, SCADA or a computer."),
+            listOf("Small Diesel Generator", "Medium Diesel Generator", "Large Diesel Generator") to tr("Burns diesel, gasoline or gas from buckets or pipes; coal only in an emergency. Start it from its screen, a signal, SCADA or a computer."),
             listOf("Panel Voltmeter", "Panel Ammeter") to tr("Analogue meters for walls. Use one with an empty hand to change its range."),
         )) {
             val stacks = names.mapNotNull { Eln.findItemStack(it, 1).takeIf { s -> !s.isEmpty } }

@@ -15,8 +15,10 @@ item_ids:
   - eln:200v_wall_hybrid_inverter
   - eln:800v_wall_hybrid_inverter
   - eln:small_diesel_generator
+  - eln:medium_diesel_generator
   - eln:large_diesel_generator
   - eln:string_combiner_box
+  - eln:recombiner_box
 ---
 
 # Solar and wind
@@ -38,7 +40,9 @@ It finds that best point by itself (maximum power point tracking) and charges th
 - **Right**: the common negative. Wire the − of the panels and of the batteries here: batteries are not grounded,
   so without it no current flows.
 - Leave the charge voltage at 0: it finds how many 50 V batteries are in series and charges each to 54 V.
-- It takes up to 300 V in, so two monocrystalline panels can go in series.
+- It takes panels in strings of up to 300 V (two monocrystalline panels in series) and up to 20 A, about 3.8 kW:
+  three strings, through a combiner box and an 800V supply cable. It gives up to 60 A, about 3 kW, at 50 V: use a
+  50V supply cable.
 
 ## Wind farms
 
@@ -57,9 +61,21 @@ blades pitch to limit power above the rated wind, and feather in a storm. An MPP
 <ItemImage id="eln:string_combiner_box" />
 
 For solar farms: three strings of panels come in at its left, back and right, each through a breaker of its own, and
-leave together at its front, to a charge controller or an inverter. A breaker trips on an overcurrent, or when current
+leave together at its front, to an inverter. A string is panels in series, up to 600 V, carrying the current of one
+panel: each breaker is rated 8 A, so wire each string with a plain or heavy 800V cable, and take the three together
+(24 A) out on an 800V supply cable. A breaker trips on an overcurrent, or when current
 flows back into its string (a shorted or shaded string), so one bad string does not take the others down. Use it with
 an empty hand to reset tripped breakers, or to switch every string off and on; Jade shows each string's current.
+
+## Recombiner box
+
+<ItemImage id="eln:recombiner_box" />
+
+For big solar farms: four string combiner boxes into one busway, each through a breaker of its own (24 A, a combiner's
+output). It is two blocks wide: the combiners come in at the **left** and **back** of its left block and the **back**
+and **right** of its right block, and leave together at the **front of its left block**, on an 800V busway (up to
+96 A). Four combiners of three strings of five panels each, 60 panels, fill one input of a central solar inverter. It
+trips, resets and switches like a combiner box.
 
 ## Solar inverters
 
@@ -71,6 +87,14 @@ front, output + at the back, common negative on the right).
 - A **grid-tie inverter** (200 or 800 V) pushes the panels' power into a grid that is already there. Without one it
   stops (anti-islanding): it never powers a dead line someone may be working on.
 - An **off-grid inverter** (200 V) makes its own supply from the panels, for a place without a grid.
+
+Panels go in series, in strings of up to 600 V (five monocrystalline panels). Each takes a little more panel than it
+gives, as real installations are made, so it works at full power for more of the day:
+
+| Inverter | Gives | Panels | Cables |
+| --- | --- | --- | --- |
+| 200V grid-tie or off-grid | 4 kW (20 A) | up to 600 V, 10 A (4.7 kW): two strings | heavy cables both sides |
+| 800V grid-tie | 10 kW (12.5 A) | up to 600 V, 25 A (11.8 kW): a combiner box | heavy out, supply cable in |
 
 Grid-tie inverters back off as the grid voltage rises above about 102 % of nominal, and give nothing at 108 %, so a
 street full of panels does not push its line too high. SCADA (the **Export** button) and computers can stop them
@@ -86,8 +110,17 @@ feeding; Jade shows what they produced today.
 </Row>
 
 Panels, a battery, the grid and your loads in one cabinet, two blocks high. Its cables join the bottom block:
-**front** to the loads, **back** to the grid, **left** to the panels (up to 300 V), **right** to the battery's + (its -
-to ground). The 200 V one handles 10 kW with a 200 V battery bank; the 800 V one 50 kW, with a battery container.
+**front** to the loads, **back** to the grid, **left** to the panels, **right** to the battery's + (its - to
+ground).
+
+| Hybrid inverter | Gives | Panels | Battery | Cables |
+| --- | --- | --- | --- | --- |
+| 200 V | 8 kW | up to 600 V, 20 A (9.4 kW) | a 200 V battery bank | 200V supply cables; the panels through a combiner box |
+| 800 V | 40 kW | up to 600 V, 100 A (47 kW) | battery containers | 800V busways; the panels through a recombiner box |
+
+One container gives 5 to 18 kW, by chemistry, so to run the 800 V one at its full 40 kW on battery, build a
+**bank**: wire several containers side by side on the same + and - (three LiFePO4 or four lithium-ion ones; an 800V
+busway carries them all, see [breaker boxes](breaker-boxes.md)).
 
 The **wall** hybrid inverters are the same inside, hung on a wall: place one with its back to the wall. The
 **battery** comes in at the front of its bottom block, the **grid** on top of it, the **panels** at the left and the
@@ -112,21 +145,34 @@ full. A cabin then runs on its own from sun, battery and a little diesel.
 
 <ItemImage id="eln:central_solar_inverter" />
 
-For solar farms: two panel inputs (left and right, each up to 300 V and 180 A), up to 100 kW, fed into 3.2 kV at its
-front, straight to a step-up substation. Wire the panels in series, in strings of up to 300 V, and bring each input an
-800V busway: a supply cable carries too little for a farm. Two blocks long and two high. It stops without a grid and backs off when the
+For solar farms: two panel inputs (left and right, each up to 600 V and 77 A), up to 60 kW, fed into 3.2 kV at its
+front, straight to a step-up substation on a 3200V supply cable: seven of them fill one. A farm for it:
+
+1. Strings of five monocrystalline panels in series (about 470 V and 6.4 A at noon).
+2. Three strings into each **string combiner box**, on plain or heavy 800V cables.
+3. Four combiner boxes into each **recombiner box**, on 800V supply cables.
+4. A recombiner box into each input, on an 800V busway.
+
+That is 120 panels for its full 60 kW at noon in clear weather; fewer give less. Two blocks long and two high. It stops without a grid and backs off when the
 grid voltage runs high, like the smaller ones.
 
 ## Diesel generator sets
 
 <Row>
   <ItemImage id="eln:small_diesel_generator" />
+  <ItemImage id="eln:medium_diesel_generator" />
   <ItemImage id="eln:large_diesel_generator" />
 </Row>
 
-An engine and an alternator in one enclosure: the small one gives 800 V and 10 kW (use an 800V supply cable), the
-large one 3.2 kV and 60 kW (a 3200V supply cable, into a step-up substation). They burn diesel, gasoline or gas
-poured in with buckets or pipes; a bucket of diesel lasts the small set about five minutes at full load.
+An engine and an alternator in one enclosure, in three sizes. Bigger engines get more out of their fuel:
+
+| Set | Gives | Cable | A bucket of diesel at full load |
+| --- | --- | --- | --- |
+| Small (yellow) | 800 V, 10 kW | an 800V supply cable | lasts about 5 minutes |
+| Medium (blue) | 800 V, 25 kW | an 800V busway | lasts about 2 minutes, and gives 8 % more |
+| Large (green) | 3.2 kV, 60 kW | a 3200V supply cable, into a step-up substation | lasts about 1 minute, and gives 17 % more |
+
+They burn diesel, gasoline or gas poured in with buckets or pipes.
 Coal and other solid fuel can be thrown in by hand, but a diesel engine burns it badly: it is for emergencies.
 
 Start one in its screen, by SCADA, by computer, or with a signal on its left side (a transfer switch's backup signal

@@ -86,43 +86,23 @@ open class TransparentNodeDescriptor @JvmOverloads constructor(
     }
 
     open fun checkCanPlace(coord: Coordinate?, front: Direction): String? {
-        var block: Block
+        // Any full, solid face holds a machine (mods.eln.misc.Support): a full block, a top or double slab, glass.
+        val c = coord!!
+        fun holds(towards: Direction) = mods.eln.misc.Support.holds(c, towards)
         if (mustHaveFloor()) {
-            val temp = Coordinate(coord!!)
-            temp.move(Direction.YN)
-            block = temp.block
-            if (!block.isOpaqueCube && block !is HopperBlock) return tr("You can't place this block at this side")
+            val below = Coordinate(c)
+            below.move(Direction.YN)
+            if (!holds(Direction.YN) && below.block !is HopperBlock) return tr("You can't place this block at this side")
         }
         if (mustHaveCeiling()) {
-            val temp = Coordinate(coord!!)
-            temp.move(Direction.YP)
-            block = temp.block
-            if (!block.isOpaqueCube) return tr("You can't place this block at this side")
+            if (!holds(Direction.YP)) return tr("You can't place this block at this side")
         }
         if (mustHaveWallFrontInverse()) {
-            val temp = Coordinate(coord!!)
-            temp.move(front.inverse)
-            block = temp.block
-            if (!block.isOpaqueCube) return tr("You can't place this block at this side")
+            if (!holds(front.inverse)) return tr("You can't place this block at this side")
         }
         if (mustHaveWall()) {
             var wall = false
-            var temp = Coordinate(coord!!)
-            temp.move(Direction.XN)
-            block = temp.block
-            if (block.isOpaqueCube) wall = true
-            temp = Coordinate(coord)
-            temp.move(Direction.XP)
-            block = temp.block
-            if (block.isOpaqueCube) wall = true
-            temp = Coordinate(coord)
-            temp.move(Direction.ZN)
-            block = temp.block
-            if (block.isOpaqueCube) wall = true
-            temp = Coordinate(coord)
-            temp.move(Direction.ZP)
-            block = temp.block
-            if (block.isOpaqueCube) wall = true
+            for (d in listOf(Direction.XN, Direction.XP, Direction.ZN, Direction.ZP)) if (holds(d)) wall = true
             if (!wall) return tr("You can't place this block at this side")
         }
         val ghostGroup = getGhostGroupFront(front)

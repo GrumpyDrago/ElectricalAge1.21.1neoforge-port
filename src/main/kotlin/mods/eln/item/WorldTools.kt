@@ -69,7 +69,8 @@ object WorldTools {
  * Cuts grid lines without breaking what they hang from: on a tower, pole or substation, then on another, it cuts the
  * line between them; sneaking, all the lines of the one used on. The cable comes back.
  */
-class WireCutterDescriptor(name: String) : GenericItemUsingDamageDescriptor(name) {
+/** Drawn with the wire snips icon. */
+class WireCutterDescriptor(name: String) : GenericItemUsingDamageDescriptor(name, "wiresnips") {
     override fun addInformation(itemStack: ItemStack?, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
         list.addAll(tr("Use it on two towers, poles or substations\nto cut the line between them; sneaking, on one\nto cut all its lines. The cable comes back.").split("\n"))
@@ -107,7 +108,7 @@ class WireCutterDescriptor(name: String) : GenericItemUsingDamageDescriptor(name
 
     private fun give(player: Player, cable: ItemStack) {
         if (cable.isEmpty || player.isCreative) return
-        if (!player.inventory.add(cable.copy())) player.drop(cable.copy(), false)
+        CableSpool.give(player, cable)
     }
 }
 

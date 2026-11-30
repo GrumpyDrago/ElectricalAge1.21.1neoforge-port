@@ -65,7 +65,7 @@ The current of a bank is 4 kW × its generators ÷ 3200 V.
 
 ## Stepping up
 
-Instead of many 3.2 kV lines, take the power to a **step-up substation** with 3200V supply cables, about 120 kW each in
+Instead of many 3.2 kV lines, take the power to a **step-up substation** with 3200V supply cables, about 60 kW each in
 its nine feeder bays, and on with transmission towers at 51.2 kV. See [the grid](grid.md).
 
 ## Turbines

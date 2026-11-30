@@ -437,6 +437,7 @@ public class Eln {
         NeoForge.EVENT_BUS.register(RecipeInjector.INSTANCE);
         NeoForge.EVENT_BUS.register(new RoomThermalBlockEventsHandler());
         NeoForge.EVENT_BUS.register(new ElectricMinecartChargeReporter());
+        NeoForge.EVENT_BUS.register(mods.eln.item.CableSpool.INSTANCE);
         NeoForge.EVENT_BUS.register(this);
     }
 

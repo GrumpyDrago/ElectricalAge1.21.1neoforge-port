@@ -83,6 +83,8 @@ class GeneratorSetDescriptor(
     val ratedPower: Double,
     /** Litres... millibuckets it holds. */
     val tankCapacity: Int,
+    /** Its electricity from its fuel, as a multiple of the small set's: bigger engines are more efficient. */
+    val efficiency: Double = 1.0,
     private val cableOf: () -> ElectricalCableDescriptor
 ) : TransparentNodeDescriptor(name, GeneratorSetElement::class.java, GeneratorSetRender::class.java, EntityMetaTag.Fluid),
     mods.eln.misc.PortLayout {
@@ -321,7 +323,7 @@ class GeneratorSetElement(node: TransparentNode, descriptor: TransparentNodeDesc
     }
 
     private fun burn(power: Double, dt: Double) {
-        fuelHeat = max(0.0, fuelHeat - power * Eln.instance.generatorSetFuelFactor / ENERGY_PER_HEAT * dt)
+        fuelHeat = max(0.0, fuelHeat - power * Eln.instance.generatorSetFuelFactor / (ENERGY_PER_HEAT * desc.efficiency) * dt)
         if (fuelHeat <= 0) {
             fuelHeat = 0.0
             fuel = Fluids.EMPTY

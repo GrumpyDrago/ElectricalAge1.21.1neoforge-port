@@ -140,23 +140,32 @@ faster it cools.
   <ItemImage id="eln:lithium_ion_battery_container" />
 </Row>
 
-A grid-scale LiFePO4 bank: 800 V, 54 kW for eight minutes (7.2 kWh), four blocks long and two high. Its + and - are on
+A grid-scale LiFePO4 bank: 800 V, 18 kW for ten minutes (3 kWh), four blocks long and two high. Its + and - are on
 the sides of its front block. It has liquid cooling built in, and a **battery management system**: it cuts itself off
 when it is flat and discharging, full and charging, or shorted, and every couple of seconds checks whether the current
 would now go the allowed way, so a charger brings a flat bank back by itself.
 
-The other chemistries come in containers too, at 800 V like it: **lead-acid** (27 kW for ten minutes, cheap, wears
-fastest), **nickel-cadmium** (36 kW for five minutes, long-lived) and **lithium-ion** (36 kW for twelve minutes: as
-much energy at less power, and it wears faster). Every chemistry comes in three variants too, all at 800 V: **capacity
-oriented** (half the power for four times as long), **current oriented** (twice the power for a quarter of the time)
-and **life oriented** (never wears). A container is worth three times the cells it is made of.
+The other chemistries come in containers too, at 800 V like it. A container holds the energy of the cells it is made
+of and a tenth more; its built-in BMS sets how fast it gives it, by chemistry, as real grid batteries are built:
 
-The LiFePO4 containers and every current oriented one give more than an 800V supply cable carries: wire them with an
+| Container | Power | Energy | Lasts at full power | For |
+| --- | --- | --- | --- | --- |
+| Nickel-cadmium | 13 kW | 1.3 kWh | 6 minutes | short, hard bursts: backup and UPS; long-lived |
+| LiFePO4 | 18 kW | 3 kWh | 10 minutes | everything; the longest life |
+| Lithium-ion | 11 kW | 3 kWh | 16 minutes | long storage, through the night; wears faster |
+| Lead-acid | 5.3 kW | 1.8 kWh | 20 minutes | cheap, slow bulk storage; wears fastest |
+
+ Every chemistry comes in three variants too, all at 800 V: **capacity
+oriented** (half the power for four times as long), **current oriented** (twice the power for a quarter of the time)
+and **life oriented** (never wears).
+
+The current oriented LiFePO4 (36 kW) and nickel-cadmium (27 kW) containers give more than an 800V supply cable
+carries (the current oriented lithium-ion one, 22 kW, runs one warm at full power): wire them with an
 **800V busway** (see
 [breaker boxes](breaker-boxes.md)).
 
-Containers are a big build: six batteries make a **cell pack** (a crafting part, which cannot be placed), and a
-container takes four cell packs of its kind, one for each block of its length,, a battery management system, two 800V supply cables and iron plates.
+Containers are a big build: nine batteries, in a 3x3, make a **cell pack** (a crafting part, which cannot be placed), and a
+container takes three cell packs of its kind, a battery management system, two 800V supply cables and iron plates.
 
 <Row>
   <ItemImage id="eln:lifepo4_cell_pack" />

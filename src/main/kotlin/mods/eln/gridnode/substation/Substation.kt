@@ -53,7 +53,7 @@ import kotlin.math.max
  * - The distribution substation takes the 51.2 kV of T2 transmission lines (left) down to the 12.8 kV of T1
  *   distribution lines (right), for up to 2 MW.
  * - The step-up substation takes the 3.2 kV of a power station's supply cables (front, at the ground) up to 51.2 kV
- *   transmission lines (left), for up to 1 MW.
+ *   transmission lines (left), for up to 500 kW.
  *
  * Its breakers are protection relays: they trip on overcurrent (inverse time, at once on a short circuit) and close
  * again once by themselves, to clear passing faults. The transformer trips both on overheating or overvoltage, rather
@@ -235,13 +235,24 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         slowProcessList.add(NodePeriodicPublishProcess(node, 1.0, 0.5))
     }
 
+    /**
+     * The currents the protection sees, smoothed over [INRUSH_FILTER] seconds: the surge of charging a line or the
+     * transformer when they are switched on lasts a moment and is not a fault (inrush restraint), while a short
+     * circuit lasts and still trips within a fraction of a second.
+     */
+    private var highSeen = 0.0
+    private var lowSeen = 0.0
+
     private fun step(dt: Double) {
         val highCurrent = if (highWasClosed) highBreaker.current else 0.0
         val lowCurrent = if (lowWasClosed) lowBreaker.current else 0.0
         energy += highWinding.voltage * highCurrent * dt
+        val k = (dt / INRUSH_FILTER).coerceAtMost(1.0)
+        highSeen += (highCurrent - highSeen) * k
+        lowSeen += (lowCurrent - lowSeen) * k
 
         // Copper losses heat the oil, which the radiators cool, with a time constant of a minute.
-        val load = max(abs(highCurrent) / desc.highCurrent, abs(lowCurrent) / desc.lowCurrent)
+        val load = max(abs(highSeen) / desc.highCurrent, abs(lowSeen) / desc.lowCurrent)
         oilRise += dt * (RATED_RISE * load * load - oilRise) / OIL_TIME
         if (oilRise > TRIP_RISE && !overheated) {
             overheated = true
@@ -253,8 +264,8 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
         }
 
         val blocked = lockout.isLocked || overheated || overvoltage
-        highRelay.step(dt, highCurrent, blocked)
-        lowRelay.step(dt, lowCurrent, blocked)
+        highRelay.step(dt, highSeen, blocked)
+        lowRelay.step(dt, lowSeen, blocked)
         applyBreakers(highCurrent, lowCurrent)
         regulate(dt)
     }
@@ -538,6 +549,8 @@ class SubstationElement(node: TransparentNode, descriptor: TransparentNodeDescri
 
         /** Taps either way of the nominal one, and how much each changes the voltage. */
         const val TAPS = 8
+        /** Seconds the protection smooths the current over, so the surge of switching on does not trip it. */
+        const val INRUSH_FILTER = 0.1
         const val TAP_STEP = 0.0125
         /** On automatic it holds the voltage within this fraction, a tap every [TAP_DELAY] seconds outside. */
         const val TAP_BAND = 0.015
@@ -729,7 +742,7 @@ class SubstationGui(private val render: SubstationRender) : GuiScreenEln() {
 /**
  * The feeder bays of a step-up substation: its 3.2 kV side takes a supply cable at the ground on the front of its own
  * block and on eight faces of its ghost blocks, the other two front blocks and the three blocks down each side, nine
- * in all, about 1 MW with a 3200V supply cable in each. They all join its low voltage side.
+ * in all, about 540 kW with a 3200V supply cable in each. They all join its low voltage side.
  */
 object FeederBays {
     /** A bay: a ghost block (x back from the front, z to the right, as the model) and the side its cable comes from. */

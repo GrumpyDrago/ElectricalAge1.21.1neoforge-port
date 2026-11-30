@@ -13,6 +13,7 @@ model/busway3200
 model/busway800
 model/centralinverter
 model/gensetlarge
+model/gensetmedium
 model/gensetsmall
 model/hybridinverter
 model/hybridinverterlarge
@@ -27,6 +28,7 @@ model/powerconduit
 model/powerconduithv
 model/powerconduitlv
 model/protectionrelay
+model/recombiner
 model/scadamonitor
 model/scadatransmitter
 model/solarinverter
@@ -37,3 +39,5 @@ model/substationstepup
 model/transferswitch
 model/wallinverter
 model/wallinverterlarge
+textures/block/recombinerbox.png
+textures/block/mediumdieselgenerator.png

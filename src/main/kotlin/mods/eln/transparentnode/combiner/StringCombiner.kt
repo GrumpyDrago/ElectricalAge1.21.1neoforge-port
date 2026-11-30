@@ -42,13 +42,28 @@ import kotlin.math.abs
  * own DC breaker, and leave together at the front, to a charge controller or an inverter. A breaker trips on an
  * overcurrent, or on current flowing back into its string (a shorted or shaded string), so one bad string does not
  * take the others with it. Use it with an empty hand to reset tripped breakers, or to open and close them all.
+ *
+ * With [wide], it is the recombiner box: two blocks wide (a ghost block to its right), four combiner boxes in (the left
+ * and back of its block, the back and right of the ghost block), out at the front of its block on a busway.
  */
-class StringCombinerDescriptor(name: String, private val obj: Obj3D, val stringRating: Double) :
-    TransparentNodeDescriptor(name, StringCombinerElement::class.java, StringCombinerRender::class.java), PortLayout {
+class StringCombinerDescriptor(
+    name: String, private val obj: Obj3D, val stringRating: Double,
+    /** How many inputs it has, each through its own breaker. */
+    val inputs: Int = STRINGS,
+    val wide: Boolean = false
+) : TransparentNodeDescriptor(name, StringCombinerElement::class.java, StringCombinerRender::class.java), PortLayout {
     private val main = obj.getPart("main")
-    private val lamps = List(STRINGS) { obj.getPart("lamp$it") }
-    /** Each breaker's handle (script/blender_models/stringcombiner.py), turned about z at its pivot: up when closed. */
-    private val handles = List(STRINGS) { obj.getPart("handle$it") }
+    private val lamps = List(inputs) { obj.getPart("lamp$it") }
+    /** Each breaker's handle (script/blender_models/stringcombiner.py, recombiner.py), turned about z at its pivot. */
+    private val handles = List(inputs) { obj.getPart("handle$it") }
+    /** Its inputs' cable, and its output's: they set the resistance of its contacts. */
+    val inCable: mods.eln.sixnode.electricalcable.ElectricalCableDescriptor
+        get() = if (wide) Eln.instance.highVoltageSupplyCableDescriptor else Eln.instance.meduimVoltageCableDescriptor
+    val outCable: mods.eln.sixnode.electricalcable.ElectricalCableDescriptor
+        get() = if (wide) busway else Eln.instance.mediumVoltageSupplyCableDescriptor
+    private val busway by lazy {
+        Eln.sixNodeItem.getDescriptor(Eln.findItemStack("800V Busway", 1)) as mods.eln.sixnode.electricalcable.ElectricalCableDescriptor
+    }
 
     override fun portSpots() = listOf(
         PortLabels.Spot(PortLabels.Rel.FRONT, PortLabels.Kind.LOADS),
@@ -60,7 +75,7 @@ class StringCombinerDescriptor(name: String, private val obj: Obj3D, val stringR
     /** [closed] per string; a lit lamp is a closed breaker. */
     fun draw(closed: BooleanArray) {
         main?.draw()
-        for (i in 0 until STRINGS) {
+        for (i in 0 until inputs) {
             // The handle stands out of the front (-x): a negative turn about z tips it up.
             handles[i]?.draw(if (closed[i]) -HANDLE_ANGLE else HANDLE_ANGLE, 0f, 0f, 1f)
             if (closed[i]) UtilsClient.drawLight(lamps[i]) else lamps[i]?.let {
@@ -75,14 +90,20 @@ class StringCombinerDescriptor(name: String, private val obj: Obj3D, val stringR
                                        helper: IItemRenderer.ItemRendererHelper) = type != IItemRenderer.ItemRenderType.INVENTORY
 
     override fun renderItem(type: IItemRenderer.ItemRenderType, item: ItemStack, vararg data: Any) {
-        if (type == IItemRenderer.ItemRenderType.INVENTORY) super.renderItem(type, item, *data) else draw(BooleanArray(STRINGS) { true })
+        if (type == IItemRenderer.ItemRenderType.INVENTORY) super.renderItem(type, item, *data) else draw(BooleanArray(inputs) { true })
     }
 
     override fun addInformation(itemStack: ItemStack, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
-        list.addAll(tr("Three strings of solar panels in, one cable\nout, each string through its own breaker.").split("\n"))
-        list.add(tr("Left, back and right: strings. Front: out."))
-        list.add(Utils.plotAmpere(tr("Each string: "), stringRating))
+        if (wide) {
+            list.addAll(tr("Four string combiner boxes in, one busway\nout, each through its own breaker.").split("\n"))
+            list.addAll(tr("Left and back of its left block, back and\nright of its right block: in. Front of its\nleft block: out.").split("\n"))
+            list.add(Utils.plotAmpere(tr("Each input: "), stringRating))
+        } else {
+            list.addAll(tr("Three strings of solar panels in, one cable\nout, each string through its own breaker.").split("\n"))
+            list.add(tr("Left, back and right: strings. Front: out."))
+            list.add(Utils.plotAmpere(tr("Each string: "), stringRating))
+        }
     }
 
     companion object {
@@ -96,11 +117,13 @@ class StringCombinerElement(node: TransparentNode, descriptor: TransparentNodeDe
     private val desc = descriptor as StringCombinerDescriptor
 
     val outLoad = NbtElectricalLoad("outLoad")
-    val inLoads = List(StringCombinerDescriptor.STRINGS) { NbtElectricalLoad("inLoad$it") }
+    val inLoads = List(desc.inputs) { NbtElectricalLoad("inLoad$it") }
     private val breakers = inLoads.map { Resistor(it, outLoad) }
-    val closed = BooleanArray(StringCombinerDescriptor.STRINGS) { true }
-    val tripped = BooleanArray(StringCombinerDescriptor.STRINGS)
-    private val overTime = DoubleArray(StringCombinerDescriptor.STRINGS)
+    val closed = BooleanArray(desc.inputs) { true }
+    val tripped = BooleanArray(desc.inputs)
+    private val overTime = DoubleArray(desc.inputs)
+    /** What its alarms and Jade call an input. */
+    private fun inputName(i: Int) = if (desc.wide) tr("Input %1$", i + 1) else tr("String %1$", i + 1)
 
     init {
         electricalLoadList.add(outLoad)
@@ -127,15 +150,16 @@ class StringCombinerElement(node: TransparentNode, descriptor: TransparentNodeDe
                 overTime[i] = 0.0
                 apply(i)
                 play(SoundCommand("eln:combiner_trip").smallRange())
-                ElnAlarms.raise(this, "tripped", if (c < 0) "String %d tripped on reverse current".format(i + 1)
-                    else "String %d tripped at %.0f A".format(i + 1, c))
+                val what = if (desc.wide) "Input" else "String"
+                ElnAlarms.raise(this, "tripped", if (c < 0) "%s %d tripped on reverse current".format(what, i + 1)
+                    else "%s %d tripped at %.0f A".format(what, i + 1, c))
                 needPublish()
             }
         }
     }
 
     private fun apply(i: Int) {
-        if (closed[i]) Eln.instance.mediumVoltageSupplyCableDescriptor.applyTo(breakers[i]) else breakers[i].resistance = MnaConst.highImpedance
+        if (closed[i]) desc.outCable.applyTo(breakers[i]) else breakers[i].resistance = MnaConst.highImpedance
     }
 
     override fun onBlockActivated(player: Player, side: Direction, vx: Float, vy: Float, vz: Float): Boolean {
@@ -166,6 +190,17 @@ class StringCombinerElement(node: TransparentNode, descriptor: TransparentNodeDe
     }
 
     override fun getElectricalLoad(side: Direction, lrdu: LRDU): ElectricalLoad? {
+        if (desc.wide) {
+            // Its ghost block is on its right, so no cable reaches that face: the ghost block's two ports join there.
+            return when {
+                lrdu == LRDU.Down && side == front -> outLoad
+                lrdu == LRDU.Down && side == front.left() -> inLoads[0]
+                lrdu == LRDU.Down && side == front.inverse -> inLoads[1]
+                lrdu == LRDU.Down && side == front.right() -> inLoads[2]
+                lrdu == LRDU.Left && side == front.right() -> inLoads[3]
+                else -> null
+            }
+        }
         if (lrdu != LRDU.Down) return null
         return when (side) {
             front -> outLoad
@@ -176,14 +211,28 @@ class StringCombinerElement(node: TransparentNode, descriptor: TransparentNodeDe
         }
     }
 
+    /** The ghost block to its right, in the world. */
+    private fun ghostOffset() = intArrayOf(0, 0, 1).also { front.rotateFromXN(it) }
+
+    override fun ghostPortOffsets(): List<IntArray> = if (desc.wide) listOf(ghostOffset()) else emptyList()
+
+    override fun ghostPort(dx: Int, dy: Int, dz: Int, side: Direction, lrdu: LRDU): Pair<Direction, LRDU>? {
+        if (!desc.wide || lrdu != LRDU.Down || !ghostOffset().contentEquals(intArrayOf(dx, dy, dz))) return null
+        return when (side) {
+            front.inverse -> front.right() to LRDU.Down
+            front.right() -> front.right() to LRDU.Left
+            else -> null
+        }
+    }
+
     override fun getThermalLoad(side: Direction, lrdu: LRDU): ThermalLoad? = null
 
     override fun getConnectionMask(side: Direction, lrdu: LRDU): Int =
         if (getElectricalLoad(side, lrdu) != null) NodeBase.maskElectricalPower else 0
 
     override fun initialize() {
-        Eln.instance.mediumVoltageSupplyCableDescriptor.applyTo(outLoad)
-        for (l in inLoads) Eln.instance.meduimVoltageCableDescriptor.applyTo(l)
+        desc.outCable.applyTo(outLoad)
+        for (l in inLoads) desc.inCable.applyTo(l)
         for (i in breakers.indices) apply(i)
         connect()
     }
@@ -192,23 +241,29 @@ class StringCombinerElement(node: TransparentNode, descriptor: TransparentNodeDe
 
     override fun thermoMeterString(side: Direction) = ""
 
-    private fun portConnected(side: Direction) = node?.lrduCubeMask?.get(side, LRDU.Down) == true
+    private fun portConnected(side: Direction, lrdu: LRDU = LRDU.Down) = node?.lrduCubeMask?.get(side, lrdu) == true
 
     override fun getWaila(): Map<String, String> {
         val info = LinkedHashMap<String, String>()
         info[tr("Output")] = Utils.plotVolt("", outLoad.voltage) + Utils.plotAmpere(" ", inLoads.indices.sumOf { current(it) })
         for (i in inLoads.indices) {
-            info[tr("String %1$", i + 1)] = when {
+            info[inputName(i)] = when {
                 tripped[i] -> "§c" + tr("Tripped")
                 !closed[i] -> tr("Off")
                 else -> Utils.plotAmpere("", current(i)).trim()
             }
         }
-        PortLabels.addTo(info, listOf(
+        PortLabels.addTo(info, if (desc.wide) listOf(
             PortLabels.Port(PortLabels.front(), PortLabels.Kind.LOADS, tr("Out"), portConnected(front)),
-            PortLabels.Port(PortLabels.left(), PortLabels.Kind.SOLAR, tr("String %1$", 1), portConnected(front.left())),
-            PortLabels.Port(PortLabels.back(), PortLabels.Kind.SOLAR, tr("String %1$", 2), portConnected(front.inverse)),
-            PortLabels.Port(PortLabels.right(), PortLabels.Kind.SOLAR, tr("String %1$", 3), portConnected(front.right()))
+            PortLabels.Port(PortLabels.left(), PortLabels.Kind.SOLAR, inputName(0), portConnected(front.left())),
+            PortLabels.Port(PortLabels.back(), PortLabels.Kind.SOLAR, inputName(1), portConnected(front.inverse)),
+            PortLabels.Port(PortLabels.back(), PortLabels.Kind.SOLAR, inputName(2), portConnected(front.right())),
+            PortLabels.Port(PortLabels.right(), PortLabels.Kind.SOLAR, inputName(3), portConnected(front.right(), LRDU.Left))
+        ) else listOf(
+            PortLabels.Port(PortLabels.front(), PortLabels.Kind.LOADS, tr("Out"), portConnected(front)),
+            PortLabels.Port(PortLabels.left(), PortLabels.Kind.SOLAR, inputName(0), portConnected(front.left())),
+            PortLabels.Port(PortLabels.back(), PortLabels.Kind.SOLAR, inputName(1), portConnected(front.inverse)),
+            PortLabels.Port(PortLabels.right(), PortLabels.Kind.SOLAR, inputName(2), portConnected(front.right()))
         ))
         return info
     }
@@ -270,7 +325,7 @@ class StringCombinerRender(entity: TransparentNodeEntity, descriptor: Transparen
     private val desc = descriptor as StringCombinerDescriptor
     private val connections = LRDUMask()
     private var cableRender: CableRenderType? = null
-    private val closed = BooleanArray(StringCombinerDescriptor.STRINGS) { true }
+    private val closed = BooleanArray(desc.inputs) { true }
 
     override fun draw() {
         cableRender = drawCable(Direction.YN, Eln.instance.meduimVoltageCableDescriptor.render, connections, cableRender)

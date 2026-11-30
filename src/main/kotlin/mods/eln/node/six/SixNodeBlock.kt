@@ -2,7 +2,6 @@ package mods.eln.node.six
 
 import mods.eln.Eln
 import mods.eln.compat.blockExists
-import mods.eln.compat.isOpaqueCubeState
 import mods.eln.compat.orNull
 import mods.eln.misc.Direction
 import mods.eln.misc.Direction.Companion.fromIntMinecraftSide
@@ -233,7 +232,8 @@ class SixNodeBlock : NodeBlock(baseProperties().strength(0.3f, 1.0f).dynamicShap
         // "unknown" instead of "air" so attached six-node parts do not self-delete
         // before their support block has actually loaded.
         if (!world.blockExists(vect[0], vect[1], vect[2])) return true
-        return world.getBlockState(BlockPos(vect[0], vect[1], vect[2])).isOpaqueCubeState
+        // Any full, solid face holds a part: a full block, a top or double slab, an upside-down stair, glass.
+        return mods.eln.misc.Support.holds(world, BlockPos(vect[0], vect[1], vect[2]), direction.inverse.toForge())
     }
 
     val nodeUuid: String

@@ -141,6 +141,23 @@ open class GenericItemUsingDamageDescriptor {
         return false
     }
 
+    /** The name shown for this stack, when it depends on the stack (null for the usual one). */
+    open fun displayName(stack: ItemStack): String? = null
+
+    /** The bar under the icon, as for wear: its fill from 0 to 13, or null for none. */
+    open fun barWidth(stack: ItemStack): Int? = null
+
+    open fun barColour(stack: ItemStack): Int = 0x55FF55
+
+    /** In a screen, this stack held on the cursor and clicked on [slot]; true if it did something. */
+    open fun clickedOnSlot(stack: ItemStack, slot: net.minecraft.world.inventory.Slot, action: net.minecraft.world.inventory.ClickAction,
+                           player: Player): Boolean = false
+
+    /** In a screen, [carried] on the cursor clicked on this stack in [slot]; true if it did something. */
+    open fun clickedWith(stack: ItemStack, carried: ItemStack, slot: net.minecraft.world.inventory.Slot,
+                         action: net.minecraft.world.inventory.ClickAction, player: Player,
+                         cursor: net.minecraft.world.entity.SlotAccess): Boolean = false
+
     companion object {
         var byName = HashMap<String, GenericItemUsingDamageDescriptor>()
         @JvmField

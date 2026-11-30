@@ -14,6 +14,14 @@ item_ids:
   - eln:medium_voltage_cable
   - eln:high_voltage_cable
   - eln:very_high_voltage_cable
+  - eln:light_low_voltage_cable
+  - eln:heavy_low_voltage_cable
+  - eln:light_medium_voltage_cable
+  - eln:heavy_medium_voltage_cable
+  - eln:light_high_voltage_cable
+  - eln:heavy_high_voltage_cable
+  - eln:light_very_high_voltage_cable
+  - eln:heavy_very_high_voltage_cable
   - eln:low_current_cable
   - eln:medium_current_cable
   - eln:high_current_cable
@@ -165,6 +173,7 @@ Nominal Ratings:
 - Current: 20.0A
 - Power: 1.00kW
 - Serial resistance: 25.0mΩ
+- Conductor: 5.0 mm²
 
 Place it on any side of a solid block, even upside down on a ceiling; cables on faces that meet join by themselves, unless a solid block is in the way. Painted cables only join cables of their colour, and a Hub joins exactly the ones you choose. Players walk through cables.
 
@@ -180,6 +189,7 @@ Nominal Ratings:
 - Current: 10.0A
 - Power: 2.00kW
 - Serial resistance: 100mΩ
+- Conductor: 2.5 mm²
 
 Place it on any side of a solid block, even upside down on a ceiling; cables on faces that meet join by themselves, unless a solid block is in the way. Painted cables only join cables of their colour, and a Hub joins exactly the ones you choose. Players walk through cables.
 
@@ -195,6 +205,7 @@ Nominal Ratings:
 - Current: 6.25A
 - Power: 5.00kW
 - Serial resistance: 200mΩ
+- Conductor: 1.6 mm²
 
 Place it on any side of a solid block, even upside down on a ceiling; cables on faces that meet join by themselves, unless a solid block is in the way. Painted cables only join cables of their colour, and a Hub joins exactly the ones you choose. Players walk through cables.
 
@@ -210,10 +221,131 @@ Nominal Ratings:
 - Current: 4.69A
 - Power: 15.0kW
 - Serial resistance: 133mΩ
+- Conductor: 1.2 mm²
 
 Place it on any side of a solid block, even upside down on a ceiling; cables on faces that meet join by themselves, unless a solid block is in the way. Painted cables only join cables of their colour, and a Hub joins exactly the ones you choose. Players walk through cables.
 
 Every cable has a resistance, so it loses power as heat: the loss grows with the square of the current, which is why high voltages carry power further. Two cables side by side between the same points share the current and lose less. Above its voltage or current limit a cable burns: an Electrical Breaker prevents that.
+
+## Light Low Voltage Cable
+
+<ItemImage id="eln:light_low_voltage_cable" />
+
+Sneak and scroll to pick its colour.  
+Light: half the copper of a cable of its  
+voltage, half the current, twice the loss  
+per block. Two make a cable.  
+Nominal Ratings:  
+- Voltage: 50.0V
+- Current: 10.0A
+- Power: 500W
+- Serial resistance: 50.0mΩ
+- Conductor: 2.5 mm²
+
+## Heavy Low Voltage Cable
+
+<ItemImage id="eln:heavy_low_voltage_cable" />
+
+Sneak and scroll to pick its colour.  
+Heavy: twice the copper of a cable of its  
+voltage, twice the current, half the loss  
+per block.  
+Nominal Ratings:  
+- Voltage: 50.0V
+- Current: 40.0A
+- Power: 2.00kW
+- Serial resistance: 12.5mΩ
+- Conductor: 10.0 mm²
+
+## Light Medium Voltage Cable
+
+<ItemImage id="eln:light_medium_voltage_cable" />
+
+Sneak and scroll to pick its colour.  
+Light: half the copper of a cable of its  
+voltage, half the current, twice the loss  
+per block. Two make a cable.  
+Nominal Ratings:  
+- Voltage: 200V
+- Current: 5.00A
+- Power: 1.00kW
+- Serial resistance: 200mΩ
+- Conductor: 1.3 mm²
+
+## Heavy Medium Voltage Cable
+
+<ItemImage id="eln:heavy_medium_voltage_cable" />
+
+Sneak and scroll to pick its colour.  
+Heavy: twice the copper of a cable of its  
+voltage, twice the current, half the loss  
+per block.  
+Nominal Ratings:  
+- Voltage: 200V
+- Current: 20.0A
+- Power: 4.00kW
+- Serial resistance: 50.0mΩ
+- Conductor: 5.0 mm²
+
+## Light High Voltage Cable
+
+<ItemImage id="eln:light_high_voltage_cable" />
+
+Sneak and scroll to pick its colour.  
+Light: half the copper of a cable of its  
+voltage, half the current, twice the loss  
+per block. Two make a cable.  
+Nominal Ratings:  
+- Voltage: 800V
+- Current: 3.13A
+- Power: 2.50kW
+- Serial resistance: 400mΩ
+- Conductor: 0.8 mm²
+
+## Heavy High Voltage Cable
+
+<ItemImage id="eln:heavy_high_voltage_cable" />
+
+Sneak and scroll to pick its colour.  
+Heavy: twice the copper of a cable of its  
+voltage, twice the current, half the loss  
+per block.  
+Nominal Ratings:  
+- Voltage: 800V
+- Current: 12.5A
+- Power: 10.0kW
+- Serial resistance: 100mΩ
+- Conductor: 3.1 mm²
+
+## Light Very High Voltage Cable
+
+<ItemImage id="eln:light_very_high_voltage_cable" />
+
+Sneak and scroll to pick its colour.  
+Light: half the copper of a cable of its  
+voltage, half the current, twice the loss  
+per block. Two make a cable.  
+Nominal Ratings:  
+- Voltage: 3.20kV
+- Current: 2.34A
+- Power: 7.50kW
+- Serial resistance: 267mΩ
+- Conductor: 0.6 mm²
+
+## Heavy Very High Voltage Cable
+
+<ItemImage id="eln:heavy_very_high_voltage_cable" />
+
+Sneak and scroll to pick its colour.  
+Heavy: twice the copper of a cable of its  
+voltage, twice the current, half the loss  
+per block.  
+Nominal Ratings:  
+- Voltage: 3.20kV
+- Current: 9.38A
+- Power: 30.0kW
+- Serial resistance: 66.7mΩ
+- Conductor: 2.3 mm²
 
 ## Low Current Cable
 
@@ -676,7 +808,7 @@ at their maximum power point. Stops when the
 grid is down, so it never powers a dead line.  
 Front: + of the panels. Back: + of the output.  
 Right: common negative. Left: power signal.  
-Maximum input voltage:  300V  
+Maximum input voltage:  600V  
 Efficiency:  97.5%  
 
 More: [renewables](renewables.md).
@@ -691,7 +823,7 @@ at their maximum power point. Stops when the
 grid is down, so it never powers a dead line.  
 Front: + of the panels. Back: + of the output.  
 Right: common negative. Left: power signal.  
-Maximum input voltage:  300V  
+Maximum input voltage:  600V  
 Efficiency:  97.5%  
 
 More: [renewables](renewables.md).
@@ -705,7 +837,7 @@ Makes its own supply from solar panels, at
 their maximum power point, with no grid.  
 Front: + of the panels. Back: + of the output.  
 Right: common negative. Left: power signal.  
-Maximum input voltage:  300V  
+Maximum input voltage:  600V  
 Efficiency:  97.5%  
 
 More: [renewables](renewables.md).
@@ -715,11 +847,15 @@ More: [renewables](renewables.md).
 <ItemImage id="eln:50v_supply_cable" />
 
 Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
 Nominal Ratings:  
 - Voltage: 50.0V
-- Current: 160A
-- Power: 8.00kW
-- Serial resistance: 3.13mΩ
+- Current: 80.0A
+- Power: 4.00kW
+- Serial resistance: 6.25mΩ
+- Conductor: 20.0 mm²
 
 More: [breaker boxes](breaker-boxes.md).
 
@@ -728,11 +864,15 @@ More: [breaker boxes](breaker-boxes.md).
 <ItemImage id="eln:200v_supply_cable" />
 
 Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
 Nominal Ratings:  
 - Voltage: 200V
-- Current: 80.0A
-- Power: 16.0kW
-- Serial resistance: 12.5mΩ
+- Current: 40.0A
+- Power: 8.00kW
+- Serial resistance: 25.0mΩ
+- Conductor: 10.0 mm²
 
 More: [breaker boxes](breaker-boxes.md).
 
@@ -741,11 +881,15 @@ More: [breaker boxes](breaker-boxes.md).
 <ItemImage id="eln:800v_supply_cable" />
 
 Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
 Nominal Ratings:  
 - Voltage: 800V
-- Current: 50.0A
-- Power: 40.0kW
-- Serial resistance: 25.0mΩ
+- Current: 25.0A
+- Power: 20.0kW
+- Serial resistance: 50.0mΩ
+- Conductor: 6.3 mm²
 
 More: [breaker boxes](breaker-boxes.md).
 
@@ -790,11 +934,15 @@ More: [breaker boxes](breaker-boxes.md).
 <ItemImage id="eln:200v_busway" />
 
 Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
 Nominal Ratings:  
 - Voltage: 200V
-- Current: 250A
-- Power: 50.0kW
-- Serial resistance: 4.00mΩ
+- Current: 320A
+- Power: 64.0kW
+- Serial resistance: 3.13mΩ
+- Conductor: 80.0 mm²
 
 More: [breaker boxes](breaker-boxes.md).
 
@@ -803,11 +951,15 @@ More: [breaker boxes](breaker-boxes.md).
 <ItemImage id="eln:800v_busway" />
 
 Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
 Nominal Ratings:  
 - Voltage: 800V
-- Current: 313A
-- Power: 250KW
-- Serial resistance: 4.00mΩ
+- Current: 200A
+- Power: 160KW
+- Serial resistance: 6.25mΩ
+- Conductor: 50.0 mm²
 
 More: [breaker boxes](breaker-boxes.md).
 
@@ -816,11 +968,15 @@ More: [breaker boxes](breaker-boxes.md).
 <ItemImage id="eln:3200v_busway" />
 
 Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
 Nominal Ratings:  
 - Voltage: 3.20kV
-- Current: 313A
-- Power: 1.00MW
-- Serial resistance: 2.00mΩ
+- Current: 150A
+- Power: 480KW
+- Serial resistance: 4.17mΩ
+- Conductor: 37.5 mm²
 
 More: [breaker boxes](breaker-boxes.md).
 
@@ -829,11 +985,15 @@ More: [breaker boxes](breaker-boxes.md).
 <ItemImage id="eln:3200v_supply_cable" />
 
 Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
 Nominal Ratings:  
 - Voltage: 3.20kV
-- Current: 37.5A
-- Power: 120KW
-- Serial resistance: 16.7mΩ
+- Current: 18.8A
+- Power: 60.0kW
+- Serial resistance: 33.3mΩ
+- Conductor: 4.7 mm²
 
 More: [grid](grid.md).
 
@@ -1290,9 +1450,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 54.0kW  
-Energy capacity: 25.9MJ  
-Internal resistance: 356mΩ  
+Nominal power: 17.8kW  
+Energy capacity: 10.7MJ  
+Internal resistance: 1.08Ω  
 Chemistry: Lithium iron phosphate  
 Full at 840.0 V, empty at 704.0 V  
 Very long life and safe; very flat voltage.  
@@ -1306,9 +1466,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:lead_acid_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 27.0kW  
-Energy capacity: 15.6MJ  
-Internal resistance: 2.37Ω  
+Nominal power: 5.35kW  
+Energy capacity: 6.42MJ  
+Internal resistance: 12.0Ω  
 Chemistry: Lead-acid  
 Full at 848.0 V, empty at 640.0 V  
 Cheap and sturdy; wears out when run flat.  
@@ -1322,9 +1482,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:nickel_cadmium_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 36.0kW  
-Energy capacity: 11.7MJ  
-Internal resistance: 1.24Ω  
+Nominal power: 13.3kW  
+Energy capacity: 4.78MJ  
+Internal resistance: 3.38Ω  
 Chemistry: Nickel-cadmium  
 Full at 848.0 V, empty at 680.0 V  
 High current, flat voltage, works in the cold.  
@@ -1338,9 +1498,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:lithium_ion_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 36.0kW  
-Energy capacity: 25.9MJ  
-Internal resistance: 533mΩ  
+Nominal power: 11.1kW  
+Energy capacity: 10.7MJ  
+Internal resistance: 1.72Ω  
 Chemistry: Lithium-ion  
 Full at 880.0 V, empty at 672.0 V  
 Stores the most; can run away above 80 °C.  
@@ -1355,9 +1515,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:capacity_oriented_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 27.0kW  
-Energy capacity: 51.8MJ  
-Internal resistance: 711mΩ  
+Nominal power: 8.91kW  
+Energy capacity: 21.4MJ  
+Internal resistance: 2.15Ω  
 Chemistry: Lithium iron phosphate  
 Full at 840.0 V, empty at 704.0 V  
 Very long life and safe; very flat voltage.  
@@ -1371,9 +1531,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:current_oriented_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 108KW  
-Energy capacity: 13.0MJ  
-Internal resistance: 178mΩ  
+Nominal power: 35.6kW  
+Energy capacity: 5.35MJ  
+Internal resistance: 539mΩ  
 Chemistry: Lithium iron phosphate  
 Full at 840.0 V, empty at 704.0 V  
 Very long life and safe; very flat voltage.  
@@ -1387,9 +1547,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:life_oriented_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 54.0kW  
-Energy capacity: 25.9MJ  
-Internal resistance: 356mΩ  
+Nominal power: 17.8kW  
+Energy capacity: 10.7MJ  
+Internal resistance: 1.08Ω  
 Chemistry: Lithium iron phosphate  
 Full at 840.0 V, empty at 704.0 V  
 Very long life and safe; very flat voltage.  
@@ -1402,9 +1562,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:capacity_oriented_lead_acid_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 13.5kW  
-Energy capacity: 31.1MJ  
-Internal resistance: 4.74Ω  
+Nominal power: 2.67kW  
+Energy capacity: 12.8MJ  
+Internal resistance: 23.9Ω  
 Chemistry: Lead-acid  
 Full at 848.0 V, empty at 640.0 V  
 Cheap and sturdy; wears out when run flat.  
@@ -1418,9 +1578,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:current_oriented_lead_acid_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 54.0kW  
-Energy capacity: 7.78MJ  
-Internal resistance: 1.19Ω  
+Nominal power: 10.7kW  
+Energy capacity: 3.21MJ  
+Internal resistance: 5.99Ω  
 Chemistry: Lead-acid  
 Full at 848.0 V, empty at 640.0 V  
 Cheap and sturdy; wears out when run flat.  
@@ -1434,9 +1594,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:life_oriented_lead_acid_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 27.0kW  
-Energy capacity: 15.6MJ  
-Internal resistance: 2.37Ω  
+Nominal power: 5.35kW  
+Energy capacity: 6.42MJ  
+Internal resistance: 12.0Ω  
 Chemistry: Lead-acid  
 Full at 848.0 V, empty at 640.0 V  
 Cheap and sturdy; wears out when run flat.  
@@ -1449,9 +1609,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:capacity_oriented_nickel_cadmium_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 18.0kW  
-Energy capacity: 23.3MJ  
-Internal resistance: 2.49Ω  
+Nominal power: 6.63kW  
+Energy capacity: 9.55MJ  
+Internal resistance: 6.75Ω  
 Chemistry: Nickel-cadmium  
 Full at 848.0 V, empty at 680.0 V  
 High current, flat voltage, works in the cold.  
@@ -1465,9 +1625,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:current_oriented_nickel_cadmium_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 72.0kW  
-Energy capacity: 5.83MJ  
-Internal resistance: 622mΩ  
+Nominal power: 26.5kW  
+Energy capacity: 2.39MJ  
+Internal resistance: 1.69Ω  
 Chemistry: Nickel-cadmium  
 Full at 848.0 V, empty at 680.0 V  
 High current, flat voltage, works in the cold.  
@@ -1481,9 +1641,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:life_oriented_nickel_cadmium_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 36.0kW  
-Energy capacity: 11.7MJ  
-Internal resistance: 1.24Ω  
+Nominal power: 13.3kW  
+Energy capacity: 4.78MJ  
+Internal resistance: 3.38Ω  
 Chemistry: Nickel-cadmium  
 Full at 848.0 V, empty at 680.0 V  
 High current, flat voltage, works in the cold.  
@@ -1496,9 +1656,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:capacity_oriented_lithium_ion_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 18.0kW  
-Energy capacity: 51.8MJ  
-Internal resistance: 1.07Ω  
+Nominal power: 5.57kW  
+Energy capacity: 21.4MJ  
+Internal resistance: 3.45Ω  
 Chemistry: Lithium-ion  
 Full at 880.0 V, empty at 672.0 V  
 Stores the most; can run away above 80 °C.  
@@ -1513,9 +1673,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:current_oriented_lithium_ion_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 72.0kW  
-Energy capacity: 13.0MJ  
-Internal resistance: 267mΩ  
+Nominal power: 22.3kW  
+Energy capacity: 5.35MJ  
+Internal resistance: 862mΩ  
 Chemistry: Lithium-ion  
 Full at 880.0 V, empty at 672.0 V  
 Stores the most; can run away above 80 °C.  
@@ -1530,9 +1690,9 @@ More: [batteries](batteries.md).
 <ItemImage id="eln:life_oriented_lithium_ion_battery_container" />
 
 Nominal voltage: 800V  
-Nominal power: 36.0kW  
-Energy capacity: 25.9MJ  
-Internal resistance: 533mΩ  
+Nominal power: 11.1kW  
+Energy capacity: 10.7MJ  
+Internal resistance: 1.72Ω  
 Chemistry: Lithium-ion  
 Full at 880.0 V, empty at 672.0 V  
 Stores the most; can run away above 80 °C.  
@@ -1945,6 +2105,147 @@ Produces electricity using gasoline or diesel.
 
 Burns liquid fuel for power. It has no screen: fill it with buckets of fuel, and use it to turn it on and off. Its large output is handy for spinning up turbines.
 
+## Small Diesel Generator
+
+<ItemImage id="eln:small_diesel_generator" />
+
+Nominal voltage: 800V  
+Rated power:  10.0kW  
+Burns diesel, gasoline or gas, poured in with  
+buckets or pipes, or coal and other solid fuel.  
+Front: power. Left: start signal.  
+Right: running signal.  
+
+More: [renewables](renewables.md).
+
+## Large Diesel Generator
+
+<ItemImage id="eln:large_diesel_generator" />
+
+Nominal voltage: 3.20kV  
+Rated power:  60.0kW  
+Burns diesel, gasoline or gas, poured in with  
+buckets or pipes, or coal and other solid fuel.  
+Front: power. Left: start signal.  
+Right: running signal.  
+
+More: [renewables](renewables.md).
+
+## Medium Diesel Generator
+
+<ItemImage id="eln:medium_diesel_generator" />
+
+Nominal voltage: 800V  
+Rated power:  25.0kW  
+Burns diesel, gasoline or gas, poured in with  
+buckets or pipes, or coal and other solid fuel.  
+Front: power. Left: start signal.  
+Right: running signal.  
+
+More: [renewables](renewables.md).
+
+## 200V Hybrid Inverter
+
+<ItemImage id="eln:200v_hybrid_inverter" />
+
+Nominal voltage: 200V  
+Rated power:  8.00kW  
+Maximum input voltage:  600V  
+Solar panels, a battery, the grid and your  
+loads in one: it keeps the battery charged,  
+runs the loads through an outage, and can  
+start a generator when the battery runs low.  
+Front: loads. Back: grid. Left: panels. Right: battery.  
+
+More: [renewables](renewables.md).
+
+## 800V Hybrid Inverter
+
+<ItemImage id="eln:800v_hybrid_inverter" />
+
+Nominal voltage: 800V  
+Rated power:  40.0kW  
+Maximum input voltage:  600V  
+Solar panels, a battery, the grid and your  
+loads in one: it keeps the battery charged,  
+runs the loads through an outage, and can  
+start a generator when the battery runs low.  
+Front: loads. Back: grid. Left: panels. Right: battery.  
+
+More: [renewables](renewables.md).
+
+## Central Solar Inverter
+
+<ItemImage id="eln:central_solar_inverter" />
+
+Nominal voltage: 3.20kV  
+Rated power:  60.0kW  
+Maximum input voltage:  600V  
+Feeds a solar farm into the grid. Stops  
+when the grid is down, and backs off when  
+its voltage runs high.  
+Front: grid. Left and right: panels.  
+
+More: [renewables](renewables.md).
+
+## 200V Wall Hybrid Inverter
+
+<ItemImage id="eln:200v_wall_hybrid_inverter" />
+
+Nominal voltage: 200V  
+Rated power:  8.00kW  
+Maximum input voltage:  600V  
+Solar panels, a battery, the grid and your  
+loads in one: it keeps the battery charged,  
+runs the loads through an outage, and can  
+start a generator when the battery runs low.  
+Mount it with its back to a wall.  
+Bottom front: battery. Top: grid.  
+Upper left: panels. Upper right: loads.  
+
+More: [renewables](renewables.md).
+
+## 800V Wall Hybrid Inverter
+
+<ItemImage id="eln:800v_wall_hybrid_inverter" />
+
+Nominal voltage: 800V  
+Rated power:  40.0kW  
+Maximum input voltage:  600V  
+Solar panels, a battery, the grid and your  
+loads in one: it keeps the battery charged,  
+runs the loads through an outage, and can  
+start a generator when the battery runs low.  
+Mount it with its back to a wall.  
+Bottom front: battery. Top: grid.  
+Upper left: panels. Upper right: loads.  
+
+More: [renewables](renewables.md).
+
+## String Combiner Box
+
+<ItemImage id="eln:string_combiner_box" />
+
+Three strings of solar panels in, one cable  
+out, each string through its own breaker.  
+Left, back and right: strings. Front: out.  
+Each string:  8.00A  
+
+More: [renewables](renewables.md).
+
+## Recombiner Box
+
+<ItemImage id="eln:recombiner_box" />
+
+Four string combiner boxes in, one busway  
+out, each through its own breaker.  
+Left and back of its left block, back and  
+right of its right block: in. Front of its  
+left block: out.  
+Each input:  24.0A  
+
+More: [renewables](renewables.md).
+
 ## Overhead Lines
 
 <ItemImage id="eln:overhead_lines" />
@@ -2047,7 +2348,7 @@ More: [grid](grid.md).
 
 <ItemImage id="eln:step_up_substation" />
 
-51.2 kV to 3.20 kV, up to 1.00 MW.  
+51.2 kV to 3.20 kV, up to 400m MW.  
 Left: transmission lines (high voltage cable).  
 Front, at the ground: 3.2 kV supply cables.  
 Each side has a protected circuit breaker.  

@@ -1916,8 +1916,8 @@ if __name__ == '__main__':
     for name in ('200vgrid-tiesolarinverter', '800vgrid-tiesolarinverter', '200voff-gridsolarinverter'):
         recolour(os.path.join(ICONS, 'mpptchargecontroller.png'), os.path.join(ICONS, name + '.png'),
                  lambda x, y, p: [min(255, p[2] + 120), min(255, p[1] + 110), min(255, p[0] + 60), p[3]] if p[2] > p[0] + 40 else p)
-    generator_set('gensetsmall', 'smalldieselgenerator', (60, 120, 70))
-    generator_set('gensetlarge', 'largedieselgenerator', (220, 175, 30))
+    generator_set('gensetsmall', 'smalldieselgenerator', (220, 175, 30))
+    generator_set('gensetlarge', 'largedieselgenerator', (60, 120, 70))
     if KEPT:
         print('kept %d approved files:' % len(KEPT))
         for path in sorted(set(KEPT)):

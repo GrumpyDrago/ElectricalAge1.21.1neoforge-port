@@ -922,11 +922,11 @@ object ItemRegistration {
     }
 
     /**
-     * Cell packs, added on the expansion-testing branch: six batteries wired and strapped together, to build battery
+     * Cell packs, added on the expansion-testing branch: nine batteries wired and strapped together, to build battery
      * containers from. Crafting items only, they cannot be placed.
      */
     private fun registerCellPacks(id: Int) {
-        val text = I18N.tr("Six batteries wired and strapped together.\nA part for battery containers: it cannot be placed.")
+        val text = I18N.tr("Nine batteries wired and strapped together.\nA part for battery containers: it cannot be placed.")
         for ((subId, name) in listOf(
             0 to I18N.TR_NAME(I18N.Type.NONE, "LiFePO4 Cell Pack"),
             1 to I18N.TR_NAME(I18N.Type.NONE, "Lead-Acid Cell Pack"),
@@ -1385,6 +1385,14 @@ object ItemRegistration {
             subId = 12
             name = I18N.TR_NAME(I18N.Type.NONE, "Portable Electrical Axe")
             val desc = ElectricalAxe(name, 22f, 1f, 40000.0, 200.0, 10000.0)
+            Eln.sharedItemStackOne.addElement(subId + (id shl 6), desc)
+        }
+        // Added on the expansion-testing branch: up to 256 m of one cable in a slot. One to a stack, as what it holds
+        // is on the stack.
+        run {
+            subId = 16
+            name = I18N.TR_NAME(I18N.Type.NONE, "Cable Spool")
+            val desc = mods.eln.item.CableSpoolDescriptor(name).inToolsAndArmorTab()
             Eln.sharedItemStackOne.addElement(subId + (id shl 6), desc)
         }
     }

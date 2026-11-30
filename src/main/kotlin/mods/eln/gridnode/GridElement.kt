@@ -38,7 +38,9 @@ abstract class GridElement(transparentNode: TransparentNode, descriptor: Transpa
     /* Connect one GridNode to another. */
     override fun onBlockActivated(player: Player, side: Direction, vx: Float, vy: Float, vz: Float): Boolean {
         // Check if user is holding an appropriate tool.
-        val stack = player.currentEquippedItem
+        var stack = player.currentEquippedItem
+        // A cable spool links as its cable does.
+        if (mods.eln.item.CableSpool.isSpool(stack)) stack = mods.eln.item.CableSpool.cable(stack!!, 1) ?: return false
         val itemDesc = GenericItemBlockUsingDamageDescriptor.getDescriptor(stack)
         if (stack != null && itemDesc is ElectricalCableDescriptor) {
             return onTryGridConnect(player, stack, itemDesc, side)

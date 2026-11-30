@@ -527,6 +527,9 @@ object ClientSmokeTest {
         later(10) { shot("exp_substations") }
         later(30) { look(x0 + 14.0, GROUND + 4.0, z + 14.0, 0f, 30f) }
         later(20) { shot("exp_new_parts") }
+        // Behind them, in a row of their own: the medium diesel set and the recombiner box.
+        later(30) { look(x0 + 5.5, GROUND + 0.9, z + 24.3, 0f, 12f) }
+        later(20) { shot("exp_medium_genset_recombiner") }
         later(30) { look(x0 + 31.0, GROUND + 3.0, z + 15.5, 0f, 25f) }
         later(20) { shot("exp_inverters") }
         // With a cable in hand: the ports light up in their colours.
@@ -694,6 +697,12 @@ object ClientSmokeTest {
             if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 20, 1)) {
                 Eln.logger.error("SMOKE could not place {}", name)
             }
+        }
+        if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("Medium Diesel Generator", 1), player, level, x0 + 2, GROUND, z + 28, 1)) {
+            Eln.logger.error("SMOKE could not place {}", "Medium Diesel Generator")
+        }
+        if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("Recombiner Box", 1), player, level, x0 + 7, GROUND, z + 28, 1)) {
+            Eln.logger.error("SMOKE could not place {}", "Recombiner Box")
         }
         if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("Fault Indicator Pole", 1), player, level, x0 + 16, GROUND, z + 24, 1)) {
             Eln.logger.error("SMOKE could not place {}", "Fault Indicator Pole")

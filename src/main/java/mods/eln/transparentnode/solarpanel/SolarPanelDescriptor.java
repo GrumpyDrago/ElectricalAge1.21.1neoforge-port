@@ -74,8 +74,8 @@ public class SolarPanelDescriptor extends TransparentNodeDescriptor {
     }
 
     CableRenderDescriptor cableRender;
-    double electricalUmax;
-    double electricalPmax;
+    public double electricalUmax;
+    public double electricalPmax;
 
     int solarOffsetX, solarOffsetY, solarOffsetZ;
     double alphaMin, alphaMax;

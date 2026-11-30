@@ -44,6 +44,7 @@ item_ids:
   - eln:improved_flashlight
   - eln:portable_electrical_mining_drill
   - eln:portable_electrical_axe
+  - eln:cable_spool
   - eln:portable_battery
   - eln:portable_battery_pack
   - eln:portable_condensator
@@ -255,7 +256,7 @@ More: [grid](grid.md).
 Use it on a block, then on another: it lays  
 cable the shortest way between them, along  
 floors and walls and over edges, from your  
-other hand.  
+other hand: cable or a cable spool.  
 Sneak and use it in the air to take back the last run.  
 
 More: [instruments](instruments.md).
@@ -444,6 +445,16 @@ Mines what a diamond pickaxe mines, as fast, on charge instead of durability. Re
 
 Stored energy: 0J (0%)  
 Cuts down trees. Right-click to make it act like a regular axe.  
+
+## Cable Spool
+
+<ItemImage id="eln:cable_spool" />
+
+Empty: holds up to 256 m of one cable.  
+Use it to lay its cable, a metre a block.  
+Click cable onto it to wind it on; right-click  
+it onto an empty slot to take a stack off.  
+Cable of its kind you pick up winds back on.  
 
 ## Portable Battery
 

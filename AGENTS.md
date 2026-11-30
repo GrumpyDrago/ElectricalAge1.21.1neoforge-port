@@ -16,7 +16,7 @@ If you learn things about making the Gradle build work in the sandbox, document 
   - Use positional parameters (`%1$`, `%2$`, …) for runtime values instead of string concatenation or direct variable embedding — this allows translators to reorder arguments for their language.
   - After adding new items or translatable strings, run `./gradlew generateLangFiles` to update the language files. Do not manually edit language files unless fixing an existing translation.
 * After adding an item or block, run `./gradlew runData` so that it gets a model, loot table and tags in `src/generated/resources`.
-* Check changes with `./gradlew test runGameTestServer`, and rendering or GUI changes with `./gradlew runClientSmokeTest` (opens a window for a few minutes, and leaves screenshots in `run/screenshots`).
+* Check changes with `./gradlew test runGameTestServer`, and rendering or GUI changes with `./gradlew runClientSmokeTest` (opens a window for a few minutes, and leaves screenshots in `run/screenshots`). The close-ups of the expansion's parts (`eln_exp_*`) are only taken with `JAVA_TOOL_OPTIONS=-Deln.clientSmokeTest.expansion=true`.
 
 # Sandbox
 

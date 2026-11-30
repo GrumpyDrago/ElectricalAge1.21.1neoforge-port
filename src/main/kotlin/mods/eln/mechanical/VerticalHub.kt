@@ -119,8 +119,7 @@ class VerticalHubElement(node: TransparentNode, desc_: TransparentNodeDescriptor
         standingSides.clear()
         for(dir in Direction.all) {
             if(connectedSides.contains(dir)) continue
-            val test = coordinate().moved(dir)
-            if(test.block.isOpaqueCube)
+            if(mods.eln.misc.Support.holds(coordinate(), dir))
                 standingSides.add(dir)
         }
     }

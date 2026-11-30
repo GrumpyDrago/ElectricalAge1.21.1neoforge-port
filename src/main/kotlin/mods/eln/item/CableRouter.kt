@@ -24,7 +24,7 @@ import net.minecraft.world.level.Level
 class CableRouterDescriptor(name: String) : GenericItemUsingDamageDescriptor(name) {
     override fun addInformation(itemStack: ItemStack?, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
-        list.addAll(tr("Use it on a block, then on another: it lays\ncable the shortest way between them, along\nfloors and walls and over edges, from your\nother hand.").split("\n"))
+        list.addAll(tr("Use it on a block, then on another: it lays\ncable the shortest way between them, along\nfloors and walls and over edges, from your\nother hand: cable or a cable spool.").split("\n"))
         list.add(tr("Sneak and use it in the air to take back the last run."))
     }
 
@@ -152,7 +152,7 @@ class CableRouterDescriptor(name: String) : GenericItemUsingDamageDescriptor(nam
             return null
         }
 
-        /** The cable to lay: in the other hand, or the first in the inventory. */
+        /** The cable to lay, or a spool of it: in the other hand, or the first in the inventory. */
         private fun cableStack(player: Player): ItemStack? {
             val off = player.getItemInHand(InteractionHand.OFF_HAND)
             if (!off.isEmpty && isPowerCable(off)) return off
@@ -163,7 +163,10 @@ class CableRouterDescriptor(name: String) : GenericItemUsingDamageDescriptor(nam
             return null
         }
 
-        private fun isPowerCable(s: ItemStack) = GenericItemBlockUsingDamageDescriptor.getDescriptor(s) is ElectricalCableDescriptor
+        private fun isPowerCable(s: ItemStack): Boolean {
+            val cable = if (CableSpool.isSpool(s)) CableSpool.cable(s, 1) ?: return false else s
+            return GenericItemBlockUsingDamageDescriptor.getDescriptor(cable) is ElectricalCableDescriptor
+        }
 
         /** Lays cable at each place of [path]; returns how many it laid. */
         fun lay(player: ServerPlayer, world: Level, path: List<Spot>): Int = layAll(player, world, path).size
@@ -172,11 +175,15 @@ class CableRouterDescriptor(name: String) : GenericItemUsingDamageDescriptor(nam
         fun layAll(player: ServerPlayer, world: Level, path: List<Spot>): List<Spot> {
             val laid = ArrayList<Spot>()
             for (s in path) {
-                val cable = cableStack(player) ?: break
+                val source = cableStack(player) ?: break
+                val spool = CableSpool.isSpool(source)
+                val one = if (spool) CableSpool.cable(source, 1) ?: break else source.copyWithCount(1)
                 // As a player does: using the face of the block it lies on.
-                if (!Eln.sixNodeItem.placeBlockAt(cable.copyWithCount(1), player, world, s.pos.x, s.pos.y, s.pos.z,
+                if (!Eln.sixNodeItem.placeBlockAt(one, player, world, s.pos.x, s.pos.y, s.pos.z,
                         s.face.opposite.get3DDataValue())) continue
-                if (!player.isCreativeMode) cable.shrink(1)
+                if (!player.isCreativeMode) {
+                    if (spool) CableSpool.take(source, 1) else source.shrink(1)
+                }
                 laid.add(s)
             }
             return laid

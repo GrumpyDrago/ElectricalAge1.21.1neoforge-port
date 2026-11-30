@@ -1,0 +1,7 @@
+# The generator set's screen, for code to draw on: the face at x (facing -x), y and z its extent.
+o screen
+f screenX -0.4560
+f screenY0 0.7200
+f screenY1 1.0000
+f screenZ0 -0.2700
+f screenZ1 0.0500

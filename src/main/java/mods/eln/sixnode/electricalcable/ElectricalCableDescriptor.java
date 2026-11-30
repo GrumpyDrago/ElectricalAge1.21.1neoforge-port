@@ -25,6 +25,8 @@ public class ElectricalCableDescriptor extends GenericCableDescriptor {
     public boolean signalWire;
     /** Supply cables and busways: they do not join machines that only use power (see Feeders). */
     public boolean heavyFeeder;
+    /** Its size against the cable of its voltage: -1 light (half the copper), 0 the cable itself, 1 heavy (twice). */
+    public int size;
 
     public double electricalRp = Double.POSITIVE_INFINITY;
 
@@ -146,13 +148,28 @@ public class ElectricalCableDescriptor extends GenericCableDescriptor {
 			list.add(lol);*/
         } else {
             //list.add("Low resistor => low power lost");
+            if (size < 0) {
+                Collections.addAll(list, tr("Light: half the copper of a cable of its\nvoltage, half the current, twice the loss\nper block. Two make a cable.").split("\n"));
+            }
+            if (size > 0) {
+                Collections.addAll(list, tr("Heavy: twice the copper of a cable of its\nvoltage, twice the current, half the loss\nper block.").split("\n"));
+            }
+            if (heavyFeeder) {
+                Collections.addAll(list, tr("A feeder: joins batteries, generators, inverters,\nbreaker boxes, switchgear and other feeders,\nnot plain cables or machines that only use power.").split("\n"));
+            }
             list.add(tr("Nominal Ratings:"));
             list.add("  " + tr("Voltage: %1$V", Utils.plotValue(electricalNominalVoltage)));
             list.add("  " + tr("Current: %1$A", Utils.plotValue(electricalNominalPower / electricalNominalVoltage)));
             list.add("  " + tr("Power: %1$W", Utils.plotValue(electricalNominalPower)));
             list.add("  " + tr("Serial resistance: %1$\u2126", Utils.plotValue(electricalRs * 2)));
+            // Its copper, at about 4 A a square millimetre: what sets its current and its loss (not for creative ones).
+            if (electricalNominalVoltage <= Eln.VVU) list.add("  " + tr("Conductor: %1$ mm\u00b2", String.format(java.util.Locale.ROOT, "%.1f",
+                electricalNominalPower / electricalNominalVoltage / AMPS_PER_MM2)));
         }
     }
+
+    /** The current a square millimetre of its copper carries, for the conductor size shown. */
+    public static final double AMPS_PER_MM2 = 4.0;
 
     @Override
     public RealisticEnum addRealismContext(List list) {
