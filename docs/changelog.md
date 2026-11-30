@@ -1,4 +1,4 @@
-## Unreleased (after 2.0.0-testing.14)
+## 2.0.0-testing.15
 
 - Solar panels keep the way they are placed: the 2x3 panels lie along their footprint facing any way (they were drawn
   facing one way whatever their footprint), and the 2x3 rotating panel is no longer always placed facing north. With
