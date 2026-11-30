@@ -1,4 +1,4 @@
-## Unreleased (after 2.0.0-testing.15)
+## 2.0.0-testing.16
 
 - Sub-main cabinets and main distribution boards hang on a wall (placed on its face, or from the floor in front of
   it), at any height, no floor needed, and take their cables along the wall: the sub-main cabinet its feeder down onto
