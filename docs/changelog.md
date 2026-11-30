@@ -1,3 +1,18 @@
+## 2.0.0-testing.13
+
+- New models for the expansion's parts and machines: breaker boxes (with their voltage on the door), power conduits,
+  busways, generator sets, the battery container, the inverters, the string combiner box, the SCADA monitor and
+  transmitter, the recloser, fuse cutout and fault indicator poles, the panel voltmeter and ammeter, the battery
+  shunt monitor and the substations
+- The protection relay, transfer switch, MPPT charge controller and solar inverters look like DIN rail switchgear:
+  the relay's breaker toggle flips up when closed, the transfer switch's handle points at I, 0 or II
+- Working screens: generator sets show their state, voltage, power and fuel; the battery container its charge, what
+  it is doing and its power; the inverters the grid, the sun, their output, the battery and today's energy; the
+  substations each side's voltage, the power, the tap and the oil temperature. The battery shunt monitor shows the
+  bank's charge and power, the MPPT controller and solar inverters their output, the transfer switch its mode
+- Wall-mounted parts hang the right way up; the protection relay was upside down on walls
+- The oscilloscope's screen is on its left, its knobs and probe jacks on its right, and its trace runs to the right
+
 ## 2.0.0-testing.12
 
 - Guide: the wiki's example builds, from the 50 V starter build to a turbine power station, auto miner, power lines
