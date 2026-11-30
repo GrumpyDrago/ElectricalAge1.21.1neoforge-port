@@ -197,6 +197,9 @@ class ScadaLinkerDescriptor(name: String) : GenericItemUsingDamageDescriptor(nam
 
 class ScadaTransmitterDescriptor(name: String, obj: Obj3D) :
     PartsDescriptor(name, ScadaTransmitterElement::class.java, ScadaTransmitterRender::class.java, obj, listOf("case", "antenna", "led")) {
+    // Made with its top at +y: on a wall, faced so that stays up (SixNodeDescriptor.wallFront).
+    override val wallFront get() = mods.eln.misc.LRDU.Left
+
     override fun addInformation(itemStack: ItemStack, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
         list.addAll(tr("Reports the devices within %1$ blocks to\nSCADA monitors on its channel, wirelessly.", RANGE).split("\n"))
@@ -339,6 +342,9 @@ class ChannelGui(private val initial: String, private val send: (String) -> Unit
 
 class ScadaMonitorDescriptor(name: String, obj: Obj3D) :
     PartsDescriptor(name, ScadaMonitorElement::class.java, ScadaMonitorRender::class.java, obj, listOf("case", "screen", "ledok", "ledalarm")) {
+    // Made with its top at +y: on a wall, faced so that stays up (SixNodeDescriptor.wallFront).
+    override val wallFront get() = mods.eln.misc.LRDU.Left
+
     override fun addInformation(itemStack: ItemStack, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
         list.addAll(tr("A control room screen: readings, alarms and\nbreaker switches of the devices linked to it\nwith a SCADA linker, or reported by SCADA\ntransmitters on its channel.").split("\n"))

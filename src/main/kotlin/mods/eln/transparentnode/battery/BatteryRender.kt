@@ -6,6 +6,8 @@ import mods.eln.compat.client.GL11
 import mods.eln.misc.Direction
 import mods.eln.misc.UtilsClient
 import mods.eln.misc.LRDUMask
+import mods.eln.misc.ModelScreen
+import mods.eln.i18n.I18N.tr
 import mods.eln.node.transparent.TransparentNodeDescriptor
 import mods.eln.node.transparent.TransparentNodeElementInventory
 import mods.eln.node.transparent.TransparentNodeElementRender
@@ -50,6 +52,29 @@ class BatteryRender(tileEntity: TransparentNodeEntity, descriptor: TransparentNo
         } else {
             descriptor.draw(plus, minus)
         }
+        drawDisplay()
+    }
+
+    /** The door's screen, on models that have one: the charge, a bar, what it is doing, its power. */
+    private fun drawDisplay() {
+        val screen = descriptor.display ?: return
+        val full = descriptor.electricalStdEnergy * life
+        val charge = if (full > 0) (energy / full).coerceIn(0.0, 1.0) else 0.0
+        val (status, colour) = when {
+            vented -> tr("Vented") to ModelScreen.RED
+            bmsOpen -> tr("Cut off") to ModelScreen.RED
+            power > 5 -> tr("Discharging") to ModelScreen.AMBER
+            power < -5 -> tr("Charging") to ModelScreen.GREEN
+            else -> tr("Idle") to ModelScreen.DIM
+        }
+        val barColour = if (charge < 0.2) ModelScreen.AMBER else ModelScreen.GREEN
+        screen.draw(listOf(
+            ModelScreen.Row(ModelScreen.percent(charge), barColour, centred = true),
+            ModelScreen.Row("", barColour, bar = charge.toFloat()),
+            ModelScreen.Row(status, colour, centred = true),
+            ModelScreen.Row(ModelScreen.power(Math.abs(power).toDouble()), ModelScreen.GREEN, centred = true),
+            ModelScreen.Row(if (heat > 0.5f) tr("Hot") else "", ModelScreen.RED, centred = true)
+        ))
     }
 
     override fun networkUnserialize(stream: DataInputStream) {

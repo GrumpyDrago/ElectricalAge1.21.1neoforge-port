@@ -122,7 +122,13 @@ open class SixNodeDescriptor : GenericItemBlockUsingDamageDescriptor, IItemRende
                 val front = side.getLRDUGoingTo(viewDirection)
                 if (side === Direction.YN) front else front!!.inverse()
             }
-            else -> LRDU.Up
+            else -> wallFront
         }
     }
+
+    /**
+     * The front a part gets on a wall. Up turns its model so that the model's -z is up and +y is to the left; Left
+     * leaves the model's +y up, for parts made with their top at +y.
+     */
+    open val wallFront: LRDU get() = LRDU.Up
 }

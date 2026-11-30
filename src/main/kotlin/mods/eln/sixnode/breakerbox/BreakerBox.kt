@@ -171,11 +171,13 @@ class BreakerBoxDescriptor(
             if (states[i] == BreakerBoxLogic.State.TRIPPED) lit.add("led$i")
         }
         drawParts(lit, *skip.toTypedArray())
+        // On a wall the model's -z is up and its +y is to the left, so the breakers run along y, their handles turn
+        // about y (a positive angle tips them up, on) and the door, hinged on its left (+y) edge, about z.
         for (i in states.indices) {
             val p = handles?.get(i) ?: handleTarget(states[i])
-            parts["handle$i"]?.draw(HANDLE_ANGLE * (2 * p - 1), 0f, 0f, 1f)
+            parts["handle$i"]?.draw(HANDLE_ANGLE * (2 * p - 1), 0f, 1f, 0f)
         }
-        parts["door"]?.draw(DOOR_ANGLE * door, 0f, 1f, 0f)
+        parts["door"]?.draw(DOOR_ANGLE * door, 0f, 0f, 1f)
     }
 
     override fun drawItem() = draw(Array(BreakerBoxLogic.LINES) { BreakerBoxLogic.State.ON })

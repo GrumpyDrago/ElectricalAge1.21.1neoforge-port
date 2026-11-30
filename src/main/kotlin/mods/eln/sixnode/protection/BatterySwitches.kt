@@ -7,6 +7,7 @@ import mods.eln.compat.IItemRenderer.ItemRendererHelper
 import mods.eln.i18n.I18N.tr
 import mods.eln.misc.Direction
 import mods.eln.misc.LRDU
+import mods.eln.misc.ModelScreen
 import mods.eln.misc.Obj3D
 import mods.eln.misc.RcInterpolator
 import mods.eln.misc.Utils
@@ -470,6 +471,9 @@ class TransferSwitchDescriptor(name: String, obj: Obj3D) : PartsDescriptor(
     name, TransferSwitchElement::class.java, TransferSwitchRender::class.java, obj,
     listOf("case", "handle", "ledprimary", "ledbackup")
 ), mods.eln.misc.PortLayout {
+    // Made with its top at +y: on a wall, faced so that stays up (SixNodeDescriptor.wallFront).
+    override val wallFront get() = mods.eln.misc.LRDU.Left
+
     override fun portSpots() = listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.LOADS), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, mods.eln.misc.PortLabels.Kind.GRID), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SUPPLY), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.RIGHT, mods.eln.misc.PortLabels.Kind.SIGNAL_OUT))
     private val handle = parts["handle"]
     val speed = handle?.getFloat("speed") ?: 0.06f
@@ -680,6 +684,18 @@ class TransferSwitchRender(entity: SixNodeEntity, side: Direction, descriptor: S
         super.draw()
         front!!.glRotateOnX()
         desc.draw(handle.get(), source)
+        val (text, colour) = when (mode) {
+            TransferSwitchLogic.Mode.AUTO -> tr("Auto") to ModelScreen.GREEN
+            TransferSwitchLogic.Mode.PRIMARY -> tr("Hand: I") to ModelScreen.AMBER
+            TransferSwitchLogic.Mode.BACKUP -> tr("Hand: II") to ModelScreen.AMBER
+            TransferSwitchLogic.Mode.OFF -> tr("Off") to ModelScreen.RED
+        }
+        ATS_DISPLAY.draw(listOf(ModelScreen.Row(text, colour, centred = true)))
+    }
+
+    companion object {
+        /** The controller's LCD (script/blender_models/switchgear.py), facing out of the surface. */
+        private val ATS_DISPLAY by lazy { ModelScreen(0.195f, 0.02f, 0.08f, 0.12f, 0.28f, 1) }
     }
 
     override fun refresh(deltaT: Float) {

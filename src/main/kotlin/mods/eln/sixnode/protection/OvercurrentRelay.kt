@@ -208,6 +208,9 @@ class OvercurrentRelayLogic {
 
 class OvercurrentRelayDescriptor(name: String, obj: Obj3D) :
     SixNodeDescriptor(name, OvercurrentRelayElement::class.java, OvercurrentRelayRender::class.java), mods.eln.misc.PortLayout {
+    // Made with its top at +y: on a wall, faced so that stays up (SixNodeDescriptor.wallFront).
+    override val wallFront get() = mods.eln.misc.LRDU.Left
+
     override fun portSpots() = listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.SUPPLY), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, mods.eln.misc.PortLabels.Kind.LOADS), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.LEFT, mods.eln.misc.PortLabels.Kind.SIGNAL_OUT), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.RIGHT, mods.eln.misc.PortLabels.Kind.SIGNAL_IN))
 
     private val case = obj.getPart("case")
@@ -232,7 +235,8 @@ class OvercurrentRelayDescriptor(name: String, obj: Obj3D) :
     /** [on] from 0 (open) to 1 (closed); [state] picks the lit LED. */
     fun draw(on: Float, state: OvercurrentRelayLogic.State?) {
         case?.draw()
-        lever?.draw(on * (alphaOn - alphaOff) + alphaOff, 0f, 1f, 0f)
+        // The breaker's toggle flips about z: up when closed.
+        lever?.draw(on * (alphaOn - alphaOff) + alphaOff, 0f, 0f, 1f)
         if (state == OvercurrentRelayLogic.State.LOCKED_OUT || state == OvercurrentRelayLogic.State.RECLOSING) flag?.draw()
         when (state) {
             OvercurrentRelayLogic.State.CLOSED -> UtilsClient.drawLight(ledReady)
@@ -265,7 +269,10 @@ class OvercurrentRelayDescriptor(name: String, obj: Obj3D) :
         list.add(tr("Left: closed signal output. Right: remote trip input."))
     }
 
-    override fun getFrontFromPlace(side: Direction, player: Player): LRDU? = super.getFrontFromPlace(side, player)?.inverse()
+    // On a floor or ceiling the supply faces away from the player; on a wall it hangs upright (wallFront).
+    override fun getFrontFromPlace(side: Direction, player: Player): LRDU? =
+        if (side == Direction.YN || side == Direction.YP) super.getFrontFromPlace(side, player)?.inverse()
+        else super.getFrontFromPlace(side, player)
 }
 
 class OvercurrentRelayElement(sixNode: SixNode, side: Direction, descriptor: SixNodeDescriptor) :

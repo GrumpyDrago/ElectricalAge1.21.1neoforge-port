@@ -67,6 +67,10 @@ class BatteryDescriptor(
     var plugPlus: Obj3DPart? = null
     var plusMinus: Obj3DPart? = null
     var battery: Obj3DPart? = null
+    /** A display on the model (the battery container's door: script/blender_models/batterycontainer.py). */
+    var screen: Obj3DPart? = null
+    /** What BatteryRender writes on that display; made on first use (client side), null without one. */
+    val display by lazy { mods.eln.misc.ModelScreen.fromObj(obj) }
     var renderType = 0
     private var renderSpec: String? = null
     @JvmField
@@ -86,6 +90,7 @@ class BatteryDescriptor(
                 if (plugPlus != null && plus) plugPlus!!.draw()
                 if (plusMinus != null && minus) plusMinus!!.draw()
                 if (battery != null) battery!!.draw()
+                screen?.draw()
             }
         }
     }
@@ -226,6 +231,7 @@ class BatteryDescriptor(
                     plugPlus = obj!!.getPart("plugPlus")
                     plusMinus = obj!!.getPart("plugMinus")
                     battery = obj!!.getPart("battery_$renderSpec")
+                    screen = obj!!.getPart("screen")
                 }
             }
         }

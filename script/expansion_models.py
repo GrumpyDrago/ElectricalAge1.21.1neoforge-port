@@ -10,17 +10,108 @@ only, and a .txt file with the pivots of the moving parts. Six-node parts stand 
 towards +x, within -0.5..0.5 in y and z. Blocks (batteries) fill -0.5..0.5 in all axes.
 
 An artist can replace any of these files with a Blender export of the same part names; the code doesn't change.
+
+Approved replacements are never overwritten. They are listed in script/approved_models.txt, one path per line,
+relative to assets/eln: a model folder (model/breakerbox) keeps every file in it, a file (textures/block/x.png) keeps
+that file. script/blender_export.py adds the folders it exports; a model folder with a .blend in it is kept too. By
+hand:
+
+    python script/expansion_models.py --approve breakerbox textures/block/200vbreakerbox.png
+    python script/expansion_models.py --unapprove breakerbox
+    python script/expansion_models.py --list-approved
 """
+import argparse
 import math
 import os
 import random
 import struct
+import sys
 import zlib
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'eln')
 MODEL = os.path.join(ROOT, 'model')
 ICONS = os.path.join(ROOT, 'textures', 'block')
 ITEMS = os.path.join(ROOT, 'textures', 'item')
+
+
+# ---------------------------------------------------------------- Approved models
+
+APPROVED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'approved_models.txt')
+APPROVED_HEADER = [
+    '# Models and textures made by hand (in Blender), which script/expansion_models.py must not overwrite.',
+    '# One path per line, relative to src/main/resources/assets/eln: a model folder keeps all its files, a file keeps',
+    '# itself. script/blender_export.py adds the folders it exports; add others with',
+    '#     python script/expansion_models.py --approve <model folder or file>',
+]
+KEPT = []  # Files left alone this run, relative to ROOT.
+
+
+def approved():
+    if not os.path.exists(APPROVED):
+        return set()
+    lines = open(APPROVED, encoding='utf-8').read().splitlines()
+    return {l.strip().strip('/') for l in lines if l.strip() and not l.lstrip().startswith('#')}
+
+
+def save_approved(paths):
+    lines = open(APPROVED, encoding='utf-8').read().splitlines() if os.path.exists(APPROVED) else APPROVED_HEADER
+    header = [l for l in lines if l.lstrip().startswith('#')] or APPROVED_HEADER
+    open(APPROVED, 'w', encoding='utf-8', newline='\n').write('\n'.join(header + [''] + sorted(paths)) + '\n')
+
+
+def relative(path):
+    return os.path.relpath(os.path.abspath(path), os.path.abspath(ROOT)).replace(os.sep, '/')
+
+
+def normalise(arg):
+    """A model folder name, or a path relative to assets/eln."""
+    arg = arg.replace('\\', '/').strip('/')
+    if '/' not in arg and '.' not in arg:
+        arg = 'model/' + arg
+    if not os.path.exists(os.path.join(ROOT, arg)):
+        raise SystemExit('no such model folder or file: ' + arg)
+    return arg
+
+
+_approved = approved()
+
+
+def protected(path):
+    rel = relative(path)
+    if any(rel == a or rel.startswith(a + '/') for a in _approved):
+        return True
+    parts = rel.split('/')
+    if len(parts) >= 3 and parts[0] == 'model':
+        folder = os.path.join(MODEL, parts[1])
+        return os.path.isdir(folder) and any(n.endswith('.blend') for n in os.listdir(folder))
+    return False
+
+
+def write_open(path, mode, **kwargs):
+    """open() for writing, except that approved files are left as they are: writes to them go nowhere."""
+    if protected(path):
+        KEPT.append(relative(path))
+        return open(os.devnull, mode, **kwargs)
+    return open(path, mode, **kwargs)
+
+
+def command_line():
+    """Handles the approval options. Returns True when there is nothing to generate."""
+    global _approved
+    parser = argparse.ArgumentParser(description='Generates the models, textures and icons of the expansion.')
+    parser.add_argument('--approve', nargs='+', metavar='PATH', help='never overwrite these model folders or files')
+    parser.add_argument('--unapprove', nargs='+', metavar='PATH', help='generate these again')
+    parser.add_argument('--list-approved', action='store_true', help='list what is never overwritten')
+    args = parser.parse_args()
+    if args.approve or args.unapprove:
+        paths = approved() | {normalise(a) for a in args.approve or []}
+        paths -= {a.replace('\\', '/').strip('/') if '/' in a else 'model/' + a for a in args.unapprove or []}
+        save_approved(paths)
+        _approved = paths
+    if args.list_approved or args.approve or args.unapprove:
+        print('\n'.join(sorted(_approved)) or '(nothing approved)')
+        return True
+    return False
 
 
 # ---------------------------------------------------------------- PNG
@@ -86,7 +177,7 @@ def png_write(path, w, h, px):
         return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body) & 0xffffffff)
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'wb') as f:
+    with write_open(path, 'wb') as f:
         f.write(b'\x89PNG\r\n\x1a\n')
         f.write(chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)))
         f.write(chunk(b'IDAT', zlib.compress(bytes(raw), 9)))
@@ -257,7 +348,7 @@ class Model:
         """materials: {material: texture file name}."""
         d = os.path.join(MODEL, folder)
         os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, self.name + '.obj'), 'w', newline='\n') as f:
+        with write_open(os.path.join(d, self.name + '.obj'), 'w', newline='\n') as f:
             f.write('# Generated by script/expansion_models.py\n')
             f.write('mtllib %s.mtl\n' % self.name)
             # Obj3D reads the vertices of a part after its `o` line, but indexes them globally in file order. So the
@@ -279,10 +370,10 @@ class Model:
                     f.write('usemtl %s\n' % mtl)
                     for tri in faces:
                         f.write('f %s\n' % ' '.join('%d/%d' % (vmap[vi], tmap[ti]) for vi, ti in tri))
-        with open(os.path.join(d, self.name + '.mtl'), 'w', newline='\n') as f:
+        with write_open(os.path.join(d, self.name + '.mtl'), 'w', newline='\n') as f:
             for mtl, tex in materials.items():
                 f.write('newmtl %s\nKa 1.0 1.0 1.0\nKd 1.0 1.0 1.0\nd 1\nillum 1\nmap_Kd %s\n\n' % (mtl, tex))
-        with open(os.path.join(d, self.name + '.txt'), 'w', newline='\n') as f:
+        with write_open(os.path.join(d, self.name + '.txt'), 'w', newline='\n') as f:
             f.write('# Generated by script/expansion_models.py\n')
             for k, v in (strings or {}).items():
                 f.write('s %s %s\n' % (k, v))
@@ -613,7 +704,7 @@ def mppt():
 
 
 # Where the oscilloscope draws its traces, in model space; the render code uses the same numbers.
-SCOPE_SCREEN = dict(x=0.2605, y0=-0.2, y1=0.3, z0=-0.4, z1=0.2)
+SCOPE_SCREEN = dict(x=0.2605, y0=-0.2, y1=0.24, z0=-0.15, z1=0.4)
 
 
 def oscilloscope():
@@ -808,14 +899,14 @@ def copy_model(src_folder, src_name, dst_folder, dst_name, textures):
     lines = obj.splitlines()
     out = [l for l in lines if not l.startswith('mtllib')]
     out.insert(0, 'mtllib %s.mtl' % dst_name)
-    open(os.path.join(d, dst_name + '.obj'), 'w', newline='\n').write('\n'.join(out) + '\n')
+    write_open(os.path.join(d, dst_name + '.obj'), 'w', newline='\n').write('\n'.join(out) + '\n')
     mtl = open(os.path.join(s, src_name + '.mtl'), encoding='utf-8', errors='replace').read()
     for old, new in textures.items():
         mtl = mtl.replace(old, new)
-    open(os.path.join(d, dst_name + '.mtl'), 'w', newline='\n').write(mtl)
+    write_open(os.path.join(d, dst_name + '.mtl'), 'w', newline='\n').write(mtl)
     txt = os.path.join(s, src_name + '.txt')
     if os.path.exists(txt):
-        open(os.path.join(d, dst_name + '.txt'), 'w', newline='\n').write(open(txt, encoding='utf-8').read())
+        write_open(os.path.join(d, dst_name + '.txt'), 'w', newline='\n').write(open(txt, encoding='utf-8').read())
 
 
 def mono_solar_panel():
@@ -827,7 +918,7 @@ def mono_solar_panel():
     if 'monosolarpanel.png' not in mtl:
         import re
         mtl = re.sub(r'map_Kd .*', 'map_Kd monosolarpanel.png', mtl)
-        open(os.path.join(MODEL, 'monosolarpanel', 'monosolarpanel.mtl'), 'w', newline='\n').write(mtl)
+        write_open(os.path.join(MODEL, 'monosolarpanel', 'monosolarpanel.mtl'), 'w', newline='\n').write(mtl)
 
     def cell(x, y, p):
         r, g, b, a = p
@@ -861,7 +952,7 @@ def pmg_wind_turbine():
     import re
     mtl = open(mtl_path).read()
     mtl = re.sub(r'map_Kd [Ww]ind[Tt]urbine[Mm]ini\.png', 'map_Kd pmgwindturbine.png', mtl)
-    open(mtl_path, 'w', newline='\n').write(mtl)
+    write_open(mtl_path, 'w', newline='\n').write(mtl)
     w, h, px = png_read(os.path.join(MODEL, 'windturbinemini', 'halo.png'))
     png_write(os.path.join(MODEL, 'pmgwindturbine', 'halo.png'), w, h, px)
 
@@ -910,33 +1001,49 @@ def breaker_box(folder='breakerbox', icon_name='breakerbox', body=(190, 192, 196
     entries += [('dye%d' % i, d, 0) for i, d in enumerate(DYES)]
     s = swatches(c, entries)
     m = Model(folder, 64, 64)
-    m.box('case', 'main', (0.0, -0.38, -0.46), (0.03, 0.38, 0.46), s['plate'])
-    m.box('case', 'main', (0.03, -0.34, -0.45), (0.16, 0.34, 0.45), s['body'])
+
+    # Laid out with the breakers along z and up the wall along y, then turned as the box hangs: on a wall the code
+    # faces it so that -z is up and +y is to the left, so the breakers run along y, line 1 on the left (+y), and
+    # BreakerBoxDescriptor.draw turns the handles about y and the door about z. (y, z) here becomes (-z, -y).
+    def turn(p):
+        return (p[0], -p[2], -p[1])
+
+    faces_turned = {'x': 'x', 'X': 'X', 'y': 'Z', 'Y': 'z', 'z': 'Y', 'Z': 'y'}
+
+    def box(part, lo, hi, tex, faces='xXyYzZ'):
+        a, b = turn(lo), turn(hi)
+        m.box(part, 'main', tuple(map(min, a, b)), tuple(map(max, a, b)), tex,
+              faces=''.join(faces_turned[f] for f in faces))
+
+    def pivot(part, p):
+        x, y, z = turn(p)
+        m.float(part, 'originX', x)
+        m.float(part, 'originY', y)
+        m.float(part, 'originZ', z)
+
+    box('case', (0.0, -0.38, -0.46), (0.03, 0.38, 0.46), s['plate'])
+    box('case', (0.03, -0.34, -0.45), (0.16, 0.34, 0.45), s['body'])
     cy = -0.02
-    m.box('case', 'main', (0.16, cy - 0.03, -0.44), (0.17, cy + 0.03, 0.44), s['rail'], faces='XyYzZ')
+    box('case', (0.16, cy - 0.03, -0.44), (0.17, cy + 0.03, 0.44), s['rail'], faces='XyYzZ')
     for line in range(8):
         cz = -0.385 + line * 0.11
-        m.box('case', 'main', (0.16, cy - 0.16, cz - 0.045), (0.23, cy + 0.16, cz + 0.045), s['breaker'])
-        m.box('case', 'main', (0.23, cy - 0.03, cz - 0.03), (0.235, cy + 0.03, cz + 0.03), s['dark'], faces='X')
-        m.box('case', 'main', (0.16, cy - 0.215, cz - 0.04), (0.17, cy - 0.175, cz + 0.04), s['dye%d' % LINE_DYES[line]],
-              faces='XyYzZ')
+        box('case', (0.16, cy - 0.16, cz - 0.045), (0.23, cy + 0.16, cz + 0.045), s['breaker'])
+        box('case', (0.23, cy - 0.03, cz - 0.03), (0.235, cy + 0.03, cz + 0.03), s['dark'], faces='X')
+        box('case', (0.16, cy - 0.215, cz - 0.04), (0.17, cy - 0.175, cz + 0.04), s['dye%d' % LINE_DYES[line]],
+            faces='XyYzZ')
         # The handle pivots at its base: up (+35 degrees) on, down off, in the middle when tripped.
-        m.box('handle%d' % line, 'main', (0.23, cy - 0.022, cz - 0.022), (0.30, cy + 0.022, cz + 0.022), s['handle'])
-        m.float('handle%d' % line, 'originX', 0.23)
-        m.float('handle%d' % line, 'originY', cy)
-        m.float('handle%d' % line, 'originZ', cz)
-        m.box('led%d' % line, 'main', (0.23, cy + 0.105, cz - 0.016), (0.24, cy + 0.135, cz + 0.016), s['red'])
+        box('handle%d' % line, (0.23, cy - 0.022, cz - 0.022), (0.30, cy + 0.022, cz + 0.022), s['handle'])
+        pivot('handle%d' % line, (0.23, cy, cz))
+        box('led%d' % line, (0.23, cy + 0.105, cz - 0.016), (0.24, cy + 0.135, cz + 0.016), s['red'])
     # A label strip above the breakers.
-    m.box('case', 'main', (0.16, 0.2, -0.4), (0.162, 0.26, 0.4), s['label'], faces='X')
-    # The door, hinged on its -z edge, with a window over the trip lamps; it swings open while the box is used.
+    box('case', (0.16, 0.2, -0.4), (0.162, 0.26, 0.4), s['label'], faces='X')
+    # The door, hinged on its left edge, with a window over the trip lamps; it swings open while the box is used.
     for y0, y1 in ((-0.34, 0.07), (0.13, 0.34)):
-        m.box('door', 'main', (0.30, y0, -0.45), (0.315, y1, 0.45), s['body'])
+        box('door', (0.30, y0, -0.45), (0.315, y1, 0.45), s['body'])
     for z0, z1 in ((-0.45, -0.42), (0.42, 0.45)):
-        m.box('door', 'main', (0.30, 0.07, z0), (0.315, 0.13, z1), s['body'])
-    m.box('door', 'main', (0.315, -0.06, 0.36), (0.33, 0.02, 0.4), s['dark'])
-    m.float('door', 'originX', 0.30)
-    m.float('door', 'originY', 0.0)
-    m.float('door', 'originZ', -0.45)
+        box('door', (0.30, 0.07, z0), (0.315, 0.13, z1), s['body'])
+    box('door', (0.315, -0.06, 0.36), (0.33, 0.02, 0.4), s['dark'])
+    pivot('door', (0.30, 0.0, -0.45))
     # The supply comes in at the front, the circuits leave at the back.
     t = port_swatches(c)
     m.box('case', 'main', (0.0, -0.06, -0.5), (0.1, 0.06, -0.45), t['supply'])
@@ -1748,6 +1855,8 @@ def cell_packs():
 
 
 if __name__ == '__main__':
+    if command_line():
+        sys.exit()
     protection_relay()
     bms()
     transfer_switch()
@@ -1809,4 +1918,8 @@ if __name__ == '__main__':
                  lambda x, y, p: [min(255, p[2] + 120), min(255, p[1] + 110), min(255, p[0] + 60), p[3]] if p[2] > p[0] + 40 else p)
     generator_set('gensetsmall', 'smalldieselgenerator', (60, 120, 70))
     generator_set('gensetlarge', 'largedieselgenerator', (220, 175, 30))
+    if KEPT:
+        print('kept %d approved files:' % len(KEPT))
+        for path in sorted(set(KEPT)):
+            print('  ' + path)
     print('done')

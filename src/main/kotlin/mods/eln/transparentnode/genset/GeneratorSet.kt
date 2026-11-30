@@ -16,6 +16,7 @@ import mods.eln.item.Lockout
 import mods.eln.misc.Direction
 import mods.eln.misc.LRDU
 import mods.eln.misc.LRDUMask
+import mods.eln.misc.ModelScreen
 import mods.eln.misc.Obj3D
 import mods.eln.misc.SlewLimiter
 import mods.eln.misc.Utils
@@ -89,10 +90,15 @@ class GeneratorSetDescriptor(
     val cable get() = cableOf()
     private val main = obj.getPart("main")
     private val lamp = obj.getPart("lamp")
+    /** The control panel's display (script/blender_models/genset.py): GeneratorSetRender writes on it. */
+    private val screen = obj.getPart("screen")
+    /** Made on first use, by the render (client side). */
+    val display by lazy { mods.eln.misc.ModelScreen.fromObj(obj) }
     val fuels = FuelRegistry.engineList
 
     fun draw(running: Boolean) {
         main?.draw()
+        screen?.draw()
         if (running) UtilsClient.drawLight(lamp) else lamp?.let {
             GL11.glColor4f(0.3f, 0.3f, 0.3f, 1f); it.draw(); GL11.glColor4f(1f, 1f, 1f, 1f)
         }
@@ -725,6 +731,30 @@ class GeneratorSetRender(entity: TransparentNodeEntity, descriptor: TransparentN
         cableRender = drawCable(Direction.YN, desc.cable.render, connections, cableRender)
         front!!.glRotateXnRef()
         desc.draw(state == GeneratorSetElement.State.RUNNING)
+        drawDisplay()
+    }
+
+    /** The control panel's screen: what it is doing, its output and its fuel. */
+    private fun drawDisplay() {
+        val screen = desc.display ?: return
+        val (status, colour) = when (state) {
+            GeneratorSetElement.State.STOPPED -> when {
+                locked -> tr("Locked out") to ModelScreen.RED
+                standby -> tr("Standby") to ModelScreen.BLUE
+                else -> tr("Stopped") to ModelScreen.WHITE
+            }
+            GeneratorSetElement.State.CRANKING -> tr("Starting") to ModelScreen.AMBER
+            GeneratorSetElement.State.RUNNING -> tr("Running") to ModelScreen.GREEN
+            GeneratorSetElement.State.FAULT -> tr("Tripped") to ModelScreen.RED
+        }
+        val running = state == GeneratorSetElement.State.RUNNING
+        screen.draw(listOf(
+            ModelScreen.Row(status, colour),
+            ModelScreen.Row(if (running) Utils.plotVolt("", voltage.toDouble()).trim() else "- V", ModelScreen.GREEN),
+            ModelScreen.Row(if (running) ModelScreen.power(power.toDouble()) else "- W", ModelScreen.GREEN),
+            ModelScreen.Row(tr("Fuel: %1$", ModelScreen.percent(fuel.toDouble())), if (fuel < 0.15f) ModelScreen.AMBER else ModelScreen.DIM),
+            ModelScreen.Row("", if (fuel < 0.15f) ModelScreen.AMBER else ModelScreen.GREEN, bar = fuel)
+        ))
     }
 
     override fun networkUnserialize(stream: DataInputStream) {

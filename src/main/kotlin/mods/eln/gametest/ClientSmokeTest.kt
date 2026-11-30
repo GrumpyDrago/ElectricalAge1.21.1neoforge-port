@@ -430,6 +430,76 @@ object ClientSmokeTest {
         // The bundle out of the breaker box, with cables of three colors leaving it.
         later(20) { look(x0 + 19.5, GROUND + 2.2, z - 1.5, 0f, 45f) }
         later { shot("exp_power_bundle") }
+        // The breaker boxes on a wall, as players mount them: placed against the wall, so they face as placed parts do.
+        val wallZ = z - 16
+        val wallX = listOf(x0 - 14, x0 - 11, x0 - 8)
+        val wall2Z = z - 26
+        val wallParts = listOf(
+            "Overcurrent Protection Relay", "Automatic Transfer Switch", "MPPT Charge Controller", "200V Grid-Tie Solar Inverter",
+            "800V Grid-Tie Solar Inverter", "200V Off-Grid Solar Inverter", "Oscilloscope", "Panel Voltmeter",
+            "Panel Ammeter", "Battery Shunt Monitor", "SCADA Monitor", "SCADA Transmitter"
+        )
+        val wall2X = wallParts.indices.map { x0 - 22 + 2 * it }
+        later(5) {
+            onServer { level, player ->
+                for (x in x0 - 17..x0 - 5) {
+                    for (dz in 0..4) level.setBlock(BlockPos(x, GROUND - 1, wallZ + dz), Blocks.SMOOTH_STONE.defaultBlockState(), 2)
+                    for (y in GROUND..GROUND + 2) level.setBlock(BlockPos(x, y, wallZ), Blocks.STONE_BRICKS.defaultBlockState(), 2)
+                }
+                for ((k, name) in listOf("50V Breaker Box", "200V Breaker Box", "800V Breaker Box").withIndex()) {
+                    // Side 3 is the wall's south face: the part goes on it, on the block south of the wall.
+                    if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, wallX[k], GROUND + 1, wallZ + 1, 3))
+                        Eln.logger.error("SMOKE could not place {} on the wall", name)
+                }
+                // A second wall with every other wall-mountable part on it, placed as a player would, to see each
+                // hangs the right way up (the breaker box did not, until it was turned).
+                for (x in wall2X.first() - 2..wall2X.last() + 2) {
+                    for (dz in 0..4) level.setBlock(BlockPos(x, GROUND - 1, wall2Z + dz), Blocks.SMOOTH_STONE.defaultBlockState(), 2)
+                    for (y in GROUND..GROUND + 2) level.setBlock(BlockPos(x, y, wall2Z), Blocks.STONE_BRICKS.defaultBlockState(), 2)
+                }
+                for ((k, name) in wallParts.withIndex()) {
+                    if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, wall2X[k], GROUND + 1, wall2Z + 1, 3))
+                        Eln.logger.error("SMOKE could not place {} on the wall", name)
+                }
+                // Busways on the floor in front of the wall: an 800 V run with a tee, and 200 V and 3200 V runs, apart.
+                fun floor(name: String, x: Int, zz: Int) {
+                    if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, zz, 1))
+                        Eln.logger.error("SMOKE could not place {} on the floor", name)
+                }
+                for (x in x0 - 16..x0 - 13) floor("800V Busway", x, wallZ + 3)
+                floor("800V Busway", x0 - 14, wallZ + 2)
+                for (x in x0 - 11..x0 - 10) floor("200V Busway", x, wallZ + 3)
+                for (x in x0 - 8..x0 - 7) floor("3200V Busway", x, wallZ + 3)
+                // A conduit run on the wall out of the bottom of the 200 V box: a bend, a straight length, an end.
+                for (dx in 0..2) {
+                    if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack("200V Power Conduit", 1), player, level, wallX[1] + dx, GROUND, wallZ + 1, 3))
+                        Eln.logger.error("SMOKE could not place a conduit on the wall")
+                }
+            }
+        }
+        later(20) { look(x0 - 10.5, GROUND - 0.12, wallZ + 4.5, 180f, 0f) }
+        later(10) { shot("exp_breaker_boxes_wall") }
+        // look() places the feet: the eyes are 1.62 above, level with the box.
+        later(5) { look(wallX[1] + 0.5, GROUND - 0.12, wallZ + 2.3, 180f, 0f) }
+        later(10) { shot("exp_breaker_box_wall_200v") }
+        later(5) {
+            val entity = mc.level?.getBlockEntity(BlockPos(wallX[1], GROUND + 1, wallZ + 1)) as? mods.eln.node.six.SixNodeEntity
+            val render = entity?.elementRenderList?.get(Direction.ZN.int) as? mods.eln.sixnode.breakerbox.BreakerBoxRender
+            if (render != null) mc.setScreen(mods.eln.sixnode.breakerbox.BreakerBoxGui(render))
+            else Eln.logger.error("SMOKE no breaker box render on the wall")
+        }
+        later(30) { mc.setScreen(null) }
+        later(30) { shot("exp_breaker_box_wall_200v_open") }
+        later(5) { look(wallX[1] + 1.5, GROUND - 0.9, wallZ + 2.6, 180f, 10f) }
+        later(10) { shot("exp_power_conduit_wall") }
+        later(5) { look(x0 - 11.5, GROUND + 1.2, wallZ + 6.8, 180f, 40f) }
+        later(10) { shot("exp_busways") }
+        // The second wall, four parts a shot, from eye level in front of it.
+        for (g in 0 until 3) {
+            val mid = (wall2X[4 * g] + wall2X[4 * g + 3]) / 2.0 + 0.5
+            later(10) { look(mid, GROUND - 0.12, wall2Z + 5.2, 180f, 0f) }
+            later(15) { shot("exp_wall_parts_$g") }
+        }
         // The lead-acid battery vented: glowing red and smoking.
         later(5) {
             onServer { _, _ ->
@@ -443,6 +513,16 @@ object ClientSmokeTest {
         later(20) { shot("exp_batteries") }
         later(40) { look(x0 + 7.0, GROUND + 6.0, z + 2.0, 0f, 15f) }
         later { shot("exp_generators") }
+        // Close up: the generator sets' and the containers' fronts, with their control panels and screens.
+        later(20) { look(x0 + 4.5, GROUND + 0.4, z + 15.8, 0f, 10f) }
+        later(20) { shot("exp_generator_sets_close") }
+        later(20) { look(x0 + 12.5, GROUND + 0.4, z + 15.3, 0f, 10f) }
+        later(20) { shot("exp_battery_containers_close") }
+        // The pole devices from the ground, looking up: the recloser, the fuse cutout and the fault indicator.
+        later(20) { look(x0 + 17.5, GROUND - 0.6, z + 16.2, 0f, -20f) }
+        later(20) { shot("exp_pole_devices_close") }
+        later(20) { look(x0 + 33.5, GROUND - 1.0, z + 15.3, 0f, 12f) }
+        later(20) { shot("exp_string_combiner_close") }
         later(30) { look(x0 + 25.5, GROUND + 4.0, z + 1.0, 0f, 35f) }
         later(10) { shot("exp_substations") }
         later(30) { look(x0 + 14.0, GROUND + 4.0, z + 14.0, 0f, 30f) }
@@ -620,6 +700,13 @@ object ClientSmokeTest {
         }
         if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("String Combiner Box", 1), player, level, x0 + 33, GROUND, z + 17, 1)) {
             Eln.logger.error("SMOKE could not place {}", "String Combiner Box")
+        } else {
+            // String 3 off: its handle down and its lamp dark, the others up and lit.
+            val combiner = NodeManager.instance!!.nodeList.filterIsInstance<TransparentNode>()
+                .firstOrNull { it.coordinate.x == x0 + 33 && it.coordinate.y == GROUND && it.coordinate.z == z + 17 }
+                ?.element as? mods.eln.transparentnode.combiner.StringCombinerElement
+            combiner?.closed?.set(2, false)
+            combiner?.needPublish()
         }
         for ((x, name) in listOf(x0 + 29 to "200V Hybrid Inverter", x0 + 31 to "800V Hybrid Inverter", x0 + 33 to "Central Solar Inverter")) {
             if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, z + 20, 1)) {

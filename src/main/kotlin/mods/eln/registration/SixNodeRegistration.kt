@@ -292,8 +292,9 @@ object SixNodeRegistration {
             Eln.HVU, Eln.instance.HVP() * 8, 0.025 * 5 / 4 / 20)
         // Power conduits, which take over from the bundles: eight lines, and one picked for each machine on them.
         fun conduit(sub: Int, name: String, sprite: String, voltage: Double, power: Double, drop: Double) {
+            // Drawn from its model (model/<sprite>/: a pipe and fittings), or as a cable from the sprite without one.
             val desc = mods.eln.sixnode.electricalcable.PowerConduitDescriptor(name,
-                CableRenderDescriptor("eln", "sprites/$sprite.png", 4.95f, 2.45f))
+                CableRenderDescriptor("eln", "sprites/$sprite.png", 4.95f, 2.45f), Eln.obj.getObj(sprite))
             desc.setPhysicalConstantLikeNormalCable(
                 voltage, power, drop, voltage * 1.3, power * 1.2, 30.0, Eln.cableWarmLimit,
                 -100.0, Eln.cableHeatingTime, Eln.cableThermalConductionTao
@@ -306,8 +307,10 @@ object SixNodeRegistration {
         // Busways: bus duct, the heavy copper bars of power stations, for batteries, generators and inverters bigger
         // than a supply cable carries. Short runs; costly.
         fun busway(sub: Int, name: String, sprite: String, voltage: Double, power: Double, drop: Double) {
-            val desc = ElectricalCableDescriptor(name, CableRenderDescriptor("eln", "sprites/$sprite.png", 6.95f, 3.45f),
-                "Bus duct: heavy copper bars in a steel case, for the largest machines.", false).power()
+            // Drawn from its model (model/<sprite>/: a duct and fittings), or as a cable from the sprite without one.
+            val desc = mods.eln.sixnode.electricalcable.BuswayDescriptor(name,
+                CableRenderDescriptor("eln", "sprites/$sprite.png", 6.95f, 3.45f),
+                "Bus duct: heavy copper bars in a steel case, for the largest machines.", Eln.obj.getObj(sprite)).power()
             desc.heavyFeeder = true
             desc.setPhysicalConstantLikeNormalCable(
                 voltage, power, drop, voltage * 1.3, power * 1.2, 30.0, Eln.cableWarmLimit,

@@ -14,6 +14,7 @@ import mods.eln.misc.Coordinate
 import mods.eln.misc.Direction
 import mods.eln.misc.LRDU
 import mods.eln.misc.LRDUMask
+import mods.eln.misc.ModelScreen
 import mods.eln.misc.Obj3D
 import mods.eln.misc.Utils
 import mods.eln.misc.UtilsClient
@@ -79,12 +80,17 @@ class PowerInverterDescriptor(
     private val main = obj.getPart("main")
     private val lampGrid = obj.getPart("lampgrid")
     private val lampIsland = obj.getPart("lampisland")
+    /** The front's display (script/blender_models/inverters.py): PowerInverterRender writes on it. */
+    private val screen = obj.getPart("screen")
+    /** Made on first use, by the render (client side). */
+    val display by lazy { mods.eln.misc.ModelScreen.fromObj(obj) }
     val efficiency = 0.97
     val standbyPower = ratedPower * 0.002
     val pvInputs = if (hybrid) 1 else 2
 
     fun draw(gridOn: Boolean, island: Boolean) {
         main?.draw()
+        screen?.draw()
         fun lamp(part: mods.eln.misc.Obj3D.Obj3DPart?, on: Boolean) {
             if (on) UtilsClient.drawLight(part) else part?.let {
                 GL11.glColor4f(0.3f, 0.3f, 0.3f, 1f); it.draw(); GL11.glColor4f(1f, 1f, 1f, 1f)
@@ -684,6 +690,29 @@ class PowerInverterRender(entity: TransparentNodeEntity, descriptor: Transparent
         cableRender = drawCable(Direction.YN, desc.cable.render, connections, cableRender)
         front!!.glRotateXnRef()
         desc.draw(state == "grid" || state == "curtailed", state == "islanded")
+        drawDisplay()
+    }
+
+    /** The front's screen: the grid, the sun, its output, the battery (hybrids) and the energy made today. */
+    private fun drawDisplay() {
+        val screen = desc.display ?: return
+        val (status, colour) = when (state) {
+            "grid" -> tr("On grid") to ModelScreen.GREEN
+            "curtailed" -> tr("Backing off") to ModelScreen.AMBER
+            "islanded" -> tr("Outage") to ModelScreen.AMBER
+            "off" -> tr("Off") to ModelScreen.RED
+            else -> tr("No grid") to ModelScreen.RED
+        }
+        val rows = mutableListOf(
+            ModelScreen.Row(status, colour),
+            ModelScreen.Row(tr("PV %1$", ModelScreen.power(pv.toDouble())), ModelScreen.AMBER),
+            ModelScreen.Row(tr("Out %1$", ModelScreen.power(output.toDouble())), ModelScreen.GREEN)
+        )
+        // Into the battery when positive.
+        if (desc.hybrid) rows.add(ModelScreen.Row(tr("Battery %1$",
+            (if (battery >= 0) "+" else "-") + ModelScreen.power(Math.abs(battery).toDouble())), ModelScreen.BLUE))
+        rows.add(ModelScreen.Row(tr("Today %1$", Utils.plotValue(today / 3600.0, "Wh").trim()), ModelScreen.DIM))
+        screen.draw(rows, 5)
     }
 
     override fun networkUnserialize(stream: DataInputStream) {

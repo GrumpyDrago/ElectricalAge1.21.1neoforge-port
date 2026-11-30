@@ -47,6 +47,8 @@ class StringCombinerDescriptor(name: String, private val obj: Obj3D, val stringR
     TransparentNodeDescriptor(name, StringCombinerElement::class.java, StringCombinerRender::class.java), PortLayout {
     private val main = obj.getPart("main")
     private val lamps = List(STRINGS) { obj.getPart("lamp$it") }
+    /** Each breaker's handle (script/blender_models/stringcombiner.py), turned about z at its pivot: up when closed. */
+    private val handles = List(STRINGS) { obj.getPart("handle$it") }
 
     override fun portSpots() = listOf(
         PortLabels.Spot(PortLabels.Rel.FRONT, PortLabels.Kind.LOADS),
@@ -59,6 +61,8 @@ class StringCombinerDescriptor(name: String, private val obj: Obj3D, val stringR
     fun draw(closed: BooleanArray) {
         main?.draw()
         for (i in 0 until STRINGS) {
+            // The handle stands out of the front (-x): a negative turn about z tips it up.
+            handles[i]?.draw(if (closed[i]) -HANDLE_ANGLE else HANDLE_ANGLE, 0f, 0f, 1f)
             if (closed[i]) UtilsClient.drawLight(lamps[i]) else lamps[i]?.let {
                 GL11.glColor4f(0.3f, 0.3f, 0.3f, 1f); it.draw(); GL11.glColor4f(1f, 1f, 1f, 1f)
             }
@@ -83,6 +87,7 @@ class StringCombinerDescriptor(name: String, private val obj: Obj3D, val stringR
 
     companion object {
         const val STRINGS = 3
+        const val HANDLE_ANGLE = 35f
     }
 }
 

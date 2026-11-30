@@ -91,6 +91,9 @@ class ScopeTrace(val points: Int) {
 
 class OscilloscopeDescriptor(name: String, obj: Obj3D) :
     PartsDescriptor(name, OscilloscopeElement::class.java, OscilloscopeRender::class.java, obj, listOf("case", "ledpower")) {
+    // Made with its top at +y: on a wall, faced so that stays up (SixNodeDescriptor.wallFront).
+    override val wallFront get() = mods.eln.misc.LRDU.Left
+
 
     override fun addInformation(itemStack: ItemStack, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
@@ -99,7 +102,7 @@ class OscilloscopeDescriptor(name: String, obj: Obj3D) :
         list.add(tr("Samples at the rate of the simulation."))
     }
 
-    /** Draws the traces on the screen; the screen's corners come from script/expansion_models.py. */
+    /** Draws the traces on the screen; the screen's corners come from script/blender_models/switchgear.py. */
     fun drawTraces(values: Array<ByteArray>, count: Int) {
         if (count < 2) return
         GL11.glDisable(GL11.GL_TEXTURE_2D)
@@ -111,7 +114,8 @@ class OscilloscopeDescriptor(name: String, obj: Obj3D) :
             val col = colours[c]
             GL11.glColor4f(col[0], col[1], col[2], 1f)
             val x = SCREEN_X + 0.001f * (c + 1)
-            fun z(i: Int) = SCREEN_Z1 - (SCREEN_Z1 - SCREEN_Z0) * (count - 1 - i) / (POINTS - 1)
+            // The newest sample at the right of the screen as it hangs on a wall (-z), the oldest towards the left.
+            fun z(i: Int) = SCREEN_Z0 + (SCREEN_Z1 - SCREEN_Z0) * (count - 1 - i) / (POINTS - 1)
             fun y(i: Int) = mid + values[c][i] / 127f * half
             // A quad per segment, as wide across the segment as along a flat one, so steep edges show too. The
             // corners go so that it faces out of the screen and isn't culled.
@@ -143,9 +147,9 @@ class OscilloscopeDescriptor(name: String, obj: Obj3D) :
         const val POINTS = 120
         const val SCREEN_X = 0.2605f
         const val SCREEN_Y0 = -0.2f
-        const val SCREEN_Y1 = 0.3f
-        const val SCREEN_Z0 = -0.4f
-        const val SCREEN_Z1 = 0.2f
+        const val SCREEN_Y1 = 0.24f
+        const val SCREEN_Z0 = -0.15f
+        const val SCREEN_Z1 = 0.4f
         const val LINE = 0.006f
         /** Seconds across the screen. */
         val TIME_BASES = doubleArrayOf(6.0, 12.0, 30.0, 60.0, 120.0, 300.0)

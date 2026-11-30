@@ -1,0 +1,39 @@
+# Models and textures made by hand (in Blender), which script/expansion_models.py must not overwrite.
+# One path per line, relative to src/main/resources/assets/eln: a model folder keeps all its files, a file keeps
+# itself. script/blender_export.py adds the folders it exports; add others with
+#     python script/expansion_models.py --approve <model folder or file>
+
+model/batterycontainer
+model/batteryshunt
+model/breakerbox
+model/breakerbox50
+model/breakerbox800
+model/busway200
+model/busway3200
+model/busway800
+model/centralinverter
+model/gensetlarge
+model/gensetsmall
+model/hybridinverter
+model/hybridinverterlarge
+model/mpptcontroller
+model/oscilloscope
+model/panelammeter
+model/panelvoltmeter
+model/polecutout
+model/polefaultindicator
+model/polerecloser
+model/powerconduit
+model/powerconduithv
+model/powerconduitlv
+model/protectionrelay
+model/scadamonitor
+model/scadatransmitter
+model/solarinverter
+model/solarinverteroffgrid
+model/stringcombiner
+model/substation
+model/substationstepup
+model/transferswitch
+model/wallinverter
+model/wallinverterlarge

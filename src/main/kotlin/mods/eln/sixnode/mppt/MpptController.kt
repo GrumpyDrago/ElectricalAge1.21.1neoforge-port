@@ -8,6 +8,7 @@ import mods.eln.gui.GuiTextFieldEln
 import mods.eln.i18n.I18N.tr
 import mods.eln.misc.Direction
 import mods.eln.misc.LRDU
+import mods.eln.misc.ModelScreen
 import mods.eln.misc.Obj3D
 import mods.eln.misc.Utils
 import mods.eln.node.NodeBase
@@ -184,6 +185,9 @@ class MpptControllerDescriptor(
     val gridTie: Boolean = false
 ) : PartsDescriptor(name, MpptControllerElement::class.java, MpptControllerRender::class.java, obj,
     listOf("case", "ledsun", "ledcharge", "ledfull")), mods.eln.misc.PortLayout {
+    // Made with its top at +y: on a wall, faced so that stays up (SixNodeDescriptor.wallFront).
+    override val wallFront get() = mods.eln.misc.LRDU.Left
+
     override fun portSpots() = listOf(
         mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.SOLAR),
         mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, when {
@@ -335,6 +339,8 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
         electricalComponentList.add(Resistor(outLoad, null).pullDown())
         electricalComponentList.add(powerProcess)
         electricalProcessList.add(IProcess { dt -> step(dt) })
+        // For its screen.
+        slowProcessList.add(mods.eln.node.NodePeriodicPublishProcess(sixNode!!, 2.0, 0.5))
     }
 
 
@@ -444,6 +450,7 @@ class MpptControllerElement(sixNode: SixNode, side: Direction, descriptor: SixNo
             stream.writeFloat(chargeVoltage.toFloat())
             stream.writeFloat(effectiveChargeVoltage.toFloat())
             stream.writeFloat(currentLimit.toFloat())
+            stream.writeFloat(outputPower.toFloat())
         } catch (e: IOException) {
             e.printStackTrace()
         }
@@ -502,11 +509,28 @@ class MpptControllerRender(entity: SixNodeEntity, side: Direction, descriptor: S
     var chargeVoltage = 0f
     var effectiveChargeVoltage = 0f
     var currentLimit = 0f
+    var outputPower = 0f
 
     override fun draw() {
         super.draw()
         front!!.glRotateOnX()
         desc.draw(mode)
+        // The LCD: its output, and what it is doing.
+        val (status, colour) = when (mode) {
+            MpptLogic.Mode.IDLE -> tr("Idle") to ModelScreen.DIM
+            MpptLogic.Mode.TRACKING -> tr("Tracking") to ModelScreen.GREEN
+            MpptLogic.Mode.LIMITED -> tr("Limited") to ModelScreen.BLUE
+            MpptLogic.Mode.OVERVOLTAGE -> tr("Overvoltage") to ModelScreen.RED
+        }
+        DISPLAY.draw(listOf(
+            ModelScreen.Row(ModelScreen.power(outputPower.toDouble()), ModelScreen.GREEN, centred = true),
+            ModelScreen.Row(status, colour, centred = true)
+        ))
+    }
+
+    companion object {
+        /** The LCD (script/blender_models/switchgear.py), facing out of the surface. */
+        private val DISPLAY by lazy { ModelScreen(0.195f, -0.04f, 0.08f, 0.005f, 0.235f, 1) }
     }
 
     override fun publishUnserialize(stream: DataInputStream) {
@@ -516,6 +540,7 @@ class MpptControllerRender(entity: SixNodeEntity, side: Direction, descriptor: S
             chargeVoltage = stream.readFloat()
             effectiveChargeVoltage = stream.readFloat()
             currentLimit = stream.readFloat()
+            outputPower = stream.readFloat()
         } catch (e: IOException) {
             e.printStackTrace()
         }

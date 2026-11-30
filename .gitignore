@@ -36,3 +36,6 @@ src/main/resources/mixins.*([!.]).json
 *.blend2
 .kotlin/
 .codex
+
+# Local MCP server config
+.mcp.json

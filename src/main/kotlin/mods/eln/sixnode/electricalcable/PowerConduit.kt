@@ -38,15 +38,38 @@ import kotlin.math.abs
  * bundles and breaker boxes line for line. Where it meets a machine or a plain cable, that side joins one line, which
  * the player picks in its screen and can change at any time; a coloured band on the conduit shows which.
  */
-class PowerConduitDescriptor(name: String, render: CableRenderDescriptor) :
+class PowerConduitDescriptor(name: String, render: CableRenderDescriptor, obj: mods.eln.misc.Obj3D? = null) :
     ElectricalCableDescriptor(name, render, "", false) {
     init {
         ElementClass = PowerConduitElement::class.java
         RenderClass = PowerConduitRender::class.java
     }
 
-    /** The coloured band drawn where a side joins a machine. */
+    /** The coloured band drawn where a side joins a machine, when there are no [fittings]. */
     val plugRender = CableRenderDescriptor("eln", "sprites/conduitplug.png", render.widthPixel + 1f, render.heightPixel + 1f)
+
+    /** The pipe and its fittings, from the conduit's model; without it, the conduit is drawn as a plain cable. */
+    val fittings: Fittings? = obj?.let { Fittings.of(it) }
+
+    /**
+     * The parts of a conduit (script/blender_models/powerconduit.py), for an arm along +z from the middle of the block:
+     * [pipe] from 0 to 1, stretched to the arm's length; [band], the voltage's colour, near the middle; [hub] where an
+     * arm enters the [box], at the middle where the run bends, branches or ends; [sleeve], a coupling at the middle of a
+     * straight run; [collar], white, tinted in a line's colour where a side joins a machine or a cable.
+     */
+    class Fittings(
+        val pipe: mods.eln.misc.Obj3D.Obj3DPart, val band: mods.eln.misc.Obj3D.Obj3DPart?,
+        val sleeve: mods.eln.misc.Obj3D.Obj3DPart?, val box: mods.eln.misc.Obj3D.Obj3DPart?,
+        val hub: mods.eln.misc.Obj3D.Obj3DPart?, val collar: mods.eln.misc.Obj3D.Obj3DPart?
+    ) {
+        companion object {
+            fun of(obj: mods.eln.misc.Obj3D): Fittings? {
+                val pipe = obj.getPart("pipe") ?: return null
+                return Fittings(pipe, obj.getPart("band"), obj.getPart("sleeve"), obj.getPart("box"), obj.getPart("hub"),
+                    obj.getPart("collar"))
+            }
+        }
+    }
 
     @Suppress("UNCHECKED_CAST")
     override fun addInformation(itemStack: ItemStack?, entityPlayer: Player?, rawList: MutableList<Any?>?, par4: Boolean) {
@@ -229,7 +252,17 @@ class PowerConduitRender(entity: SixNodeEntity, side: Direction, descriptor: Six
     val sideLine = IntArray(4)
     val sideKind = IntArray(4)
 
+    // With fittings everything is drawn each frame, from the parts' own meshes; without, as a cable, from a GL list.
+    // Asked by the base class's constructor, before [desc] is set: read the descriptor it already has.
+    override fun glListEnable(): Boolean =
+        (sixNodeDescriptor as PowerConduitDescriptor).fittings == null && super.glListEnable()
+
     override fun draw() {
+        val fittings = desc.fittings
+        if (fittings != null) {
+            drawFittings(fittings)
+            return
+        }
         super.draw()
         // A band in the colour of its line on each side joining a machine or a cable.
         for (lrdu in LRDU.values()) {
@@ -246,6 +279,47 @@ class PowerConduitRender(entity: SixNodeEntity, side: Direction, descriptor: Six
             CableRender.drawCable(desc.plugRender, mask, collar, desc.render.widthDiv2)
         }
         GL11.glColor3f(1f, 1f, 1f)
+    }
+
+    /**
+     * The pipe out along each connected side, as far as a cable would reach (CableRender.drawCable: to the edge, then
+     * in or out by what joins there), with a coupling at the middle of a straight run or a junction box anywhere else.
+     */
+    private fun drawFittings(f: PowerConduitDescriptor.Fittings) {
+        val arms = CableArms.lengths(this)
+        val straight = CableArms.straight(arms)
+        GL11.glColor3f(1f, 1f, 1f)
+        for (lrdu in LRDU.values()) {
+            val i = lrdu.toInt()
+            val length = arms[i]
+            if (length <= 0f) continue
+            GL11.glPushMatrix()
+            // The parts are made along +z (Right); the others turn about the surface's normal.
+            GL11.glRotatef(CableArms.ANGLE[i], 1f, 0f, 0f)
+            GL11.glPushMatrix()
+            GL11.glScalef(1f, 1f, length)
+            f.pipe.draw()
+            GL11.glPopMatrix()
+            if (length >= BAND_END) f.band?.draw()
+            if (!straight) f.hub?.draw()
+            if (sideKind[i] == PowerConduitElement.SINGLE && length >= COLLAR_START) {
+                val line = sideLine[i]
+                val rgb = if (line < 0) 0x555555 else PowerBundle.colorRgb[line]
+                GL11.glColor3f((rgb shr 16 and 0xFF) / 255f, (rgb shr 8 and 0xFF) / 255f, (rgb and 0xFF) / 255f)
+                f.collar?.draw()
+                GL11.glColor3f(1f, 1f, 1f)
+            }
+            GL11.glPopMatrix()
+        }
+        if (straight) {
+            GL11.glPushMatrix()
+            val alongZ = arms[LRDU.Left.toInt()] > 0f
+            GL11.glRotatef(if (alongZ) 0f else CableArms.ANGLE[LRDU.Up.toInt()], 1f, 0f, 0f)
+            f.sleeve?.draw()
+            GL11.glPopMatrix()
+        } else {
+            f.box?.draw()
+        }
     }
 
     /** The band of a side: from [COLLAR_START] of a block from the middle to [COLLAR_END] pixels short of its edge. */
@@ -277,6 +351,8 @@ class PowerConduitRender(entity: SixNodeEntity, side: Direction, descriptor: Six
         const val COLLAR_START = 0.2f
         /** In pixels: past what a cable joining here draws into this block (its widened end, up to about 2.5). */
         const val COLLAR_END = 3.5f
+        /** How far out the voltage band reaches: shorter arms do not show it. */
+        const val BAND_END = 0.245f
     }
 }
 

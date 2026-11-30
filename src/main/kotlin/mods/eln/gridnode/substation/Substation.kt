@@ -14,6 +14,7 @@ import mods.eln.item.Lockable
 import mods.eln.item.Lockout
 import mods.eln.misc.Direction
 import mods.eln.misc.LRDU
+import mods.eln.misc.ModelScreen
 import mods.eln.misc.Obj3D
 import mods.eln.misc.Utils
 import mods.eln.misc.UtilsClient
@@ -591,7 +592,30 @@ class SubstationRender(entity: TransparentNodeEntity, descriptor: TransparentNod
         GL11.glRotatef(angle, 0f, 1f, 0f)
         lamp(desc.lampHv, desc.tripHv, highState)
         lamp(desc.lampLv, desc.tripLv, lowState)
+        drawDisplay()
         GL11.glPopMatrix()
+    }
+
+    /** The control panel's screen: each side's voltage (in its breaker's colour), the power, the tap and the oil. */
+    private fun drawDisplay() {
+        fun side(state: OvercurrentRelayLogic.State) =
+            if (state == OvercurrentRelayLogic.State.CLOSED) ModelScreen.GREEN else ModelScreen.RED
+        val t = tap
+        val oilColour = if (flags and 1 != 0) ModelScreen.RED else if (oilRise > SubstationElement.TRIP_RISE * 0.8) ModelScreen.AMBER
+        else ModelScreen.DIM
+        DISPLAY.draw(listOf(
+            ModelScreen.Row(tr("HV %1$", Utils.plotVolt("", highVoltage.toDouble()).trim()), side(highState)),
+            ModelScreen.Row(tr("LV %1$", Utils.plotVolt("", lowVoltage.toDouble()).trim()), side(lowState)),
+            ModelScreen.Row(ModelScreen.power(power.toDouble()), ModelScreen.WHITE),
+            ModelScreen.Row(if (tapAuto) tr("Tap %1$ auto", (if (t > 0) "+" else "") + t) else tr("Tap %1$", (if (t > 0) "+" else "") + t),
+                ModelScreen.BLUE),
+            ModelScreen.Row(tr("Oil %1$", Utils.plotCelsius("", oilRise.toDouble()).trim()), oilColour)
+        ))
+    }
+
+    companion object {
+        /** The control panel's screen (script/blender_models/substations.py). */
+        private val DISPLAY by lazy { ModelScreen(-0.41f, 0.4f, 0.8f, -0.22f, 0.22f) }
     }
 
     private fun lamp(closedLamp: Obj3D.Obj3DPart?, tripLamp: Obj3D.Obj3DPart?, state: OvercurrentRelayLogic.State) {

@@ -282,6 +282,139 @@ temperature to at least 40 °C above it. Hot spots show long before anything bur
 The models and textures are made by `script/expansion_models.py`, in plain Python. They can be replaced by Blender
 exports with the same part names; see the script for the parts each one needs.
 
+To remake one in Blender (4.0 or newer):
+
+1. Import its `.obj` with **forward Y, up X** (`bpy.ops.wm.obj_import(filepath=..., forward_axis='Y', up_axis='X')`),
+   so it comes in the way the export puts it back. Each part is an object, named as the code asks for it.
+2. Remodel it, keeping the object names, and save the `.blend` next to the `.obj` (`model/<folder>/<folder>.blend`).
+3. Export it: `blender --background --python script/blender_export.py -- src/main/resources/assets/eln/model/<folder>/<folder>.blend`.
+   This writes the `.obj` and `.mtl` and adds the folder to `script/approved_models.txt`.
+
+`expansion_models.py` never overwrites what `script/approved_models.txt` lists, nor a model folder with a `.blend` in
+it, and says which files it kept. Approve or release models and files by hand with `--approve`, `--unapprove` and
+`--list-approved`. `blender_export.py -- --output-dir DIR <blend>` writes an export elsewhere to compare it first.
+
+Models remade this way so far:
+
+- **Breaker boxes** (`breakerbox`, `breakerbox50`, `breakerbox800`): built by `script/blender_models/breakerbox.py`
+  (see its docstring for the steps), one mesh for the three with their voltage on the door and the cover. Laid out as
+  they hang on a wall, where the code faces six-node parts so that the model's -z is up and +y is to the left: the
+  breakers run along y, line 1 on the left, the handles turn about y (up is on) and the door about z, hinged on the
+  left. The smoke test mounts all three on a wall (`exp_breaker_boxes_wall`, `exp_breaker_box_wall_200v`, `_open`).
+- **Power conduits** (`powerconduit`, `powerconduitlv`, `powerconduithv`): parts built by
+  `script/blender_models/powerconduit.py` (pipe, voltage band, sleeve, junction box, hub, collar), placed by
+  `PowerConduitRender` along each connected side, as far as a cable would reach there: a sleeve at the middle of a
+  straight run, a box with a hub per side anywhere else, the collar tinted in the line's colour on a side joining a
+  machine. Without the model a conduit is drawn as a cable from its sprite, as before. The smoke test runs one along
+  the wall under the 200 V box (`exp_power_conduit_wall`).
+- **Busways** (`busway200`, `busway800`, `busway3200`): parts built by `script/blender_models/busway.py` (duct with a
+  stripe in the voltage's colour, joint pack, junction box and its voltage plate), placed by `BuswayRender` in
+  `sixnode/electricalcable/Busway.kt`: the duct along each connected side, a joint pack at the end of each arm (two
+  busways meeting make one; a machine's end gets a flange), and a box with its plate anywhere but a straight run.
+  `CableArms` works out how far each arm reaches, for conduits and busways alike. Without the model a busway is drawn
+  as a cable from its sprite. The smoke test lays busway runs on the floor before the wall (`exp_busways`).
+
+- **Generator sets** (`gensetsmall`, `gensetlarge`): built by `script/blender_models/genset.py`: a skid with the fuel
+  tank, a canopy with doors and louvres, the radiator at the back, the exhaust on the roof (two stacks on the large
+  one), and a control panel at the front with the run lamp (`lamp`) and a display (`screen`, dark). The screen's face
+  is in each model's `.txt` (`screenX`, `screenY0`/`Y1`, `screenZ0`/`Z1`, facing -x, up +y, right +z), ready for code
+  to draw the state, power and fuel on.
+- **Battery container** (`batterycontainer`, all 16 variants): built by `script/blender_models/batterycontainer.py`, a
+  type B battery model: an ISO-style container (corrugated walls set in a flush frame, forklift pockets), doors with
+  locking bars, a display (`screen`, dark) in the left door with the chemistry's lamp under it, placards on the right
+  door, an HVAC unit on the back wall, terminal boxes with `plugPlus` and `plugMinus`, and a `battery_*` band per
+  chemistry. `BatteryDescriptor` draws the `screen` of any type B model that has one; the screen's face is in the
+  `.txt`, as for the generator sets. The smoke test photographs the containers and the generator sets close up
+  (`exp_battery_containers_close`, `exp_generator_sets_close`).
+
+- **Inverters** (`hybridinverter`, `hybridinverterlarge`, `wallinverter`, `wallinverterlarge`, `centralinverter`):
+  built by `script/blender_models/inverters.py`: hybrid cabinets with side heatsinks, a DC isolator and a terminal
+  cover; wall units on a bracket with the conduit and ports as before; a double-door central inverter with roof fans.
+  Each has the two lamps and a display (`screen`, dark) whose face is in its `.txt`, for code to draw the state, the
+  panels' power, the output and the battery on.
+
+- **String combiner box** (`stringcombiner`): built by `script/blender_models/stringcombiner.py` (with the inverter
+  builder's helpers): a box on a plinth with a rain hood, a "PV DC" strip, the three DC breakers in a recess with a
+  lamp each, a DC isolator and glands. Each breaker's handle (`handle0`..`2`) is turned about z at its pivot (in the
+  `.txt`) by `StringCombinerDescriptor.draw`: up when closed, down when tripped or open. The smoke test opens string 3
+  and photographs it (`exp_string_combiner_close`).
+
+- **SCADA monitor and transmitter** (`scadamonitor`, `scadatransmitter`): built by `script/blender_models/scada.py`
+  (with the inverter builder's helpers): a slim display on a wall arm with a one-line diagram, an alarm strip, its
+  lamps and buttons; an RTU box with a display, its lamp and an antenna on a coil spring base. Same parts as before.
+
+- **Pole devices** (`polerecloser`, `polecutout`, `polefaultindicator`): built by
+  `script/blender_models/poledevices.py`, in the utility pole's frame (drawn after it by `SectionalizerDescriptor`):
+  the recloser's tank and bushings on a bracket with its control cabinet and lamps lower on the pole, the cutout's
+  shedded insulator and fuse tube on a bracket arm (the tube still drops on its hinge, from the `.txt`), the fault
+  indicator hung under the crossarm. The bands round the pole follow its twelve-sided shaft. The smoke test looks up
+  at them from the ground (`exp_pole_devices_close`).
+
+- **Panel voltmeter and ammeter** (`panelvoltmeter`, `panelammeter`): built by `script/blender_models/panelmeters.py`
+  (with the inverter builder's helpers): a flange with screws and a zero adjust, a raised rim, and a dial with green
+  and red zones, ticks and its unit letter. The needle (slim, red tipped, with a counterweight and cap) turns about x
+  at its pivot in the `.txt`, from the left end of the scale at zero to the right at full scale.
+
+- **Battery shunt monitor** (`batteryshunt`): built by `script/blender_models/batteryshunt.py`: brass terminal blocks
+  with bolts and bronze shunt strips on an insulating base, and the monitor above them with an LCD ("SOC 87%", a
+  battery and a bar), two buttons and a lamp. One part, `case`, as before.
+
+- **Substations** (`substation`, `substationstepup`): built by `script/blender_models/substations.py` (with the
+  inverter builder's helpers): a gravel pad, a fence with a gate and danger signs, the transformer on a skid with
+  lifting lugs, a nameplate, a tap changer box, radiator banks and the conservator, ribbed bushings with surge
+  arresters on the high voltage side, two breaker cabinets with their lamps, and the control panel with a screen
+  area and the label. The bushing tips (`p0`, `g0`, `p1`, `g1`) and the lamps are where they were, so the grid lines
+  hang from the same points; the step-up keeps its feeder bay terminals. About 3,300 triangles each, from 4,700.
+
+- **DIN rail switchgear and the oscilloscope** (`protectionrelay`, `transferswitch`, `mpptcontroller`,
+  `solarinverter`, `solarinverteroffgrid`, `oscilloscope`): built by `script/blender_models/switchgear.py` (with the
+  inverter builder's helpers). Each switchgear part is a DIN rail with modules clipped on it: stepped bodies with a
+  terminal screw a pole top and bottom, the printed front on the raised middle. Part names, lugs and port tabs are as
+  before.
+  - The protection relay is a three pole breaker (C63) and the relay head (an LCD with the trip curve, the three
+    LEDs). Its toggle (`lever`) flips about z, up when closed (`OvercurrentRelayDescriptor.draw`); the trip flag shows
+    in a window on the breaker. On a wall the relay no longer inverts its front, so it hangs upright like the others
+    (it still does on a floor, so the supply faces away from the player).
+  - The transfer switch is a changeover switch with a rotary handle on a yellow disc, pointing at I (+45, at the left),
+    0 or II (-45), and an AUTO controller with the I and II LEDs.
+  - The MPPT controller is a blue five module unit with a heatsink along its top, an LCD with a power curve and its
+    peak, and its three LEDs; the solar inverters are the same in white, with an orange (grid-tie) or green
+    (off-grid) band and their back tab in their port's colour.
+  - The oscilloscope has its screen on the left as it hangs and the knobs and probe jacks on the right. The screen's
+    corners are `Oscilloscope.kt`'s `SCREEN_*`, and the newest sample is drawn at its right edge.
+
+**Working screens**: `misc/ModelScreen.kt` writes on a model's flat display, facing -x or +x: rows of text (shrunk to
+fit its width) and bars, glowing. The machines' screens are dark in their textures, and their corners are in the
+model's `.txt` (`screenX`, `screenY0`/`Y1`, `screenZ0`/`Z1` on the part `screen`; `ModelScreen.fromObj` reads them);
+the small LCDs' corners are constants in their renders. Each descriptor makes its display lazily, on first use by the
+render, so a dedicated server never loads it. What they show, from what the renders already get:
+
+- Generator sets: running, starting, stopped, standby, locked out or tripped; the voltage, the power, the fuel and a
+  fuel bar (amber under 15 %).
+- Battery container: the charge in big figures and a bar, charging, discharging, idle, cut off (BMS) or vented, the
+  power, and "Hot" past half its heat limit.
+- Inverters: on grid, backing off, outage, off or no grid; the solar power, the output, the battery's power (hybrids:
+  + charging) and the energy made today.
+- Substations: each side's voltage, green while its breaker is closed and red when open or tripped, the power, the tap
+  (and whether it is automatic) and the oil temperature rise, amber near the trip and red when tripped.
+- Battery shunt monitor: the bank's state of charge and its power (+ into it); it now publishes every two seconds.
+- MPPT controller and solar inverters: the output power and what it is doing; they now send the output power and
+  publish every two seconds.
+- Transfer switch: its mode (Auto, by hand to I or II, or off).
+
+**Wall-mounted parts**: on a wall a six-node part's front is `SixNodeDescriptor.wallFront`, LRDU.Up by default,
+which turns its model so that the model's -z is up. The parts made with their top at +y set it to Left: the
+protection relay, transfer switch, MPPT controller and solar inverters, oscilloscope, battery shunt monitor and both
+SCADA parts; the panel meters set it to Down. The model, its moving parts and its ports all go by the front, so they
+turn together. Parts already on walls keep their saved front: the wrench turns them. The smoke test mounts them all
+on a second wall (`exp_wall_parts_0` to `_2`).
+
+The builders keep each part's name in the object's `part` property: Blender renames a part that another model in the
+same file already uses (`box.001`), and `save_blend` gives the right names back while it writes the `.blend`.
+
+The `.blend` files of the original models are from Blender 2.6: newer Blenders lose their textures on opening them,
+and many no longer match their `.obj`, so `blender_export.py` skips them unless given `--force`.
+
 ## Generator sets (2.0.0-testing.6)
 
 `transparentnode/genset/GeneratorSet.kt`. The output is a `ChargerSource` (the MPPT's `PowerSource` that also gives

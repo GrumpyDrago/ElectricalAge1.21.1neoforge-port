@@ -37,6 +37,10 @@ import kotlin.math.abs
 class PanelMeterDescriptor(name: String, obj: Obj3D, val ammeter: Boolean) :
     PartsDescriptor(name, PanelMeterElement::class.java, PanelMeterRender::class.java, obj, listOf("case", "needle")),
     mods.eln.misc.PortLayout {
+    // On a wall, faced so the dial's scale is at the top and its pivot at the bottom (SixNodeDescriptor.wallFront;
+    // checked on the smoke test's wall, exp_wall_parts_1 and _2).
+    override val wallFront get() = mods.eln.misc.LRDU.Down
+
     override fun portSpots() = if (ammeter) listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.SUPPLY), mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.BACK, mods.eln.misc.PortLabels.Kind.LOADS)) else listOf(mods.eln.misc.PortLabels.Spot(mods.eln.misc.PortLabels.Rel.FRONT, mods.eln.misc.PortLabels.Kind.SUPPLY))
     /** Full scale of each range, in V or A. */
     val ranges = if (ammeter) doubleArrayOf(5.0, 20.0, 50.0, 200.0, 1000.0) else doubleArrayOf(50.0, 200.0, 800.0, 3200.0, 12800.0)

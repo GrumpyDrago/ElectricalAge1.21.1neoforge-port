@@ -5,6 +5,7 @@ import mods.eln.cable.CableRenderDescriptor
 import mods.eln.i18n.I18N.tr
 import mods.eln.misc.Direction
 import mods.eln.misc.LRDU
+import mods.eln.misc.ModelScreen
 import mods.eln.misc.Obj3D
 import mods.eln.misc.PortLabels
 import mods.eln.misc.Utils
@@ -38,6 +39,9 @@ import kotlin.math.abs
 class BatteryShuntDescriptor(name: String, obj: Obj3D) :
     PartsDescriptor(name, BatteryShuntElement::class.java, BatteryShuntRender::class.java, obj, listOf("case")),
     mods.eln.misc.PortLayout {
+    // Made with its top at +y: on a wall, faced so that stays up (SixNodeDescriptor.wallFront).
+    override val wallFront get() = mods.eln.misc.LRDU.Left
+
     override fun portSpots() = listOf(
         PortLabels.Spot(PortLabels.Rel.FRONT, PortLabels.Kind.BATTERY),
         PortLabels.Spot(PortLabels.Rel.BACK, PortLabels.Kind.LOADS),
@@ -87,6 +91,15 @@ class BatteryShuntElement(sixNode: SixNode, side: Direction, descriptor: SixNode
         electricalComponentList.add(Resistor(loadLoad, null).pullDown())
         electricalComponentList.add(socProcess)
         slowProcessList.add(IProcess { dt -> look(dt) })
+        // For its screen.
+        slowProcessList.add(mods.eln.node.NodePeriodicPublishProcess(sixNode, 2.0, 0.5))
+    }
+
+    override fun networkSerialize(stream: java.io.DataOutputStream) {
+        super.networkSerialize(stream)
+        stream.writeByte(batteries.coerceAtMost(127))
+        stream.writeFloat(stateOfCharge.toFloat())
+        stream.writeFloat(bankPower.toFloat())
     }
 
     /** The current through the shunt, whichever line it is in. */
@@ -233,11 +246,36 @@ class BatteryShuntElement(sixNode: SixNode, side: Direction, descriptor: SixNode
 class BatteryShuntRender(entity: SixNodeEntity, side: Direction, descriptor: SixNodeDescriptor) :
     SixNodeElementRender(entity, side, descriptor) {
     private val desc = descriptor as BatteryShuntDescriptor
+    var batteries = 0
+    var stateOfCharge = 0f
+    /** Out of the bank when positive. */
+    var bankPower = 0f
 
     override fun draw() {
         super.draw()
         front!!.glRotateOnX()
         desc.drawItem()
+        // The monitor's LCD: the bank's charge, and its power, + into it and - out of it.
+        val rows = if (batteries == 0) listOf(ModelScreen.Row(tr("No bank"), ModelScreen.AMBER, centred = true))
+        else listOf(
+            ModelScreen.Row(tr("SOC %1$", ModelScreen.percent(stateOfCharge.toDouble())),
+                if (stateOfCharge < 0.2f) ModelScreen.AMBER else ModelScreen.GREEN, centred = true),
+            ModelScreen.Row((if (bankPower > 0) "-" else "+") + ModelScreen.power(kotlin.math.abs(bankPower).toDouble()),
+                if (bankPower > 1) ModelScreen.AMBER else ModelScreen.GREEN, centred = true)
+        )
+        DISPLAY.draw(rows, 2)
+    }
+
+    override fun publishUnserialize(stream: java.io.DataInputStream) {
+        super.publishUnserialize(stream)
+        batteries = stream.readByte().toInt()
+        stateOfCharge = stream.readFloat()
+        bankPower = stream.readFloat()
+    }
+
+    companion object {
+        /** The LCD (script/blender_models/batteryshunt.py), facing out of the surface. */
+        private val DISPLAY by lazy { ModelScreen(0.136f, 0.11f, 0.23f, -0.24f, 0.18f, 1) }
     }
 
     override fun getCableRender(lrdu: LRDU): CableRenderDescriptor? = when (lrdu) {
