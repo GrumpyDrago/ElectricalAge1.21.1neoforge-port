@@ -143,6 +143,8 @@ Cables, generators, transformers, batteries and switching.
 
 Gives Electrical Age power to the machines of other mods, as FE.  
 
+It works in a line: Electrical Age cables go on its front, the copper face towards you when you place it, and the FE comes out of its back, the face with the glowing amber window, to the machine there. Place it against the machine you want to feed.
+
 Only one way: power from other mods cannot be turned into Electrical Age power. Burn their fuels in the generators instead, or their steam in the steam turbine.
 
 ## Solar Tracker
@@ -814,13 +816,13 @@ A sub-main board: one feeder in through its
 incoming breaker, three ways out, each  
 with its own breaker.  
 Nominal voltage: 50.0V  
-Ways from 20.0 to 160 A, the incomer from 80.0 to 640 A.  
+Ways from 20.0 to 160 A, the incomer from 80.0 to 480 A.  
 Takes supply cables, heavy supply cables  
 and busways; a heavy supply cable feeds a  
 breaker box at its full output.  
 Trips after the breaker boxes it feeds.  
 Fed by a feeder conduit, it takes the line picked in its screen.  
-Craft it alone to hang it on a wall or stand it on the floor.  
+Craft it alone to swap the one block board and the two block cabinet.  
 Hung on a wall. Top: feeder in. Left, bottom and right: ways out.  
 
 ## 200V Sub-Main Board
@@ -831,13 +833,13 @@ A sub-main board: one feeder in through its
 incoming breaker, three ways out, each  
 with its own breaker.  
 Nominal voltage: 200V  
-Ways from 10.0 to 80.0 A, the incomer from 40.0 to 320 A.  
+Ways from 10.0 to 80.0 A, the incomer from 40.0 to 240 A.  
 Takes supply cables, heavy supply cables  
 and busways; a heavy supply cable feeds a  
 breaker box at its full output.  
 Trips after the breaker boxes it feeds.  
 Fed by a feeder conduit, it takes the line picked in its screen.  
-Craft it alone to hang it on a wall or stand it on the floor.  
+Craft it alone to swap the one block board and the two block cabinet.  
 Hung on a wall. Top: feeder in. Left, bottom and right: ways out.  
 
 ## 800V Sub-Main Board
@@ -848,13 +850,13 @@ A sub-main board: one feeder in through its
 incoming breaker, three ways out, each  
 with its own breaker.  
 Nominal voltage: 800V  
-Ways from 6.00 to 50.0 A, the incomer from 25.0 to 200 A.  
+Ways from 6.00 to 50.0 A, the incomer from 25.0 to 150 A.  
 Takes supply cables, heavy supply cables  
 and busways; a heavy supply cable feeds a  
 breaker box at its full output.  
 Trips after the breaker boxes it feeds.  
 Fed by a feeder conduit, it takes the line picked in its screen.  
-Craft it alone to hang it on a wall or stand it on the floor.  
+Craft it alone to swap the one block board and the two block cabinet.  
 Hung on a wall. Top: feeder in. Left, bottom and right: ways out.  
 
 ## MPPT Charge Controller
@@ -2429,15 +2431,15 @@ A sub-main board: one feeder in through its
 incoming breaker, three ways out, each  
 with its own breaker.  
 Nominal voltage: 50.0V  
-Ways from 20.0 to 160 A, the incomer from 80.0 to 640 A.  
+Ways from 20.0 to 160 A, the incomer from 80.0 to 480 A.  
 Takes supply cables, heavy supply cables  
 and busways; a heavy supply cable feeds a  
 breaker box at its full output.  
 Trips after the breaker boxes it feeds.  
 Fed by a feeder conduit, it takes the line picked in its screen.  
-Craft it alone to hang it on a wall or stand it on the floor.  
-Stands on the floor with its back to a wall, two blocks tall.  
-Top: feeder in. At its foot, left, front and right: ways out.  
+Craft it alone to swap the one block board and the two block cabinet.  
+Hangs on a wall, two blocks tall; its cables run along the wall.  
+Top: feeder in. Left, right and below its lower block: ways out.  
 
 ## 200V Sub-Main Cabinet
 
@@ -2447,15 +2449,15 @@ A sub-main board: one feeder in through its
 incoming breaker, three ways out, each  
 with its own breaker.  
 Nominal voltage: 200V  
-Ways from 10.0 to 80.0 A, the incomer from 40.0 to 320 A.  
+Ways from 10.0 to 80.0 A, the incomer from 40.0 to 240 A.  
 Takes supply cables, heavy supply cables  
 and busways; a heavy supply cable feeds a  
 breaker box at its full output.  
 Trips after the breaker boxes it feeds.  
 Fed by a feeder conduit, it takes the line picked in its screen.  
-Craft it alone to hang it on a wall or stand it on the floor.  
-Stands on the floor with its back to a wall, two blocks tall.  
-Top: feeder in. At its foot, left, front and right: ways out.  
+Craft it alone to swap the one block board and the two block cabinet.  
+Hangs on a wall, two blocks tall; its cables run along the wall.  
+Top: feeder in. Left, right and below its lower block: ways out.  
 
 ## 800V Sub-Main Cabinet
 
@@ -2465,15 +2467,15 @@ A sub-main board: one feeder in through its
 incoming breaker, three ways out, each  
 with its own breaker.  
 Nominal voltage: 800V  
-Ways from 6.00 to 50.0 A, the incomer from 25.0 to 200 A.  
+Ways from 6.00 to 50.0 A, the incomer from 25.0 to 150 A.  
 Takes supply cables, heavy supply cables  
 and busways; a heavy supply cable feeds a  
 breaker box at its full output.  
 Trips after the breaker boxes it feeds.  
 Fed by a feeder conduit, it takes the line picked in its screen.  
-Craft it alone to hang it on a wall or stand it on the floor.  
-Stands on the floor with its back to a wall, two blocks tall.  
-Top: feeder in. At its foot, left, front and right: ways out.  
+Craft it alone to swap the one block board and the two block cabinet.  
+Hangs on a wall, two blocks tall; its cables run along the wall.  
+Top: feeder in. Left, right and below its lower block: ways out.  
 
 ## 800V Unit Substation
 
@@ -2516,9 +2518,9 @@ A main board: a busway in through its main
 breaker, four breakers out on the four lines  
 of a feeder conduit, a sub-main board each.  
 Nominal voltage: 50.0V  
-Lines from 20.0 to 160 A, the main breaker from 80.0 to 640 A.  
-Stands on the floor with its back to a wall, two blocks tall.  
-At its foot: busway in on the left, feeder conduit out on the right.  
+Lines from 20.0 to 160 A, the main breaker from 160 to 640 A.  
+Hangs on a wall, two blocks tall; its cables run along the wall.  
+Busway in on the left of its lower block, feeder conduit out on the right.  
 Trips after the boards it feeds.  
 
 ## 200V Main Distribution Board
@@ -2529,9 +2531,9 @@ A main board: a busway in through its main
 breaker, four breakers out on the four lines  
 of a feeder conduit, a sub-main board each.  
 Nominal voltage: 200V  
-Lines from 10.0 to 80.0 A, the main breaker from 40.0 to 320 A.  
-Stands on the floor with its back to a wall, two blocks tall.  
-At its foot: busway in on the left, feeder conduit out on the right.  
+Lines from 10.0 to 80.0 A, the main breaker from 80.0 to 320 A.  
+Hangs on a wall, two blocks tall; its cables run along the wall.  
+Busway in on the left of its lower block, feeder conduit out on the right.  
 Trips after the boards it feeds.  
 
 ## 800V Main Distribution Board
@@ -2542,9 +2544,9 @@ A main board: a busway in through its main
 breaker, four breakers out on the four lines  
 of a feeder conduit, a sub-main board each.  
 Nominal voltage: 800V  
-Lines from 6.00 to 50.0 A, the main breaker from 25.0 to 200 A.  
-Stands on the floor with its back to a wall, two blocks tall.  
-At its foot: busway in on the left, feeder conduit out on the right.  
+Lines from 6.00 to 50.0 A, the main breaker from 50.0 to 200 A.  
+Hangs on a wall, two blocks tall; its cables run along the wall.  
+Busway in on the left of its lower block, feeder conduit out on the right.  
 Trips after the boards it feeds.  
 
 ## Overhead Lines

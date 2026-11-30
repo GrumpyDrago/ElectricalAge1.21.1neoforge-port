@@ -142,8 +142,29 @@ private class ElnProvider(private val output: PackOutput) : DataProvider {
             asset("blockstates/$name", single(name))
             asset("models/block/$name", obj("parent" to "minecraft:block/cube_all", "textures" to obj("all" to (texture ?: "minecraft:block/stone"))))
         }
-        asset("blockstates/energy_converter", single("energy_converter"))
-        asset("models/block/energy_converter", obj("parent" to "minecraft:block/cube_all", "textures" to obj("all" to "eln:block/elntoic2lvu_side")))
+        // Turned to its facing (its front, the input), the model's front being to the north.
+        asset("blockstates/energy_converter", obj("variants" to obj(
+            "facing=north" to obj("model" to "eln:block/energy_converter"),
+            "facing=east" to obj("model" to "eln:block/energy_converter", "y" to 90),
+            "facing=south" to obj("model" to "eln:block/energy_converter", "y" to 180),
+            "facing=west" to obj("model" to "eln:block/energy_converter", "y" to 270),
+            "facing=up" to obj("model" to "eln:block/energy_converter", "x" to 270),
+            "facing=down" to obj("model" to "eln:block/energy_converter", "x" to 90),
+        )))
+        // The energy exporter's own model (script/blender_models/energyexporter.py): an oil cooled transformer, an OBJ model,
+        // its colours from a palette, its glowing parts lit (their ambient colour, with emissive_ambient).
+        asset(
+            "models/block/energy_converter",
+            obj(
+                "parent" to "minecraft:block/block",
+                "loader" to "neoforge:obj",
+                "model" to "eln:models/block/energy_exporter.obj",
+                "flip_v" to true,
+                "emissive_ambient" to true,
+                "automatic_culling" to false,
+                "textures" to obj("palette" to "eln:block/energy_exporter_palette", "particle" to "eln:block/energy_exporter_palette"),
+            ),
+        )
         asset("blockstates/computer_probe", single("computer_probe"))
         asset(
             "models/block/computer_probe",

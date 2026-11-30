@@ -12,6 +12,7 @@ import mods.eln.node.NodeManager
 import mods.eln.node.six.SixNode
 import mods.eln.node.six.SixNodeElement
 import mods.eln.node.transparent.TransparentNode
+import mods.eln.node.transparent.TransparentNodeElement
 import mods.eln.sim.mna.misc.MnaConst
 import mods.eln.sim.renewable.PmgWindSource
 import mods.eln.sim.renewable.PvCurveSource
@@ -41,6 +42,7 @@ import net.minecraft.world.level.block.Blocks
 import net.neoforged.neoforge.gametest.GameTestHolder
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 import net.minecraft.core.Direction as McDirection
 
@@ -552,37 +554,54 @@ object ElnExpansionTests {
             .thenSucceed()
     }
 
+    /** A wall along z = 6 (its face to the north, at z = 5), for parts hung on it; the floor under it. */
+    private fun northWall(helper: GameTestHelper) {
+        floor(helper)
+        for (x in 0..10) for (y in 1..6) helper.setBlock(BlockPos(x, y, 6), Blocks.STONE)
+    }
+
+    /** A six-node part on the wall's face in the block at [at] (z = 5). */
+    private fun onWall(helper: GameTestHelper, player: ServerPlayer, name: String, at: BlockPos): SixNodeElement {
+        val a = helper.absolutePos(at)
+        helper.assertTrue(Eln.sixNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, helper.level, a.x, a.y, a.z,
+            McDirection.NORTH.get3DDataValue()), "no $name on the wall at $at")
+        val node = NodeManager.instance!!.getNodeFromCoordonate(Coordinate(a.x, a.y, a.z, helper.level)) as SixNode
+        return node.getElement(Direction.ZP)!!
+    }
+
+    /** A two block cabinet hung on the wall at [pos], facing north (away from it), placed as a player in front of it. */
+    private fun hang(helper: GameTestHelper, player: ServerPlayer, name: String, pos: BlockPos): TransparentNodeElement {
+        // Looking south, at the wall.
+        player.yRot = 0f
+        val e = placeTransparent(helper, player, name, pos).element!!
+        helper.assertTrue(e.front == Direction.ZN, "$name faces ${e.front}, not away from the wall")
+        return e
+    }
+
     /**
-     * The sub-main cabinet: fed on top (a source on the wall above it, as a feeder coming down the wall), it carries its
-     * left way's load at its foot, and a plain cable at its foot joins nothing.
+     * The sub-main cabinet hung on a wall, high enough for a way below it: fed from the wall above it, it carries its
+     * left and bottom ways' loads on cables along the wall, and a plain cable on the wall at its right joins nothing.
      */
     @GameTest(template = EMPTY, timeoutTicks = 300)
     @JvmStatic
-    fun subMainCabinetIsFedOnTopAndFeedsItsFoot(helper: GameTestHelper) {
+    fun subMainCabinetHangsOnAWall(helper: GameTestHelper) {
         val player = player(helper)
-        floor(helper)
-        val pos = BlockPos(5, 1, 5)
-        val cabinet = placeTransparent(helper, player, "200V Sub-Main Cabinet", pos).element
-            as mods.eln.sixnode.breakerbox.SubMainCabinetElement
-        val back = cabinet.front.inverse.toForge()
-        val above = pos.above(2)
-        for (p in listOf(pos, pos.above(), above)) helper.setBlock(p.relative(back), Blocks.STONE)
-        val a = helper.absolutePos(above)
-        helper.assertTrue(Eln.sixNodeItem.placeBlockAt(Eln.findItemStack("Electrical Source", 1), player, helper.level, a.x, a.y, a.z,
-            back.opposite.get3DDataValue()), "no source on the wall above")
-        val feeder = (NodeManager.instance!!.getNodeFromCoordonate(Coordinate(a.x, a.y, a.z, helper.level)) as SixNode)
-            .getElement(Direction.from(back)) as ElectricalSourceElement
+        northWall(helper)
+        val pos = BlockPos(5, 2, 5)
+        val cabinet = hang(helper, player, "200V Sub-Main Cabinet", pos) as mods.eln.sixnode.breakerbox.SubMainCabinetElement
+        val feeder = onWall(helper, player, "Electrical Source", pos.above(2)) as ElectricalSourceElement
         feeder.voltageSource.setVoltage(200.0)
-        val left = placeSix(helper, player, "200V Heavy Supply Cable", pos.relative(cabinet.sideOf(0).toForge()))
-            .getElement(Direction.YN) as ElectricalCableElement
-        val plain = placeSix(helper, player, "Medium Voltage Cable", pos.relative(cabinet.sideOf(2).toForge()))
-            .getElement(Direction.YN) as ElectricalCableElement
+        val left = onWall(helper, player, "200V Heavy Supply Cable", pos.relative(cabinet.sideOf(0).toForge())) as ElectricalCableElement
+        val below = onWall(helper, player, "200V Heavy Supply Cable", pos.below()) as ElectricalCableElement
+        val plain = onWall(helper, player, "Medium Voltage Cable", pos.relative(cabinet.sideOf(2).toForge())) as ElectricalCableElement
         cabinet.node!!.reconnect()
-        Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(left.electricalLoad, null).setResistance(200.0 / 30))
+        for (w in listOf(left, below))
+            Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(w.electricalLoad, null).setResistance(200.0 / 30))
         helper.startSequence()
             .thenWaitUntil {
                 helper.assertTrue(abs(cabinet.core.inLoad.voltage - 200) < 5, "the feeder on top is at ${cabinet.core.inLoad.voltage} V")
                 helper.assertTrue(cabinet.core.wayCurrent(0) > 25, "the left way carries ${cabinet.core.wayCurrent(0)} A")
+                helper.assertTrue(cabinet.core.wayCurrent(1) > 25, "the bottom way carries ${cabinet.core.wayCurrent(1)} A")
                 helper.assertTrue(abs(plain.electricalLoad.voltage) < 1, "a plain cable joined the cabinet: ${plain.electricalLoad.voltage} V")
             }
             .thenSucceed()
@@ -606,50 +625,48 @@ object ElnExpansionTests {
     }
 
     /**
-     * A 200 V main board fed by a busway, its feeder conduit running past two sub-main boards, one on line 1 and one on
-     * line 2: each line carries its own board's load, the others nothing; a conduit beside a live supply cable joins
-     * nothing. Then line 1, set too low, trips on the overload, and the main breaker and the sub-main board hold.
+     * A 200 V main board hung on a wall, fed by a busway along the wall, its feeder conduit running along the wall past
+     * two sub-main boards hung above it, one on line 1 and one on line 2: each line carries its own board's load, the
+     * others nothing; a supply cable on the wall below the conduit joins nothing. Then line 1, set too low, trips on the
+     * overload, and the main breaker and the sub-main board hold.
      */
     @GameTest(template = EMPTY, timeoutTicks = 800)
     @JvmStatic
     fun mainBoardFeedsSubMainBoardsByLine(helper: GameTestHelper) {
         val player = player(helper)
-        floor(helper)
-        val pos = BlockPos(5, 1, 5)
-        val mdb = placeTransparent(helper, player, "200V Main Distribution Board", pos).element
-            as mods.eln.sixnode.breakerbox.MainBoardElement
+        northWall(helper)
+        val pos = BlockPos(5, 2, 5)
+        val mdb = hang(helper, player, "200V Main Distribution Board", pos) as mods.eln.sixnode.breakerbox.MainBoardElement
         val toBusway = mdb.buswaySide.toForge()
-        placeSix(helper, player, "200V Busway", pos.relative(toBusway))
-        source(helper, player, pos.relative(toBusway, 2), 200.0)
-        // The conduit: four lengths straight out of its right, then the boards beside the 2nd and 4th lengths.
+        onWall(helper, player, "200V Busway", pos.relative(toBusway))
+        (onWall(helper, player, "Electrical Source", pos.relative(toBusway, 2)) as ElectricalSourceElement).voltageSource.setVoltage(200.0)
+        // The conduit: four lengths along the wall out of its right, the boards on the wall above the 2nd and 4th.
         val along = mdb.conduitSide
         val cells = (1..4).map { pos.relative(along.toForge(), it) }
-        for (c in cells) placeSix(helper, player, "200V Feeder Conduit", c)
-        val aside = along.left()
+        for (c in cells) onWall(helper, player, "200V Feeder Conduit", c)
         fun board(cell: BlockPos, line: Int): Pair<mods.eln.sixnode.breakerbox.SubMainBoardElement, ElectricalCableElement> {
-            val at = cell.relative(aside.toForge())
-            val b = part<mods.eln.sixnode.breakerbox.SubMainBoardElement>(helper, player, "200V Sub-Main Board", at, aside.inverse.toForge())
+            val at = cell.above()
+            val b = onWall(helper, player, "200V Sub-Main Board", at) as mods.eln.sixnode.breakerbox.SubMainBoardElement
+            // Its feeder side down, to the conduit; its bottom way (opposite) then goes up the wall.
+            b.front = Direction.ZP.getLRDUGoingTo(Direction.YN)!!
             repeat(line) { b.core.handle(mods.eln.sixnode.breakerbox.SubMainBoardSpec.NEXT_LINE, 0) }
-            val way = placeSix(helper, player, "200V Heavy Supply Cable", beside(at, b.sideOf(1))).getElement(Direction.YN) as ElectricalCableElement
+            val way = onWall(helper, player, "200V Heavy Supply Cable", at.above()) as ElectricalCableElement
             b.sixNode!!.reconnect()
             return b to way
         }
         val (first, firstWay) = board(cells[1], 0)
         val (second, secondWay) = board(cells[3], 1)
-        // A supply cable at 200 V on the other side of the conduit: it must not join it.
-        placeSix(helper, player, "200V Supply Cable", cells[0].relative(aside.inverse.toForge()))
-        source(helper, player, cells[0].relative(aside.inverse.toForge(), 2), 150.0)
+        // A supply cable at 150 V on the wall below the conduit: it must not join it.
+        onWall(helper, player, "200V Supply Cable", cells[0].below())
+        source(helper, player, cells[0].below(), 150.0)
         mdb.node!!.reconnect()
-        // 30 A on each board's bottom way.
+        // 30 A on each board's way up the wall.
         for (w in listOf(firstWay, secondWay))
             Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(w.electricalLoad, null).setResistance(200.0 / 30))
         helper.startSequence()
             .thenWaitUntil {
-                val conduit = (NodeManager.instance!!.getNodeFromCoordonate(Coordinate(helper.absolutePos(cells[1]).x, helper.absolutePos(cells[1]).y,
-                    helper.absolutePos(cells[1]).z, helper.level)) as SixNode).getElement(Direction.YN) as mods.eln.sixnode.electricalcable.FeederConduitElement
                 helper.assertTrue(first.core.wayCurrent(1) > 25, "the board on line 1 carries ${first.core.wayCurrent(1)} A; " +
-                    "mdb in ${mdb.core.inLoad.voltage} V, line 1 ${mdb.core.wayLoads[0].voltage} V, conduit ${conduit.feederLines.map { it.voltage }}, " +
-                    "board in ${first.core.inLoad.voltage} V, its way ${firstWay.electricalLoad.voltage} V")
+                    "mdb in ${mdb.core.inLoad.voltage} V, line 1 ${mdb.core.wayLoads[0].voltage} V, board in ${first.core.inLoad.voltage} V")
                 helper.assertTrue(second.core.wayCurrent(1) > 25, "the board on line 2 carries ${second.core.wayCurrent(1)} A")
                 helper.assertTrue(mdb.core.wayCurrent(0) in 25.0..35.0, "line 1 carries ${mdb.core.wayCurrent(0)} A")
                 helper.assertTrue(mdb.core.wayCurrent(1) in 25.0..35.0, "line 2 carries ${mdb.core.wayCurrent(1)} A")
@@ -1259,47 +1276,154 @@ object ElnExpansionTests {
     /**
      * An 800 V hybrid inverter (40 kW) with a small diesel set (10 kW) on its grid side and a half charged battery,
      * keeping it full: it charges the battery with what the set can give, without taking the set's voltage down, so
-     * the set does not trip on overload and the inverter does not lose its grid.
+     * the set does not trip on overload and the inverter does not lose its grid, for half a minute.
      */
-    @GameTest(template = EMPTY, timeoutTicks = 1200)
+    @GameTest(template = EMPTY, timeoutTicks = 1600)
     @JvmStatic
-    fun hybridInverterChargesFromASmallerGenerator(helper: GameTestHelper) {
+    fun hybridInverterChargesFromASmallerGenerator(helper: GameTestHelper) =
+        inverterOnGenerator(helper, "Small Diesel Generator", 10e3, "800V Supply Cable")
+
+    /** The same with the medium set (25 kW): it used to climb past the set's limit and drop it after ten seconds. */
+    @GameTest(template = EMPTY, timeoutTicks = 1600)
+    @JvmStatic
+    fun hybridInverterChargesFromAMediumGenerator(helper: GameTestHelper) =
+        inverterOnGenerator(helper, "Medium Diesel Generator", 25e3, "800V Heavy Supply Cable")
+
+    /** [cable] joins them: one that carries the set's peak (a supply cable burns at the medium set's). */
+    private fun inverterOnGenerator(helper: GameTestHelper, set: String, rating: Double, cable: String) {
         val player = player(helper)
         floor(helper)
         player.yRot = 0f
         val g = BlockPos(5, 1, 8)
-        val genset = placeTransparent(helper, player, "Small Diesel Generator", g).element
+        val genset = placeTransparent(helper, player, set, g).element
             as mods.eln.transparentnode.genset.GeneratorSetElement
         val f = genset.front.toForge()
         val p = g.relative(f, 3)
-        placeSix(helper, player, "800V Supply Cable", g.relative(f))
-        placeSix(helper, player, "800V Supply Cable", g.relative(f, 2))
+        placeSix(helper, player, cable, g.relative(f))
+        placeSix(helper, player, cable, g.relative(f, 2))
         val inverter = placeTransparent(helper, player, "800V Hybrid Inverter", p).element
             as mods.eln.transparentnode.inverter.PowerInverterElement
         helper.assertTrue(inverter.front == genset.front, "the inverter faces ${inverter.front}, the set ${genset.front}")
         source(helper, player, p.relative(inverter.front.right().toForge()), 760.0)
         genset.node!!.reconnect()
         inverter.node!!.reconnect()
-        val coal = net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 16)
-        repeat(16) { genset.feed(coal) }
+        val coal = net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 64)
+        repeat(64) { genset.feed(coal) }
         var least = Double.MAX_VALUE
         helper.startSequence()
             .thenExecute { helper.assertTrue(genset.start(), "it did not start") }
             .thenWaitUntil { helper.assertTrue(genset.running, "the set is ${genset.state}") }
-            // Past the set's peak of a few seconds, and the inverter's reconnection.
+            // Past the set's peak of a few seconds, and the inverter's ramp up to it.
             .thenIdle(400)
             .thenExecute { least = Double.MAX_VALUE }
-            .thenExecuteFor(200) {
+            .thenExecuteFor(600) {
                 helper.assertTrue(genset.running, "the set ${genset.state}: ${genset.fault}")
-                helper.assertTrue(inverter.gridOk && !inverter.islanded, "the inverter lost the set: ${inverter.state()} at ${inverter.gridLoad.voltage} V")
+                helper.assertTrue(inverter.gridOk && !inverter.islanded,
+                    "the inverter lost the set: ${inverter.state()} at ${inverter.gridLoad.voltage} V, drawing ${inverter.gridDrawPower} W")
                 least = min(least, inverter.chargePower)
             }
             .thenExecute {
-                helper.assertTrue(least > 5e3, "charges with only ${least} W")
+                helper.assertTrue(least > rating * 0.5, "charges with only ${least} W")
                 // Within the set's short-term peak (130 %), which it gives now and then as it recovers.
-                helper.assertTrue(genset.power < 10e3 * 1.3 * 1.02, "the set gives ${genset.power} W, past its peak")
+                helper.assertTrue(genset.power < rating * 1.3 * 1.02, "the set gives ${genset.power} W, past its peak")
             }
             .thenSucceed()
+    }
+
+    /**
+     * An 800 V hybrid inverter (40 kW) on the grid charging a battery container (LiFePO4, 18 kW) on its battery side: it
+     * keeps to what the container is rated for, which its BMS tells it, as past it the cells wear with the square of
+     * the current.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 600)
+    @JvmStatic
+    fun hybridInverterChargesAContainerAtItsRating(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        // Facing south: its battery side is to the east, the container beyond, running north from there.
+        player.yRot = 180f
+        val p = BlockPos(2, 1, 3)
+        val inverter = placeTransparent(helper, player, "800V Hybrid Inverter", p).element
+            as mods.eln.transparentnode.inverter.PowerInverterElement
+        val end = p.relative(inverter.front.right().toForge())
+        placeSix(helper, player, "800V Supply Cable", end)
+        val c = end.relative(inverter.front.right().toForge())
+        val container = placeTransparent(helper, player, "Battery Container", c).element as BatteryElement
+        helper.assertTrue(c.relative(container.front.left().toForge()) == end, "the + of the container is not on the cable")
+        container.batteryProcess.charge = 0.5
+        placeSix(helper, player, "Ground Cable", c.relative(container.front.right().toForge()))
+        source(helper, player, p.relative(inverter.front.inverse.toForge()), 800.0)
+        inverter.node!!.reconnect()
+        container.node!!.reconnect()
+        val rated = container.descriptor.electricalStdP
+        var most = 0.0
+        helper.startSequence()
+            // Its grid charging ramps up over ten seconds.
+            .thenIdle(300)
+            .thenExecuteFor(100) { most = max(most, inverter.chargePower) }
+            .thenExecute {
+                helper.assertTrue(abs(inverter.batteryChargeLimit - rated) < rated * 0.02,
+                    "its charge limit is ${inverter.batteryChargeLimit} W, the container's rating $rated W")
+                helper.assertTrue(most < rated * 1.05, "it charges the container with $most W, past its $rated W")
+                helper.assertTrue(most > rated * 0.5, "it charges the container with only $most W")
+            }
+            .thenSucceed()
+    }
+
+    /**
+     * An energy exporter placed by a player looking south faces north: it takes the mod's power on its front (north)
+     * alone, and gives FE out of its back (south) alone, its capability too.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @JvmStatic
+    fun energyExporterRunsFrontToBack(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        player.yRot = 0f
+        val pos = BlockPos(5, 1, 5)
+        val block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("eln", "energy_converter"))
+        helper.setBlock(pos, block)
+        val p = helper.absolutePos(pos)
+        block.setPlacedBy(helper.level, p, helper.level.getBlockState(p), player, net.minecraft.world.item.ItemStack(block))
+        val entity = helper.level.getBlockEntity(p)
+            as mods.eln.simplenode.energyconverter.EnergyConverterElnToOtherEntity
+        val node = NodeManager.instance!!.getNodeFromCoordonate(Coordinate(p.x, p.y, p.z, helper.level))
+            as mods.eln.simplenode.energyconverter.EnergyConverterElnToOtherNode
+        helper.assertTrue(node.front == Direction.ZN, "it faces ${node.front}")
+        for (side in Direction.entries) {
+            val takes = node.getSideConnectionMask(side, LRDU.Up) != 0
+            helper.assertTrue(takes == (side == Direction.ZN), "power on $side: $takes")
+        }
+        for (side in McDirection.entries) {
+            val gives = entity.energyStorageFor(side) != null
+            helper.assertTrue(gives == (side == McDirection.SOUTH), "FE on $side: $gives")
+        }
+        helper.succeed()
+    }
+
+    /**
+     * Every board's incoming (or main) breaker goes up to what its ways can take together and no further, and a unit
+     * substation's high voltage breaker up to its rated power at its high voltage: a setting past that protects nothing.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun boardRatingsAddUp(helper: GameTestHelper) {
+        val problems = ArrayList<String>()
+        fun check(name: String, spec: mods.eln.sixnode.breakerbox.SubMainBoardSpec) {
+            val ways = spec.ratings.last() * spec.ways
+            if (abs(spec.incomerRatings.last() - ways) > 1e-6) problems.add("$name: incomer up to ${spec.incomerRatings.last()} A, ways $ways A")
+        }
+        for (v in listOf("50V", "200V", "800V")) {
+            check("$v sub-main board", mods.eln.sixnode.breakerbox.SubMainBoards.spec(v))
+            check("$v main board", mods.eln.sixnode.breakerbox.MainBoards.spec(v))
+            val u = mods.eln.sixnode.breakerbox.UnitSubstations.spec(v)
+            check("$v unit substation", u.board)
+            if (abs(u.hvRatings.last() - u.highCurrent) > 1e-6) problems.add("$v unit substation: HV up to ${u.hvRatings.last()} A, rated ${u.highCurrent} A")
+            if (abs(u.board.incomerRatings.last() - u.lowCurrent) > 1e-6) problems.add("$v unit substation: LV main up to ${u.board.incomerRatings.last()} A, rated ${u.lowCurrent} A")
+        }
+        helper.assertTrue(problems.isEmpty(), problems.joinToString("; "))
+        helper.succeed()
     }
 
     /** With no grid and a low battery, it asks for a generator on its wireless channel, until the battery is full. */
@@ -2009,16 +2133,17 @@ object ElnExpansionTests {
      * A small diesel set wired to a battery container (its - grounded), started with coal: it gives what it can,
      * the container charges, and it neither trips nor stops while the battery takes all it gives.
      */
-    private fun gensetAndContainer(helper: GameTestHelper, charge: Double):
+    private fun gensetAndContainer(helper: GameTestHelper, charge: Double, set: String = "Small Diesel Generator",
+                                   cable: String = "800V Supply Cable"):
         Pair<mods.eln.transparentnode.genset.GeneratorSetElement, BatteryElement> {
         val player = player(helper)
         floor(helper)
         val g = BlockPos(7, 1, 7)
-        val genset = placeTransparent(helper, player, "Small Diesel Generator", g).element as mods.eln.transparentnode.genset.GeneratorSetElement
+        val genset = placeTransparent(helper, player, set, g).element as mods.eln.transparentnode.genset.GeneratorSetElement
         val f = genset.front.toForge()
         val end = g.relative(f).relative(f)
-        placeSix(helper, player, "800V Supply Cable", g.relative(f))
-        placeSix(helper, player, "800V Supply Cable", end)
+        placeSix(helper, player, cable, g.relative(f))
+        placeSix(helper, player, cable, end)
         // The container's + is on the left of its front block: put that on the end of the cable.
         val c = end.relative(f.clockWise.opposite)
         val container = placeTransparent(helper, player, "Battery Container", c).element as BatteryElement
@@ -2030,6 +2155,30 @@ object ElnExpansionTests {
         val coal = net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 8)
         repeat(8) { genset.feed(coal) }
         return genset to container
+    }
+
+    /**
+     * A medium diesel set (25 kW) wired straight to a battery container (LiFePO4, 18 kW): the container's BMS keeps the
+     * charge to its rated current, whatever the set could give, and the set runs on at what the container takes.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 600)
+    @JvmStatic
+    fun containerBmsLimitsAGeneratorsCharge(helper: GameTestHelper) {
+        val (genset, container) = gensetAndContainer(helper, 0.2, "Medium Diesel Generator", "800V Heavy Supply Cable")
+        val rated = container.descriptor.electricalStdI
+        var most = 0.0
+        helper.startSequence()
+            .thenExecute { helper.assertTrue(genset.start(), "it did not start") }
+            .thenIdle(260)
+            .thenExecuteFor(100) { most = max(most, -container.batteryProcess.dischargeCurrent) }
+            .thenExecute {
+                helper.assertTrue(genset.running, "${genset.state}: ${genset.fault}")
+                helper.assertTrue(most < rated * 1.06, "the container takes $most A, past its $rated A")
+                helper.assertTrue(-container.batteryProcess.dischargeCurrent > rated * 0.8,
+                    "the container takes only ${-container.batteryProcess.dischargeCurrent} A of its $rated A")
+                helper.assertTrue(container.chargeLimiter > 0, "its BMS is not limiting")
+            }
+            .thenSucceed()
     }
 
     /** A diesel set charges a battery container below its voltage at its rating, without tripping. */

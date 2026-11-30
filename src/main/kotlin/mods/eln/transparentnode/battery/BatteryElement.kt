@@ -47,6 +47,9 @@ class BatteryCellSource(name: String, a: mods.eln.sim.mna.state.State, b: mods.e
     /** The battery these cells are, for what reads a bank's charge (the shunt monitor). */
     var battery: mods.eln.sim.BatteryProcess? = null
 
+    /** The current the battery is rated for, which chargers keep to: past it, it wears with the square of the current. */
+    var ratedCurrent = 0.0
+
     companion object {
         /** Whether a battery's cells are on the circuit of [state], or on one joined to it, within a few hops. */
         fun onCircuitOf(state: mods.eln.sim.mna.state.State): Boolean = cellsOnCircuitOf(state, 1).isNotEmpty()
@@ -69,6 +72,10 @@ class BatteryCellSource(name: String, a: mods.eln.sim.mna.state.State, b: mods.e
             }
             return found
         }
+
+        /** What the batteries on the circuit of [state] are rated for together, in A; 0 for none. */
+        fun ratedCurrentOnCircuitOf(state: mods.eln.sim.mna.state.State): Double =
+            cellsOnCircuitOf(state).sumOf { it.ratedCurrent }
 
         /** Circuits looked through at most: a battery further than that is not on this line. */
         const val SEARCH_LIMIT = 16
@@ -110,7 +117,10 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
     var negativeETProcess = ElectricalLoadHeatThermalLoad(negativeLoad, thermalLoad)
     var thermalWatchdog = ambientAwareThermalWatchdog(ThermalLoadWatchDog(thermalLoad))
     var batteryProcess = NbtBatteryProcess(positiveLoad, negativeLoad, this.descriptor.UfCharge, 0.0, voltageSource, thermalLoad)
-        .also { (voltageSource as? BatteryCellSource)?.battery = it }
+        .also {
+            (voltageSource as? BatteryCellSource)?.battery = it
+            (voltageSource as? BatteryCellSource)?.ratedCurrent = this.descriptor.electricalStdI
+        }
     var dischargeResistor = Resistor(positiveLoad, negativeLoad)
     var batterySlowProcess = NbtBatterySlowProcess(node!!, batteryProcess, thermalLoad).also { it.onDestroy = { vent() } }
     val chemistryProcess = this.descriptor.chemistry?.let { BatteryChemistryProcess(this, it) }
@@ -246,8 +256,34 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
      * seconds it closes for a moment to see which way the current would go, and stays closed if that is the way that
      * is allowed: a charger brings a flat bank back, a load a full one.
      */
+    /**
+     * The BMS's charge limiter: a resistance in series that it raises while a charger pushes more than the cells are
+     * rated for, so that whatever charges them (a generator, an inverter, the grid) they take no more than their
+     * rated current, as they wear with its square past it. On the positive side, which the cells' heating leaves out:
+     * the limiter sheds that heat itself.
+     */
+    var chargeLimiter = 0.0
+        private set
+
+    /** Settles the limiter, a step at a time, where the charging current is the rated one; nothing while discharging. */
+    private fun limitCharge() {
+        val limit = descriptor.electricalStdI * BMS_CHARGE_LIMIT
+        if (limit <= 0) return
+        val charging = -batteryProcess.dischargeCurrent
+        val base = 2 * descriptor.electricalRs * (chemistryProcess?.appliedFactor ?: 1.0)
+        val next = if (charging <= 0) 0.0
+        else (chargeLimiter + (base + chargeLimiter) * (charging / limit - 1) * BMS_LIMIT_GAIN).coerceIn(0.0, BMS_LIMIT_MAX)
+        // Changed only by a fair step: each change makes the simulation solve its circuit again.
+        val changed = if (chargeLimiter == 0.0) next > base * 0.01 else Math.abs(next / chargeLimiter - 1) > 0.03 || next == 0.0
+        if (changed && next != chargeLimiter) {
+            chargeLimiter = next
+            applyConnection()
+        }
+    }
+
     private fun bms(dt: Double) {
         if (!hasBms) return
+        if (!bmsOpen && !vented) limitCharge()
         val current = batteryProcess.dischargeCurrent
         val charge = batteryProcess.charge
         if (probing > 0) {
@@ -354,7 +390,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
     /** The serial resistance of the cells, with the effect of the cold; cut off while vented, or by its BMS. */
     fun applyConnection(coldFactor: Double = chemistryProcess?.appliedFactor ?: 1.0) {
         val r = if (vented || bmsOpen) MnaConst.highImpedance else descriptor.electricalRs * coldFactor
-        positiveLoad.serialResistance = r
+        positiveLoad.serialResistance = if (vented || bmsOpen || !hasBms) r else r + chargeLimiter
         negativeLoad.serialResistance = r
     }
 
@@ -422,6 +458,7 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         }
         if (vented) info[tr("Vented")] = tr("Overheated and cut off: cool it with a water bucket")
         if (bmsOpen) info[tr("BMS")] = if (batteryProcess.charge < 0.5) tr("Flat: waiting for a charger") else tr("Full: waiting for a load")
+        else if (hasBms && chargeLimiter > 0) info[tr("BMS")] = tr("Limiting the charge to %1$", Utils.plotAmpere("", descriptor.electricalStdI * BMS_CHARGE_LIMIT).trim())
         else if (hasBms) info[tr("BMS")] = tr("Managing the cells")
         // Batteries float: wired on one side only, no current goes in or out. Generators and most machines give
         // their voltage against the ground, so the - side wants a ground cable (or a wire back to the source).
@@ -484,6 +521,13 @@ class BatteryElement(transparentNode: TransparentNode, descriptor: TransparentNo
         /** The charge below which a built-in BMS stops discharge, and above which it stops charging. */
         const val BMS_LOW = 0.05
         const val BMS_HIGH = 1.0
+
+        /** A BMS keeps the charging current to this many times the cells' rated current. */
+        const val BMS_CHARGE_LIMIT = 1.0
+        /** How far its limiter moves a step towards the resistance that would hold the current there. */
+        const val BMS_LIMIT_GAIN = 0.3
+        /** The most it adds, in ohms. */
+        const val BMS_LIMIT_MAX = 1e4
 
         /** From this heat level (within 14 °C of the limit) Jade suggests cooling. */
         const val WARM_HINT = 0.3

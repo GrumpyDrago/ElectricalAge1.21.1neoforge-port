@@ -96,7 +96,7 @@ class SubMainBoardSpec(
         list.addAll(tr("Takes supply cables, heavy supply cables\nand busways; a heavy supply cable feeds a\nbreaker box at its full output.").split("\n"))
         list.add(tr("Trips after the breaker boxes it feeds."))
         if (tapsConduit) list.add(tr("Fed by a feeder conduit, it takes the line picked in its screen."))
-        list.add(tr("Craft it alone to hang it on a wall or stand it on the floor."))
+        list.add(tr("Craft it alone to swap the one block board and the two block cabinet."))
     }
 
     companion object {
@@ -579,8 +579,9 @@ class SubMainBoardRender(entity: SixNodeEntity, side: Direction, descriptor: Six
 // ---------------------------------------------------------------- A cabinet on the floor
 
 /**
- * The board as a cabinet two blocks tall, standing on the floor with its back to a wall: the feeder comes in on top of
- * its upper block, the ways leave at its foot, on its left, at its front and on its right as you face it.
+ * The board as a cabinet two blocks tall, hung on a wall at any height: its cables run along the wall. The feeder comes
+ * down onto the top of its upper block; the ways leave its lower block along the wall, on its left and right as you
+ * face it, and down from its bottom. It leaves the sides of its upper block free.
  */
 class SubMainCabinetDescriptor(name: String, private val obj: Obj3D, val spec: SubMainBoardSpec) :
     TransparentNodeDescriptor(name, SubMainCabinetElement::class.java, SubMainCabinetRender::class.java), mods.eln.misc.PortLayout {
@@ -593,11 +594,19 @@ class SubMainCabinetDescriptor(name: String, private val obj: Obj3D, val spec: S
 
     override fun portSpots() = listOf(
         PortLabels.Spot(PortLabels.Rel.TOP, PortLabels.Kind.SUPPLY, true), PortLabels.Spot(PortLabels.Rel.LEFT, PortLabels.Kind.LOADS),
-        PortLabels.Spot(PortLabels.Rel.FRONT, PortLabels.Kind.LOADS), PortLabels.Spot(PortLabels.Rel.RIGHT, PortLabels.Kind.LOADS)
+        PortLabels.Spot(PortLabels.Rel.RIGHT, PortLabels.Kind.LOADS)
     )
 
     fun draw(states: Array<BreakerBoxLogic.State>, handles: FloatArray? = null, incomer: Float = 1f) =
         model.draw(states, handles, incomer)
+
+    // Hung on a wall: a wall behind it, no floor needed. Placed on the wall's face it faces out of it; placed from the
+    // floor in front of a wall, it faces the player.
+    override fun mustHaveFloor() = false
+    override fun mustHaveWallFrontInverse() = true
+
+    override fun getFrontFromPlace(side: Direction, entityLiving: net.minecraft.world.entity.LivingEntity?): Direction? =
+        if (side == Direction.YN || side == Direction.YP) Utils.entityLivingHorizontalViewDirection(entityLiving!!).inverse else side
 
     override fun handleRenderType(item: ItemStack, type: IItemRenderer.ItemRenderType) = true
 
@@ -617,8 +626,8 @@ class SubMainCabinetDescriptor(name: String, private val obj: Obj3D, val spec: S
     override fun addInformation(itemStack: ItemStack, entityPlayer: Player?, list: MutableList<String>, par4: Boolean) {
         super.addInformation(itemStack, entityPlayer, list, par4)
         spec.addInformation(list)
-        list.add(tr("Stands on the floor with its back to a wall, two blocks tall."))
-        list.add(tr("Top: feeder in. At its foot, left, front and right: ways out."))
+        list.add(tr("Hangs on a wall, two blocks tall; its cables run along the wall."))
+        list.add(tr("Top: feeder in. Left, right and below its lower block: ways out."))
     }
 }
 
@@ -644,12 +653,15 @@ class SubMainCabinetElement(node: TransparentNode, descriptor: TransparentNodeDe
             .setDestroys(WorldExplosion(this).machineExplosion()))
     }
 
-    /** The side of way [i], at its foot: as you face it, 0 on the left, 1 at the front, 2 on the right. */
+    /** The side of way [i], of its lower block: as you face it, 0 on the left, 1 below, 2 on the right. */
     fun sideOf(i: Int): Direction = when (i) {
         0 -> front.left()
-        1 -> front
+        1 -> Direction.YN
         else -> front.right()
     }
+
+    /** A cable on the wall beside [side]: on the face of the block there towards the wall. */
+    fun alongWall(side: Direction): LRDU? = side.getLRDUGoingTo(front.inverse)
 
     override fun initialize() {
         core.initialize()
@@ -659,9 +671,8 @@ class SubMainCabinetElement(node: TransparentNode, descriptor: TransparentNodeDe
     override fun getElectricalLoad(side: Direction, lrdu: LRDU): ElectricalLoad? {
         // The feeder comes in on top of the upper block, a key on the face between the two blocks (see ghostPort).
         if (side == Direction.YP && lrdu == LRDU.Up) return core.inLoad
-        if (lrdu != LRDU.Down) return null
         val way = (0 until SubMainBoardSpec.WAYS).firstOrNull { sideOf(it) == side } ?: return null
-        return core.wayLoads[way]
+        return if (lrdu == alongWall(side)) core.wayLoads[way] else null
     }
 
     override fun getThermalLoad(side: Direction, lrdu: LRDU): ThermalLoad? = null
@@ -680,14 +691,14 @@ class SubMainCabinetElement(node: TransparentNode, descriptor: TransparentNodeDe
     override fun multiMeterString(side: Direction) = Utils.plotVolt("U:", core.inLoad.voltage) + Utils.plotAmpere("I:", core.inLoad.current)
     override fun thermoMeterString(side: Direction) = ""
 
-    private fun portConnected(side: Direction, lrdu: LRDU = LRDU.Down) = node?.lrduCubeMask?.get(side, lrdu) == true
+    private fun portConnected(side: Direction, lrdu: LRDU) = node?.lrduCubeMask?.get(side, lrdu) == true
 
     override fun getWaila(): Map<String, String> {
         val info = LinkedHashMap<String, String>()
         core.waila(info)
         PortLabels.addTo(info, listOf(PortLabels.Port(tr("Top"), PortLabels.Kind.SUPPLY, tr("Feeder"), portConnected(Direction.YP, LRDU.Up))) +
             (0 until SubMainBoardSpec.WAYS).map {
-                PortLabels.Port(SubMainBoardSpec.wayName(it), PortLabels.Kind.LOADS, tr("Way out"), portConnected(sideOf(it)))
+                PortLabels.Port(SubMainBoardSpec.wayName(it), PortLabels.Kind.LOADS, tr("Way out"), portConnected(sideOf(it), alongWall(sideOf(it))!!))
             })
         return info
     }
@@ -844,16 +855,17 @@ object SubMainBoards {
         }
         return when (voltage) {
             // Ways up to a heavy supply cable's current, set for a supply cable's; the incomer from a supply cable's
-            // to a busway's, set for a heavy supply cable's (a feeder conduit line's).
+            // up to what its three ways take at the most (no more is of any use), set for a heavy supply cable's (a
+            // feeder conduit line's).
             "50V" -> SubMainBoardSpec(mods.eln.Eln.LVU, cable,
                 doubleArrayOf(20.0, 25.0, 32.0, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0), 80.0,
-                doubleArrayOf(80.0, 100.0, 125.0, 160.0, 200.0, 250.0, 320.0, 400.0, 500.0, 640.0), 160.0)
+                doubleArrayOf(80.0, 100.0, 125.0, 160.0, 200.0, 250.0, 320.0, 400.0, 480.0), 160.0)
             "200V" -> SubMainBoardSpec(mods.eln.Eln.MVU, cable,
                 doubleArrayOf(10.0, 16.0, 20.0, 25.0, 32.0, 40.0, 50.0, 63.0, 80.0), 40.0,
-                doubleArrayOf(40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0, 200.0, 250.0, 320.0), 80.0)
+                doubleArrayOf(40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0, 200.0, 240.0), 80.0)
             else -> SubMainBoardSpec(mods.eln.Eln.HVU, cable,
                 doubleArrayOf(6.0, 10.0, 13.0, 16.0, 20.0, 25.0, 32.0, 40.0, 50.0), 25.0,
-                doubleArrayOf(25.0, 32.0, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0, 200.0), 50.0)
+                doubleArrayOf(25.0, 32.0, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 150.0), 50.0)
         }
     }
 

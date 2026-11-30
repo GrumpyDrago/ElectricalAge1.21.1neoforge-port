@@ -142,15 +142,27 @@ each), supply cable or heavy supply cable, breaker box. 3200 V stays a bulk tier
   the grid:
   - **Hung on a wall**: six-node group `0x50`, sub-ids 6 to 8, models `smdb50`, `smdb`, `smdb800`. The feeder in at
     the top, three ways out on the left, at the bottom and on the right as you face it.
-  - **Cabinet** two blocks tall, standing on the floor with its back to a wall: transparent-node group `0x49`, sub-ids
-    7 to 9, models `smdbtall50`, `smdbtall`, `smdbtall800`. The feeder in on top of its upper block (a cable coming
-    down the wall), the ways out at its foot on the left, at the front and on the right; its upper block's sides stay
-    free.
+  - **Cabinet** two blocks tall, hung on a wall at any height (a wall behind it, no floor): transparent-node group
+    `0x49`, sub-ids 7 to 9, models `smdbtall50`, `smdbtall`, `smdbtall800`. Its cables run along the wall: the feeder
+    down onto the top of its upper block, the ways out of its lower block on the left and right and down from its
+    bottom (cables on the wall's face in the blocks beside it, `alongWall`); its upper block's sides stay free.
   - The feeder comes in through an **incoming breaker**, settable from a supply cable's current to a busway's (set for
     a heavy supply cable's), padlockable; each way has a breaker set up to a heavy supply cable's current. All ports are
     feeders' sides.
   - Discrimination: `BreakerBoxLogic` takes an `instantDelay` and a `tripTimeScale`. The ways wait 0.1 s on a short
     circuit and their overload curve is twice as slow as a breaker box's; the incomer waits 0.2 s, three times as slow.
+
+### Ratings
+
+No breaker goes past what it feeds: a sub-main board's incomer up to its three ways' greatest together, a main
+board's main breaker up to its four lines' (a busway), a unit substation's high voltage breaker up to its rated power
+at its high voltage, its LV main breaker to it at its low voltage. The game test `boardRatingsAddUp` checks it.
+
+| Board | Ways or lines, each | Incomer or main, up to | High voltage breaker, up to |
+|---|---|---|---|
+| 50 / 200 / 800 V sub-main | 160 / 80 / 50 A | 480 / 240 / 150 A | |
+| 50 / 200 / 800 V main | 160 / 80 / 50 A | 640 / 320 / 200 A | |
+| 50 / 200 / 800 V unit substation | 160 / 80 / 50 A | 640 / 320 / 200 A | 160 A at 200 V / 80 A at 800 V / 50 A at 3.2 kV |
 
 ### Phase 2 (built)
 
@@ -163,9 +175,9 @@ each), supply cable or heavy supply cable, breaker box. 3200 V stays a bulk tier
   The feeder rule (`Feeders`) does not count a conduit as a plain cable.
 - **SMDB**: a conduit can feed it (wall board or cabinet); its screen's "Conduit line" button picks line 1 to 4.
 - **MDB** for 50, 200 and 800 V (`MainBoard.kt`; transparent-node group `0x49`, sub-ids 10 to 12; models `mdb50`,
-  `mdb`, `mdb800`): a cabinet two blocks tall against a wall, the same board core as the SMDB with four ways (the
-  conduit's lines). A busway in at its foot on the left through the main breaker (up to a busway's current), the
-  feeder conduit out at its foot on the right. Delays are fixed, not settable as first planned: the lines wait 0.3 s on
+  `mdb`, `mdb800`): a cabinet two blocks tall hung on a wall, the same board core as the SMDB with four ways (the
+  conduit's lines). A busway in along the wall on the left of its lower block through the main breaker (up to a
+  busway's current), the feeder conduit out along the wall on the right. Delays are fixed, not settable as first planned: the lines wait 0.3 s on
   a short circuit with an overload curve four times as slow as a breaker box's, the main breaker 0.4 s and five times.
   The tripping order is breaker box, SMDB way, SMDB incomer, MDB line, MDB main breaker.
 

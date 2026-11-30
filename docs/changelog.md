@@ -1,3 +1,32 @@
+## Unreleased (after 2.0.0-testing.15)
+
+- Sub-main cabinets and main distribution boards hang on a wall (placed on its face, or from the floor in front of
+  it), at any height, no floor needed, and take their cables along the wall: the sub-main cabinet its feeder down onto
+  its top and its ways left, right and down from its bottom; the main board its busway on the left and its feeder
+  conduit on the right. Their glands are where those cables meet them. On the floor, a cable used to end beside them
+- Unit substations: their glands at the floor, across the middle of each side, where a cable on the floor meets them;
+  the corners no longer show through (the body is closed behind its doors)
+- Hybrid inverters on a generator: they draw from the grid side as a resistance set for the nominal voltage, so they
+  take less as a generator's voltage sags instead of more, and cut back at once to what the generator gives. A
+  medium diesel set (25 kW) on an 800 V inverter no longer climbs to its peak and drops into an outage after ten
+  seconds
+- Hybrid inverters charge their battery no faster than the batteries on their battery side are rated for (Jade shows
+  the charge limit), as their cells wear with the square of the current past it: an 800 V inverter charged a
+  lead-acid container (5.3 kW) at up to 40 kW, wearing it some fifty times as fast as it should
+- Breaker ratings: no breaker goes past what it feeds can take. A sub-main board's incomer goes up to its three ways
+  together (240 A at 200 V, was 320 A), a main board's main breaker to its four lines (a busway's), and a unit
+  substation's high voltage breaker to its rated power at its high voltage (80 A on the 200 V one, was 125 A; 50 A and
+  160 A on the others). Boards placed in testing.15 may come back with their incoming breakers at another setting
+- Batteries with a BMS (the containers, and batteries with the BMS addon) limit their own charging current to their
+  rating, whatever charges them: a generator wired straight to a container, an inverter or the grid. Jade shows when
+  the BMS is limiting
+- The energy exporter has a direction: it takes Electrical Age power on its front (the face towards you when you
+  place it) and gives FE out of its back to the machine there, and nowhere else. Placed against a machine, it feeds it.
+  Exporters already in a world keep the front they were placed with
+- The energy exporter has a model of its own, an oil cooled transformer of the industrial age: an iron tank on a skid
+  with cooling tubes down its sides, white bushings with brass caps on its lid, a copper input plate on its front and
+  an iron output plate with a lit amber window on its back. It can face any of the six directions
+
 ## 2.0.0-testing.15
 
 - Solar panels keep the way they are placed: the 2x3 panels lie along their footprint facing any way (they were drawn

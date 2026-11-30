@@ -336,16 +336,17 @@ def build_tall(out_dir=MODEL_ROOT, scene_name='ELN SMDB', show='smdb', offset_y=
                          faces='XhHvV')
         case.box((h - 0.03, bv - 0.27, 0.26), (h + 0.03, bv - 0.21, 0.262), r['way%d' % i], faces='X')
     case.box((-0.43, -0.43, 0.26), (0.43, -0.20, 0.265), r['bezel'], faces='XhHvV')
-    # Glands: the feeder in on top; the ways out at the foot, on the left and right and out of the front.
-    case.box((-0.07, 1.45, 0.03), (0.07, 1.48, 0.17), r['gland'])
-    case.box((-0.05, 1.48, 0.05), (0.05, 1.50, 0.15), r['port_supply'])
+    # Glands where its cables meet it along the wall: the feeder down onto its top, the ways out of its lower block on
+    # the left and right (across the middle of the block, near the wall) and down from its bottom.
+    case.box((-0.12, 1.45, 0.02), (0.12, 1.48, 0.20), r['gland'])
+    case.box((-0.09, 1.48, 0.04), (0.09, 1.50, 0.18), r['port_supply'])
     for sign in (-1, 1):
         a, b = sorted((0.45 * sign, 0.48 * sign))
-        case.box((a, -0.32, 0.03), (b, -0.18, 0.17), r['gland'])
+        case.box((a, -0.12, 0.02), (b, 0.12, 0.20), r['gland'])
         a, b = sorted((0.48 * sign, 0.50 * sign))
-        case.box((a, -0.30, 0.05), (b, -0.20, 0.15), r['port_loads'])
-    case.box((-0.07, -0.48, 0.12), (0.07, -0.45, 0.25), r['gland'])
-    case.box((-0.05, -0.50, 0.14), (0.05, -0.48, 0.23), r['port_loads'])
+        case.box((a, -0.09, 0.04), (b, 0.09, 0.18), r['port_loads'])
+    case.box((-0.12, -0.48, 0.02), (0.12, -0.45, 0.20), r['gland'])
+    case.box((-0.09, -0.50, 0.04), (0.09, -0.48, 0.18), r['port_loads'])
     parts.append((case, 'case'))
 
     for i, h in enumerate(WAY_H):
@@ -492,12 +493,12 @@ def build_mdb(out_dir=MODEL_ROOT, scene_name='ELN SMDB', show='mdb', offset_y=-3
         case.box((h - 0.06, bv - 0.11, 0.31), (h + 0.06, bv + 0.11, 0.35), r['mccbside'], faces='XhHvV', rects={'X': r['face']})
         case.box((h - 0.04, bv - 0.27, 0.26), (h + 0.04, bv - 0.21, 0.262), r['line%d' % i], faces='XhHvV')
     case.box((-0.43, -0.43, 0.26), (0.43, -0.20, 0.265), r['bezel'], faces='XhHvV')
-    # Glands at its foot: the busway in on the left, the feeder conduit out on the right.
+    # Glands where its cables meet it along the wall: the busway in on the left, the feeder conduit out on the right.
     for sign, port in ((-1, 'port_supply'), (1, 'port_loads')):
         a, b = sorted((0.45 * sign, 0.48 * sign))
-        case.box((a, -0.34, 0.03), (b, -0.14, 0.19), r['gland'])
+        case.box((a, -0.14, 0.02), (b, 0.14, 0.22), r['gland'])
         a, b = sorted((0.48 * sign, 0.50 * sign))
-        case.box((a, -0.31, 0.05), (b, -0.17, 0.17), r[port])
+        case.box((a, -0.11, 0.04), (b, 0.11, 0.20), r[port])
     parts.append((case, 'case'))
 
     for i, h in enumerate(MDB_LINE_H):
@@ -650,8 +651,8 @@ def build_unit(out_dir=MODEL_ROOT, scene_name='ELN SMDB', offset_y=-5.4, show=UN
     case = Part('unit_case')
     # Plinth, body, roof with an overhang; two doors with a seam between them.
     case.box((-0.49, -0.5, 0.0), (1.49, -0.42, 0.9), r['plinth'])
-    # The body closed all round but its front (the doors cover it): it may stand away from any wall.
-    case.box((-0.46, -0.42, 0.0), (1.46, 1.36, F), r['body'], faces='xhHvV')
+    # The body closed all round, behind its doors too (they stop short of its edges): it may stand away from any wall.
+    case.box((-0.46, -0.42, 0.0), (1.46, 1.36, F), r['body'], faces='xXhHvV')
     case.box((-0.5, 1.36, 0.0), (1.5, 1.44, 0.92), r['bezel'])
     case.box((-0.44, -0.40, F), (0.48, 1.34, F + 0.01), r['front'], faces='XhHvV')
     case.box((0.52, -0.40, F), (1.44, 1.34, F + 0.01), r['front'], faces='XhHvV')
@@ -674,13 +675,14 @@ def build_unit(out_dir=MODEL_ROOT, scene_name='ELN SMDB', offset_y=-5.4, show=UN
         case.box((h - 0.09, bv - 0.16, F + 0.01), (h + 0.09, bv + 0.16, F + 0.04), r['mccbside'], faces='XhHvV', rects={'X': r['mccb']})
         case.box((h - 0.055, bv - 0.10, F + 0.04), (h + 0.055, bv + 0.10, F + 0.07), r['mccbside'], faces='XhHvV', rects={'X': r['face']})
         case.box((h - 0.04, bv - 0.25, F + 0.01), (h + 0.04, bv - 0.19, F + 0.012), r['line%d' % i], faces='XhHvV')
-    # Glands at its foot: 3.2 kV in on the left, the busway out at the front, the conduit out on the right.
-    case.box((-0.49, -0.36, 0.25), (-0.46, -0.16, 0.55), r['gland'])
-    case.box((-0.50, -0.33, 0.30), (-0.49, -0.19, 0.50), r['port_supply'])
-    case.box((-0.10, -0.42, F), (0.10, -0.22, F + 0.06), r['gland'])
-    case.box((-0.07, -0.40, F + 0.06), (0.07, -0.25, F + 0.08), r['port_loads'])
-    case.box((1.46, -0.36, 0.25), (1.49, -0.16, 0.55), r['gland'])
-    case.box((1.49, -0.33, 0.30), (1.50, -0.19, 0.50), r['port_loads'])
+    # Glands at the floor, where a cable on the floor meets each side (across the middle of the block): the high
+    # voltage in on the left, the busway out at the front, the conduit out on the right.
+    case.box((-0.498, -0.50, 0.33), (-0.46, -0.28, 0.67), r['gland'])
+    case.box((-0.50, -0.48, 0.38), (-0.498, -0.32, 0.62), r['port_supply'])
+    case.box((-0.17, -0.50, 0.90), (0.17, -0.28, 0.995), r['gland'])
+    case.box((-0.12, -0.48, 0.995), (0.12, -0.32, 1.0), r['port_loads'])
+    case.box((1.46, -0.50, 0.33), (1.498, -0.28, 0.67), r['gland'])
+    case.box((1.498, -0.48, 0.38), (1.50, -0.32, 0.62), r['port_loads'])
     parts.append((case, 'case'))
 
     for i, h in enumerate(UNIT_LINE_H):

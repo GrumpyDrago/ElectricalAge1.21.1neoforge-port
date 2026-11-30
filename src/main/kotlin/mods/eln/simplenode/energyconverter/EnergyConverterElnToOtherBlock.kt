@@ -12,7 +12,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour
 import net.minecraft.world.level.block.state.BlockState
 
 class EnergyConverterElnToOtherBlock(descriptor: EnergyConverterElnToOtherDescriptor) :
-    SimpleNodeBlock(BlockBehaviour.Properties.of().strength(0.5f).sound(SoundType.METAL)) {
+    // Not a full cube to the eye: a transformer tank between its front (the input) and its back (the output), so the
+    // blocks beside it still draw their faces against it.
+    SimpleNodeBlock(BlockBehaviour.Properties.of().strength(0.5f).sound(SoundType.METAL).noOcclusion()) {
 
     override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = EnergyConverterElnToOtherEntity(pos, state)
 

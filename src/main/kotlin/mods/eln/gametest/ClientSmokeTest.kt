@@ -512,22 +512,34 @@ object ClientSmokeTest {
                     node?.element?.inventory?.setItem(0, Eln.findItemStack("Solar Tracker", 1))
                     node?.element?.needPublish()
                 }
-                // The sub-main boards as cabinets, standing on the floor behind the panels, facing south.
+                // A unit substation at the west end of the row, on the floor, facing south (its right block to the east),
+                // a busway out of its front and a supply cable into its left.
                 player.yRot = 180f
-                for ((x, v) in listOf(x0 - 15 to "50V", x0 - 13 to "200V", x0 - 11 to "800V")) {
-                    if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("$v Sub-Main Cabinet", 1), player, level, x, GROUND, wallZ + 7, 1))
-                        Eln.logger.error("SMOKE could not place the {} sub-main cabinet", v)
-                }
-                // A unit substation at the west end of the row, facing south (its right block to the east).
                 if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("800V Unit Substation", 1), player, level, x0 - 18, GROUND, wallZ + 7, 1))
                     Eln.logger.error("SMOKE could not place the unit substation")
-                // A main board beside them, facing south, its feeder conduit out of its right (east) along the floor.
-                if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("200V Main Distribution Board", 1), player, level, x0 - 9, GROUND, wallZ + 7, 1))
-                    Eln.logger.error("SMOKE could not place the main board")
-                for (x in x0 - 8..x0 - 5) {
-                    if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack("200V Feeder Conduit", 1), player, level, x, GROUND, wallZ + 7, 1))
-                        Eln.logger.error("SMOKE could not place a feeder conduit")
+                floor("800V Busway", x0 - 18, wallZ + 8)
+                floor("3200V Supply Cable", x0 - 19, wallZ + 7)
+                floor("800V Feeder Conduit", x0 - 16, wallZ + 7)
+                player.yRot = yaw
+                // The sub-main cabinets and a main board, hung on the north face of the second wall, facing north,
+                // their cables along the wall: a feeder down onto the 200 V cabinet and two of its ways; a busway into
+                // the main board and its feeder conduit out along the wall.
+                fun onNorthWall(name: String, x: Int, y: Int) {
+                    if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, y, wall2Z - 1, 2))
+                        Eln.logger.error("SMOKE could not place {} on the wall's north face", name)
                 }
+                player.yRot = 0f
+                for ((x, v) in listOf(x0 - 23 to "50V", x0 - 20 to "200V", x0 - 17 to "800V")) {
+                    if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("$v Sub-Main Cabinet", 1), player, level, x, GROUND, wall2Z - 1, 1))
+                        Eln.logger.error("SMOKE could not place the {} sub-main cabinet on the wall", v)
+                }
+                onNorthWall("200V Supply Cable", x0 - 20, GROUND + 2)
+                onNorthWall("200V Heavy Supply Cable", x0 - 19, GROUND)
+                onNorthWall("200V Heavy Supply Cable", x0 - 21, GROUND)
+                if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("200V Main Distribution Board", 1), player, level, x0 - 11, GROUND, wall2Z - 1, 1))
+                    Eln.logger.error("SMOKE could not place the main board on the wall")
+                for (x in x0 - 10..x0 - 9) onNorthWall("200V Busway", x, GROUND)
+                for (x in x0 - 14..x0 - 12) onNorthWall("200V Feeder Conduit", x, GROUND)
                 player.yRot = yaw
                 // A conduit run on the wall out of the bottom of the 200 V box: a bend, a straight length, an end.
                 for (dx in 0..2) {
@@ -557,9 +569,9 @@ object ClientSmokeTest {
         later(10) { shot("exp_feeder_crossover") }
         later(5) { look(x0 - 16.0, GROUND - 0.12, wallZ + 3.0, 180f, 0f) }
         later(10) { shot("exp_sub_main_boards") }
-        later(5) { look(x0 - 12.5, GROUND + 0.2, wallZ + 10.5, 180f, 10f) }
+        later(5) { look(x0 - 19.5, GROUND + 0.2, wall2Z - 5.5, 0f, 5f) }
         later(10) { shot("exp_sub_main_cabinets") }
-        later(5) { look(x0 - 7.0, GROUND + 0.6, wallZ + 10.0, 180f, 20f) }
+        later(5) { look(x0 - 11.5, GROUND + 0.2, wall2Z - 5.0, 0f, 5f) }
         later(10) { shot("exp_main_board_conduit") }
         later(5) { look(x0 - 17.0, GROUND + 0.4, wallZ + 10.5, 180f, 10f) }
         later(10) { shot("exp_unit_substation") }
@@ -621,6 +633,36 @@ object ClientSmokeTest {
         later(5) { onServer { _, player -> mods.eln.item.GridMap.send(player) } }
         later(20) { shot("exp_grid_map") }
         later(5) { mc.setScreen(null) }
+        // The energy exporter, placed facing each of the six ways (north, south, east, west, up, down): its copper
+        // input to its front, its amber output behind. The one facing down hangs a block up.
+        val ez = z + 40
+        later(5) {
+            onServer { level, player ->
+                for (x in x0 - 3..x0 + 14) for (dz in -4..3) {
+                    level.setBlock(BlockPos(x, GROUND - 1, ez + dz), Blocks.SMOOTH_STONE.defaultBlockState(), 2)
+                    for (y in GROUND..GROUND + 3) level.setBlock(BlockPos(x, y, ez + dz), Blocks.AIR.defaultBlockState(), 2)
+                }
+                val block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("eln", "energy_converter"))
+                val yaw = player.yRot
+                val pitch = player.xRot
+                for ((k, view) in listOf(0f to 0f, 180f to 0f, 90f to 0f, -90f to 0f, 0f to 90f, 0f to -90f).withIndex()) {
+                    val pos = BlockPos(x0 + 2 * k, GROUND + (if (k == 5) 1 else 0), ez)
+                    player.yRot = view.first
+                    player.xRot = view.second
+                    level.setBlock(pos, block.defaultBlockState(), 3)
+                    block.setPlacedBy(level, pos, level.getBlockState(pos), player, net.minecraft.world.item.ItemStack(block))
+                }
+                player.yRot = yaw
+                player.xRot = pitch
+            }
+        }
+        later(30) { look(x0 + 5.5, GROUND + 2.2, ez - 3.5, 0f, 25f) }
+        later(20) { shot("exp_energy_exporter_facings") }
+        later(10) { look(x0 + 5.5, GROUND + 2.2, ez + 3.5, 180f, 25f) }
+        later(20) { shot("exp_energy_exporter_facings_back") }
+        later(10) { look(x0 + 1.4, GROUND + 1.0, ez - 1.1, 35f, 25f) }
+        later(20) { shot("exp_energy_exporter_close") }
         // The thermal camera, with one battery hot and one warm.
         later(10) {
             mc.options.hideGui = false
@@ -873,7 +915,20 @@ object ClientSmokeTest {
     private var guiCount = 0
 
     private fun gui(kind: String, name: String, pos: BlockPos, side: Direction, look: (AbstractContainerScreen<*>) -> Unit = {}) {
+        // Out of the client's loaded chunks (the player far away): there first, and a moment for the chunk to come.
+        steps.add {
+            wait = 4
+            if (mc.level?.getBlockEntity(pos) == null) {
+                onServer { level, player -> player.teleportTo(level, pos.x + 0.5, pos.y + 1.5, pos.z + 0.5, 0f, 60f) }
+                wait = 40
+            }
+        }
         later(4) {
+            // Opened only where the client has the block, as its screen is made from it.
+            if (mc.level?.getBlockEntity(pos) == null) {
+                Eln.logger.error("SMOKE the client has no {} at {} to open", name, pos)
+                return@later
+            }
             onServer { level, player ->
                 val node = NodeManager.instance!!.nodeList.firstOrNull {
                     it.coordinate.x == pos.x && it.coordinate.y == pos.y && it.coordinate.z == pos.z

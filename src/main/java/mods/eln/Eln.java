@@ -519,7 +519,7 @@ public class Eln {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ElnBlockEntities.getSixNode(),
             (entity, side) -> entity.itemHandler());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SingleNodeRegistration.getEnergyConverter(),
-            (entity, side) -> entity.getEnergyStorage());
+            (entity, side) -> entity.energyStorageFor(side));
         if (Other.getCcLoaded()) ComputerCraftIntegration.INSTANCE.register(event);
     }
 

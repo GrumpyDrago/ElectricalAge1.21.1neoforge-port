@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.neoforged.fml.ModList
 import net.neoforged.neoforge.capabilities.Capabilities
 import net.neoforged.neoforge.energy.IEnergyStorage
@@ -17,8 +18,9 @@ import java.io.DataInputStream
 import java.io.IOException
 
 /**
- * Turns electrical power into NeoForge energy (FE) for the machines beside it: AE2's energy acceptor and controller
- * blocks, the Refined Storage controller, and anything else that takes FE.
+ * Turns electrical power into NeoForge energy (FE) for the machine behind it: AE2's energy acceptor and controller
+ * blocks, the Refined Storage controller, and anything else that takes FE. The power comes in on its front (the block
+ * state's facing), the FE goes out of its back, the face opposite, and nowhere else.
  */
 class EnergyConverterElnToOtherEntity(pos: BlockPos, state: BlockState) :
     SimpleNodeEntity(SingleNodeRegistration.energyConverter, pos, state, EnergyConverterElnToOtherNode.getNodeUuidStatic()) {
@@ -70,11 +72,19 @@ class EnergyConverterElnToOtherEntity(pos: BlockPos, state: BlockState) :
         override fun canReceive(): Boolean = false
     }
 
-    /** Offers the buffered energy to the neighbours in equal shares, at most its limit. */
+    /** The face the FE goes out of: its back, opposite its front. */
+    val outputSide: net.minecraft.core.Direction
+        get() = blockState.getValue(BlockStateProperties.FACING).opposite
+
+    /** Its energy, to a machine on its back (or to a query with no side); nothing on its other faces. */
+    fun energyStorageFor(side: net.minecraft.core.Direction?): IEnergyStorage? =
+        if (side == null || side == outputSide) energyStorage else null
+
+    /** Offers the buffered energy to the machine on its back, at most its limit. */
     fun pushEnergy() {
         val node = converter ?: return
         val level = level ?: return
-        val sides = net.minecraft.core.Direction.entries.mapNotNull { d ->
+        val sides = listOf(outputSide).mapNotNull { d ->
             level.getCapability(Capabilities.EnergyStorage.BLOCK, blockPos.relative(d), d.opposite)?.let { d to it }
         }.filter { it.second.canReceive() }
         if (ticks++ % 20 == 0) node.feeding = sides.map { modName(it.first) }.distinct().joinToString(", ")

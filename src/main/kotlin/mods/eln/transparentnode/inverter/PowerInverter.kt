@@ -209,6 +209,15 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
     var gridChargeLimit = 0.0
         private set
 
+    /**
+     * What it may charge its battery with: no more than the batteries on its battery side are rated for (their BMS
+     * tells it), as they wear with the square of the current past it; its own rating without any. Looked up once a
+     * second.
+     */
+    var batteryChargeLimit = desc.ratedPower
+        private set
+    private var batteryLookup = 0.0
+
     var energyTotal = 0.0
         private set
     var energyToday = 0.0
@@ -236,6 +245,14 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         }
         electricalProcessList.add(IProcess { dt -> step(dt) })
         slowProcessList.add(NodePeriodicPublishProcess(node, 1.0, 0.5))
+        if (desc.hybrid) slowProcessList.add(IProcess { dt ->
+            batteryLookup += dt
+            if (batteryLookup >= 1.0) {
+                batteryLookup = 0.0
+                val rated = mods.eln.transparentnode.battery.BatteryCellSource.ratedCurrentOnCircuitOf(batteryLoad)
+                batteryChargeLimit = if (rated > 0) min(desc.ratedPower, rated * desc.nominalVoltage) else desc.ratedPower
+            }
+        })
     }
 
     val pvPower get() = pvLoads.indices.sumOf { pvLoads[it].voltage * pvLoads[it].voltage / pvResistors[it].resistance }
@@ -272,7 +289,9 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         if (!gridOk) gridChargeLimit = 0.0
         else {
             val sag = loadLoad.voltage / v
-            if (sag < GRID_SAG) gridChargeLimit = max(0.0, gridChargeLimit - rated * dt / GRID_BACKOFF_TIME)
+            // Sagging, it comes down at once to what it is getting, and on from there: a generator past its rating
+            // gives what it can, and its voltage is what tells.
+            if (sag < GRID_SAG) gridChargeLimit = max(0.0, min(gridChargeLimit, gridDrawPower) - rated * dt / GRID_BACKOFF_TIME)
             else if (sag > GRID_SAG_CLEAR) gridChargeLimit = min(rated, gridChargeLimit + rated * dt / GRID_RAMP_TIME)
         }
         voltWatt = if (gridOk) ((VOLT_WATT_END - outSource.restVoltage / v) / (VOLT_WATT_END - VOLT_WATT_START)).coerceIn(0.0, 1.0)
@@ -293,7 +312,7 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         val pv = pvPower * desc.efficiency
         val delivered = outputPower
         val charged = chargePower
-        val chargeMax = if (battery && !batteryFull) rated else 0.0
+        val chargeMax = if (battery && !batteryFull) batteryChargeLimit else 0.0
         val batteryMax = if (battery && !batteryLow) rated else 0.0
         var out: Double
         var charge = 0.0
@@ -335,13 +354,15 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         outSource.power = out
         if (desc.hybrid) {
             batterySource.setMaximumVoltage(if (charge > 0) v * MpptLogic.AUTO_CHARGE_RATIO else 0.0)
-            batterySource.setMaximumCurrent(rated / v)
+            batterySource.setMaximumCurrent(batteryChargeLimit / v)
             batterySource.power = charge
             // What the sun does not cover comes from the battery, or for charging from the grid.
             val needed = (delivered + charged) / desc.efficiency - pvPower - gridDrawPower
             val fromBattery = if (battery && !batteryLow) max(0.0, needed) else 0.0
             batteryDraw.resistance = if (fromBattery > 1) batteryVoltage * batteryVoltage / fromBattery else MnaConst.highImpedance
-            gridDraw.resistance = if (fromGrid > 1 && loadLoad.voltage > v * 0.5) loadLoad.voltage * loadLoad.voltage / fromGrid
+            // Drawn as a resistance set for the nominal voltage: as the grid's voltage sags, it takes less, instead of
+            // more to keep its power, which would pull a generator at its limit down into an outage.
+            gridDraw.resistance = if (fromGrid > 1 && loadLoad.voltage > v * 0.5) v * v / fromGrid
                 else MnaConst.highImpedance
         } else {
             gridDraw.resistance = MnaConst.highImpedance
@@ -504,6 +525,7 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
                 Utils.plotPower(" ", chargePower - dischargePower) else tr("None")
             if (generatorWanted) info[tr("Generator")] = tr("Asked for on channel %1$", generatorChannel)
             if (gridDrawPower > 1) info[tr("Charging from the grid")] = Utils.plotPower("", gridDrawPower)
+            if (batteryChargeLimit < desc.ratedPower) info[tr("Charge limit")] = Utils.plotPower("", batteryChargeLimit) + " " + tr("(battery)")
         }
         if (exportLimit < 1) info[tr("Export limit")] = Utils.plotPercent("", exportLimit).trim()
         info[tr("Produced today")] = Utils.plotEnergy("", energyToday)

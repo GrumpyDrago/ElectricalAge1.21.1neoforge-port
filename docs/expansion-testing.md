@@ -331,6 +331,16 @@ Models remade this way so far:
   its top carrying the down-up line over the left-right one (hazard stripes on its ends), and the `plate` on the bridge
   with the crossover symbol of a wiring diagram. `FeederCrossoverRender` draws the lines' ducts or cables out to their
   sides and the housing in the middle, smaller when only supply cables cross.
+- **Energy exporter** (an OBJ block model for NeoForge's OBJ loader, `models/block/energy_exporter.obj` and `.mtl`,
+  coloured from `textures/block/energy_exporter_palette.png`): `export('tank')` of
+  `script/blender_models/energyexporter.py` in Blender, which also holds the other styles that were looked at
+  (`gallery()`, `gallery('modern')`, `gallery('industrial')`, each in a scene of its own). An oil cooled transformer
+  of the industrial age, on the block's pixel grid and flat shaded: an iron tank on a skid, cooling tubes down its
+  sides, three white bushings with brass caps on its lid, a copper input plate on the front face and an iron output
+  plate with a brass framed amber window on the back face. The model faces north; the block state turns it to the
+  block's `facing` (its front), any of the six. The glowing material has
+  a white ambient colour, which the loader lights (`emissive_ambient`). The block draws its neighbours' faces against
+  it (`noOcclusion`).
 - **Unit substations** (`unitsubstation`, `unitsubstation200`, `unitsubstation50`): `build_unit` in
   script/blender_models/smdb.py, a kiosk two blocks wide and two tall, closed all round, its plates in the colours of its
   two voltages: the high voltage door (3200V plate, louvres, the switch's lever `hvhandle`) and the low voltage door (the
@@ -566,7 +576,8 @@ from `script/expansion_models.py` have tabs in the same colours (`PORT_COLOURS`,
 `simplenode/energyconverter`: the exporter follows the demand of the FE machines beside it (`FeExportControl`): the
 energy taken is eased over half a second into a demand, and it draws that plus what refills a buffer of half a second
 of demand, never more than its limit (`min(screen limit, integrations.energyExporter.maxPowerWatts)`). It pushes at
-most its limit a tick, in equal shares, to every neighbour with an FE capability that receives; AE2's energy acceptor
+most its limit a tick to the neighbour on its back with an FE capability that receives (since after testing.15 it
+takes the mod's power on its front alone and gives FE out of its back alone, the capability too); AE2's energy acceptor
 and controller and Refined Storage's controller are such neighbours, so no compile dependency is needed. The screen
 shows the mods it feeds, by the namespace of the blocks beside it.
 

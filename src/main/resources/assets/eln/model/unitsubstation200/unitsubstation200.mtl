@@ -1,7 +1,7 @@
 # Blender 5.3.0 MTL File: 'unitsubstation.blend'
 # www.blender.org
 
-newmtl unit_main.001
+newmtl unit_main
 Ns 159.999985
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000

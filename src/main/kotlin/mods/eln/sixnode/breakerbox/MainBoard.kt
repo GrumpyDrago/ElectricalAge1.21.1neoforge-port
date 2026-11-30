@@ -41,8 +41,8 @@ import java.io.IOException
  * comes in through its main breaker, and four breakers feed the four lines of a feeder conduit, each line a sub-main
  * board's (a heavy supply cable's worth: a breaker box at its full output), the four together a busway's.
  *
- * A cabinet two blocks tall standing on the floor with its back to a wall: the busway comes in at its foot on the left,
- * the feeder conduit leaves at its foot on the right, as you face it. It is the same board as a sub-main board inside
+ * A cabinet two blocks tall hung on a wall at any height, its cables along the wall: the busway comes in on the left of
+ * its lower block, the feeder conduit leaves on the right of it, as you face it. It is the same board as a sub-main board inside
  * ([SubMainBoardCore]) with four ways and the slowest breakers of all: its lines wait [LINE_DELAY] on a short circuit,
  * its main breaker [MAIN_DELAY], so the sub-main boards and the breaker boxes below trip first.
  */
@@ -54,10 +54,15 @@ object MainBoards {
 
     fun spec(voltage: String): SubMainBoardSpec {
         val sub = SubMainBoards.spec(voltage)
-        // Its lines go up to a heavy supply cable's current and come set for it; its main breaker up to a busway's,
-        // and comes set for it.
+        // Its lines go up to a heavy supply cable's current and come set for it; its main breaker up to its four lines
+        // together (a busway's), and comes set for that.
+        val main = when (voltage) {
+            "50V" -> doubleArrayOf(160.0, 200.0, 250.0, 320.0, 400.0, 500.0, 640.0)
+            "200V" -> doubleArrayOf(80.0, 100.0, 125.0, 160.0, 200.0, 250.0, 320.0)
+            else -> doubleArrayOf(50.0, 63.0, 80.0, 100.0, 125.0, 160.0, 200.0)
+        }
         return SubMainBoardSpec(sub.nominalVoltage, { sub.cable }, sub.ratings, sub.ratings.last(),
-            sub.incomerRatings, sub.incomerRatings.last(), FeederConduits.LINES, { FeederConduits.lineName(it) },
+            main, main.last(), FeederConduits.LINES, { FeederConduits.lineName(it) },
             LINE_DELAY, LINE_TRIP_SCALE, MAIN_DELAY, MAIN_TRIP_SCALE, tapsConduit = false, incomerName = { tr("Main breaker") })
     }
 
@@ -78,6 +83,14 @@ class MainBoardDescriptor(name: String, obj: Obj3D, val spec: SubMainBoardSpec) 
     )
 
     fun draw(states: Array<BreakerBoxLogic.State>, handles: FloatArray? = null, main: Float = 1f) = model.draw(states, handles, main)
+
+    // Hung on a wall: a wall behind it, no floor needed. Placed on the wall's face it faces out of it; placed from the
+    // floor in front of a wall, it faces the player.
+    override fun mustHaveFloor() = false
+    override fun mustHaveWallFrontInverse() = true
+
+    override fun getFrontFromPlace(side: Direction, entityLiving: net.minecraft.world.entity.LivingEntity?): Direction? =
+        if (side == Direction.YN || side == Direction.YP) Utils.entityLivingHorizontalViewDirection(entityLiving!!).inverse else side
 
     override fun handleRenderType(item: ItemStack, type: IItemRenderer.ItemRenderType) = true
 
@@ -100,8 +113,8 @@ class MainBoardDescriptor(name: String, obj: Obj3D, val spec: SubMainBoardSpec) 
         list.add(Utils.plotVolt(tr("Nominal voltage: "), spec.nominalVoltage))
         list.add(tr("Lines from %1$ to %2$ A, the main breaker from %3$ to %4$ A.", Utils.plotValue(spec.ratings.first()),
             Utils.plotValue(spec.ratings.last()), Utils.plotValue(spec.incomerRatings.first()), Utils.plotValue(spec.incomerRatings.last())))
-        list.add(tr("Stands on the floor with its back to a wall, two blocks tall."))
-        list.add(tr("At its foot: busway in on the left, feeder conduit out on the right."))
+        list.add(tr("Hangs on a wall, two blocks tall; its cables run along the wall."))
+        list.add(tr("Busway in on the left of its lower block, feeder conduit out on the right."))
         list.add(tr("Trips after the boards it feeds."))
     }
 }
@@ -131,9 +144,12 @@ class MainBoardElement(node: TransparentNode, descriptor: TransparentNodeDescrip
             .setDestroys(WorldExplosion(this).machineExplosion()))
     }
 
-    /** The busway's side and the conduit's, at its foot, as you face it. */
+    /** The busway's side and the conduit's, of its lower block, as you face it. */
     val buswaySide get() = front.left()
     val conduitSide get() = front.right()
+
+    /** A cable on the wall beside [side]: on the face of the block there towards the wall. */
+    fun alongWall(side: Direction): LRDU? = side.getLRDUGoingTo(front.inverse)
 
     override fun initialize() {
         core.initialize()
@@ -141,7 +157,7 @@ class MainBoardElement(node: TransparentNode, descriptor: TransparentNodeDescrip
     }
 
     override fun getElectricalLoad(side: Direction, lrdu: LRDU): ElectricalLoad? {
-        if (lrdu != LRDU.Down) return null
+        if (lrdu != alongWall(side)) return null
         return when (side) {
             buswaySide -> core.inLoad
             // The conduit joins line 1 here and the other three itself (FeederConduits.connectOtherLines).
@@ -153,7 +169,8 @@ class MainBoardElement(node: TransparentNode, descriptor: TransparentNodeDescrip
     override fun getThermalLoad(side: Direction, lrdu: LRDU): ThermalLoad? = null
 
     override fun getConnectionMask(side: Direction, lrdu: LRDU): Int = when {
-        lrdu != LRDU.Down -> 0
+        side != buswaySide && side != conduitSide -> 0
+        lrdu != alongWall(side) -> 0
         side == buswaySide -> NodeBase.maskElectricalPower or NodeBase.maskHeavyFeeder
         side == conduitSide -> FeederConduits.MASK
         else -> 0
@@ -162,7 +179,7 @@ class MainBoardElement(node: TransparentNode, descriptor: TransparentNodeDescrip
     override fun multiMeterString(side: Direction) = Utils.plotVolt("U:", core.inLoad.voltage) + Utils.plotAmpere("I:", core.inLoad.current)
     override fun thermoMeterString(side: Direction) = ""
 
-    private fun portConnected(side: Direction) = node?.lrduCubeMask?.get(side, LRDU.Down) == true
+    private fun portConnected(side: Direction) = alongWall(side)?.let { node?.lrduCubeMask?.get(side, it) } == true
 
     override fun getWaila(): Map<String, String> {
         val info = LinkedHashMap<String, String>()

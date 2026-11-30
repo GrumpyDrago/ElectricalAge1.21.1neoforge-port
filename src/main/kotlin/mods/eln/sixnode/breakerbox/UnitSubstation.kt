@@ -110,12 +110,14 @@ object UnitSubstations {
             mdb.incomerDefault, mdb.ways, mdb.wayName, mdb.wayDelay, mdb.wayTripScale, mdb.incomerDelay, mdb.incomerTripScale,
             tapsConduit = false, incomerName = { tr("LV main breaker") })
         fun busway(v: String) = { Eln.sixNodeItem.getDescriptor(Eln.findItemStack("$v Busway", 1)) as ElectricalCableDescriptor }
+        // The high voltage breaker goes up to the current of its rated power at its high voltage, what its low side's
+        // four lines take together through the transformer, and no further.
         return when (voltage) {
-            "800V" -> UnitSubstationSpec(Eln.VVU, Eln.HVU, 160e3, doubleArrayOf(10.0, 16.0, 20.0, 25.0, 32.0, 40.0, 50.0, 63.0),
+            "800V" -> UnitSubstationSpec(Eln.VVU, Eln.HVU, 160e3, doubleArrayOf(10.0, 16.0, 20.0, 25.0, 32.0, 40.0, 50.0),
                 busway("3200V"), board)
-            "200V" -> UnitSubstationSpec(Eln.HVU, Eln.MVU, 64e3, doubleArrayOf(16.0, 25.0, 32.0, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0),
+            "200V" -> UnitSubstationSpec(Eln.HVU, Eln.MVU, 64e3, doubleArrayOf(16.0, 25.0, 32.0, 40.0, 50.0, 63.0, 80.0),
                 busway("800V"), board)
-            else -> UnitSubstationSpec(Eln.MVU, Eln.LVU, 32e3, doubleArrayOf(32.0, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0, 200.0, 250.0),
+            else -> UnitSubstationSpec(Eln.MVU, Eln.LVU, 32e3, doubleArrayOf(32.0, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0),
                 busway("200V"), board)
         }
     }

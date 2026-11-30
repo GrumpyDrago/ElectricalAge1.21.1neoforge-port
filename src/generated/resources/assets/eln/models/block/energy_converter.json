@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/block",
+  "automatic_culling": false,
+  "emissive_ambient": true,
+  "flip_v": true,
+  "loader": "neoforge:obj",
+  "model": "eln:models/block/energy_exporter.obj",
   "textures": {
-    "all": "eln:block/elntoic2lvu_side"
+    "palette": "eln:block/energy_exporter_palette",
+    "particle": "eln:block/energy_exporter_palette"
   }
 }

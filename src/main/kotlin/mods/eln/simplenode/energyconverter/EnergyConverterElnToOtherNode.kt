@@ -69,8 +69,9 @@ class EnergyConverterElnToOtherNode : SimpleNode() {
         powerInResistor.resistance = MnaConst.highImpedance
     }
 
+    /** The mod's power comes in on its front alone, the face towards whoever placed it; the FE goes out of its back. */
     override fun getSideConnectionMask(side: Direction, lrdu: LRDU): Int {
-        return maskElectricalPower
+        return if (side == front) maskElectricalPower else 0
     }
 
     override fun getThermalLoad(side: Direction, lrdu: LRDU, mask: Int): ThermalLoad? {
