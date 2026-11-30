@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.Blocks
 import net.neoforged.neoforge.gametest.GameTestHolder
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 import kotlin.math.abs
+import kotlin.math.min
 import net.minecraft.core.Direction as McDirection
 
 /** The parts added on the expansion-testing branch, wired up in a world. */
@@ -344,6 +345,373 @@ object ElnExpansionTests {
         val panel = placeTransparent(helper, player, "Monocrystalline Solar Panel", BlockPos(7, 1, 5)).element!!
         helper.assertTrue(field(panel, "powerSource") is PvCurveSource, "the solar panel has no curve")
         helper.succeed()
+    }
+
+    /**
+     * The 2x3 rotating panel keeps the front it is placed with (it was always made to face north), and looks at the sky
+     * from above its own footprint whichever way it faces.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    @JvmStatic
+    fun rotatingSolarPanelFacesWhereItIsPlaced(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val fronts = HashSet<Direction>()
+        for ((yaw, pos) in listOf(0f to BlockPos(2, 1, 2), 90f to BlockPos(7, 1, 2), 180f to BlockPos(2, 1, 7),
+            270f to BlockPos(7, 1, 7))) {
+            player.yRot = yaw
+            val element = placeTransparent(helper, player, "2x3 Rotating Solar Panel", pos).element
+                as mods.eln.transparentnode.solarpanel.SolarPanelElement
+            val front = element.front
+            fronts.add(front)
+            val o = (element.descriptor as mods.eln.transparentnode.solarpanel.SolarPanelDescriptor).solarOffset(front)
+            val under = helper.absolutePos(pos).offset(o[0], o[1] - 1, o[2])
+            helper.assertTrue(!helper.level.getBlockState(under).isAir, "facing $front, the panel looks at the sky from off its footprint")
+        }
+        helper.assertTrue(fronts.size == 4, "the panels face only $fronts")
+        helper.succeed()
+    }
+
+    /**
+     * A feeder crossover with a supply cable across and a busway along: an 800 V source feeds a load through the
+     * supply cable's line, a 400 V one stands on the busway's, and neither line takes the other's voltage.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @JvmStatic
+    fun feederCrossoverKeepsItsLinesApart(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val c = BlockPos(5, 1, 5)
+        val crossover = placeSix(helper, player, "Feeder Crossover", c).getElement(Direction.YN)
+            as mods.eln.sixnode.electricalcable.FeederCrossoverElement
+        crossover.inventory.setItem(0, Eln.findItemStack("800V Supply Cable", 1))
+        crossover.inventory.setItem(1, Eln.findItemStack("800V Busway", 1))
+        crossover.inventoryChanged()
+        fun at(lrdu: LRDU, n: Int): BlockPos = c.relative(Direction.YN.applyLRDU(lrdu).toForge(), n)
+        placeSix(helper, player, "800V Supply Cable", at(LRDU.Left, 1))
+        source(helper, player, at(LRDU.Left, 2), 800.0)
+        val far = placeSix(helper, player, "800V Supply Cable", at(LRDU.Right, 1)).getElement(Direction.YN) as ElectricalCableElement
+        placeSix(helper, player, "800V Busway", at(LRDU.Down, 1))
+        placeSix(helper, player, "800V Busway", at(LRDU.Up, 1))
+        source(helper, player, at(LRDU.Down, 2), 400.0)
+        // 5 kW at the far end of the supply cable's line.
+        Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(far.electricalLoad, null).setResistance(800.0 * 800.0 / 5000.0))
+        helper.startSequence()
+            .thenWaitUntil {
+                val across = crossover.loads[0]
+                val along = crossover.loads[1]
+                helper.assertTrue(abs(across.voltage - 800) < 10, "the supply line is at ${across.voltage} V")
+                helper.assertTrue(abs(far.electricalLoad.current) > 5, "no current through the supply line: ${far.electricalLoad.current} A")
+                helper.assertTrue(abs(along.voltage - 400) < 10, "the busway line is at ${along.voltage} V")
+            }
+            .thenSucceed()
+    }
+
+    /**
+     * A feeder crossover routed to turn its lines: the supply cable's line from its left to its down side, the busway's
+     * from its right to its up side, each still apart from the other.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @JvmStatic
+    fun feederCrossoverTurnsItsLines(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val c = BlockPos(5, 1, 5)
+        val crossover = placeSix(helper, player, "Feeder Crossover", c).getElement(Direction.YN)
+            as mods.eln.sixnode.electricalcable.FeederCrossoverElement
+        crossover.changeRouting(1)
+        crossover.inventory.setItem(0, Eln.findItemStack("800V Supply Cable", 1))
+        crossover.inventory.setItem(1, Eln.findItemStack("800V Busway", 1))
+        crossover.inventoryChanged()
+        fun at(lrdu: LRDU, n: Int): BlockPos = c.relative(Direction.YN.applyLRDU(lrdu).toForge(), n)
+        placeSix(helper, player, "800V Supply Cable", at(LRDU.Left, 1))
+        source(helper, player, at(LRDU.Left, 2), 800.0)
+        val far = placeSix(helper, player, "800V Supply Cable", at(LRDU.Down, 1)).getElement(Direction.YN) as ElectricalCableElement
+        placeSix(helper, player, "800V Busway", at(LRDU.Right, 1))
+        placeSix(helper, player, "800V Busway", at(LRDU.Up, 1))
+        source(helper, player, at(LRDU.Right, 2), 400.0)
+        Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(far.electricalLoad, null).setResistance(800.0 * 800.0 / 5000.0))
+        helper.startSequence()
+            .thenWaitUntil {
+                helper.assertTrue(abs(far.electricalLoad.voltage - 800) < 10, "the turned supply line gives ${far.electricalLoad.voltage} V")
+                helper.assertTrue(abs(far.electricalLoad.current) > 5, "no current round the turn: ${far.electricalLoad.current} A")
+                helper.assertTrue(abs(crossover.loads[1].voltage - 400) < 10, "the busway line is at ${crossover.loads[1].voltage} V")
+            }
+            .thenSucceed()
+    }
+
+    /**
+     * The Hub takes no feeder in its slots, and a Hub with a plain cable does not join a supply cable beside it, so no
+     * feeder reaches a machine through it.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @JvmStatic
+    fun hubTakesNoFeeder(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val c = BlockPos(5, 1, 5)
+        val hub = placeSix(helper, player, "Hub", c).getElement(Direction.YN) as SixNodeElement
+        val container = mods.eln.sixnode.hub.HubContainer(player, hub.inventory!!)
+        helper.assertTrue(!container.slots[0].mayPlace(Eln.findItemStack("800V Supply Cable", 1)), "the Hub takes a supply cable")
+        helper.assertTrue(!container.slots[0].mayPlace(Eln.findItemStack("800V Busway", 1)), "the Hub takes a busway")
+        helper.assertTrue(container.slots[0].mayPlace(Eln.findItemStack("High Voltage Cable", 1)), "the Hub takes no plain cable")
+        for (lrdu in listOf(LRDU.Left, LRDU.Right)) hub.inventory!!.setItem(lrdu.toInt(), Eln.findItemStack("High Voltage Cable", 1))
+        hub.inventoryChanged()
+        val left = c.relative(Direction.YN.applyLRDU(LRDU.Left).toForge())
+        placeSix(helper, player, "800V Supply Cable", left)
+        source(helper, player, left.relative(Direction.YN.applyLRDU(LRDU.Left).toForge()), 800.0)
+        val plain = placeSix(helper, player, "High Voltage Cable", c.relative(Direction.YN.applyLRDU(LRDU.Right).toForge()))
+            .getElement(Direction.YN) as ElectricalCableElement
+        helper.startSequence()
+            .thenIdle(40)
+            .thenExecute {
+                val l = hub.getElectricalLoad(LRDU.Left, 0)!!
+                helper.assertTrue(abs(l.voltage) < 1, "the Hub joined the supply cable: ${l.voltage} V")
+                helper.assertTrue(abs(plain.electricalLoad.voltage) < 1, "the plain cable past the Hub is at ${plain.electricalLoad.voltage} V")
+            }
+            .thenSucceed()
+    }
+
+    /**
+     * A 200 V sub-main board fed by a supply cable: its left and right ways carry their loads through heavy supply
+     * cables; a way set too low trips on the overload, with an alarm; a plain cable on the bottom way joins nothing;
+     * the isolator cuts every way.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 600)
+    @JvmStatic
+    fun subMainBoardFeedsItsWaysAndTrips(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val c = BlockPos(5, 1, 5)
+        val board = part<mods.eln.sixnode.breakerbox.SubMainBoardElement>(helper, player, "200V Sub-Main Board", c, McDirection.NORTH)
+        placeSix(helper, player, "200V Supply Cable", beside(c, board.front))
+        source(helper, player, beside(beside(c, board.front), board.front), 200.0)
+        fun way(i: Int, name: String) = placeSix(helper, player, name, beside(c, board.sideOf(i))).getElement(Direction.YN) as ElectricalCableElement
+        val left = way(0, "200V Heavy Supply Cable")
+        val plain = way(1, "Medium Voltage Cable")
+        val right = way(2, "200V Heavy Supply Cable")
+        board.sixNode!!.reconnect()
+        // 30 A on each of the left and right ways, set for 40 A; the right one is then lowered to 20 A and overloaded.
+        Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(left.electricalLoad, null).setResistance(200.0 / 30))
+        Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(right.electricalLoad, null).setResistance(200.0 / 30))
+        val alarms = ArrayList<String>()
+        val listener = mods.eln.node.ElnAlarms.Listener { alarms.add(it.kind) }
+        mods.eln.node.ElnAlarms.listeners.add(listener)
+        helper.startSequence()
+            .thenWaitUntil {
+                helper.assertTrue(abs(left.electricalLoad.voltage - 200) < 5, "the left way is at ${left.electricalLoad.voltage} V")
+                helper.assertTrue(board.core.wayCurrent(0) > 25, "the left way carries ${board.core.wayCurrent(0)} A")
+                helper.assertTrue(abs(plain.electricalLoad.voltage) < 1, "a plain cable joined the board: ${plain.electricalLoad.voltage} V")
+            }
+            .thenExecute { board.computerCall("setRating", listOf(3.0, 20.0)) }
+            .thenWaitUntil {
+                helper.assertTrue(board.core.logic.state[2] == mods.eln.sixnode.breakerbox.BreakerBoxLogic.State.TRIPPED,
+                    "the right way is ${board.core.logic.state[2]} at ${board.core.wayCurrent(2)} A")
+                helper.assertTrue("tripped" in alarms, "no alarm: $alarms")
+            }
+            .thenExecute {
+                helper.assertTrue(board.core.logic.state[0] == mods.eln.sixnode.breakerbox.BreakerBoxLogic.State.ON, "the left way tripped too")
+                board.core.setIncomer(false)
+            }
+            .thenWaitUntil { helper.assertTrue(abs(left.electricalLoad.voltage) < 1, "the left way is live through the isolator: ${left.electricalLoad.voltage} V") }
+            .thenExecute { mods.eln.node.ElnAlarms.listeners.remove(listener) }
+            .thenSucceed()
+    }
+
+    /**
+     * Discrimination: a breaker box fed from a sub-main board's way, shorted on its red line. The box's breaker trips at
+     * once; the board's, which waits a moment on a short circuit, stays closed.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @JvmStatic
+    fun subMainBoardHoldsWhileTheBoxTrips(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val c = BlockPos(5, 1, 2)
+        val board = part<mods.eln.sixnode.breakerbox.SubMainBoardElement>(helper, player, "200V Sub-Main Board", c, McDirection.NORTH)
+        placeSix(helper, player, "200V Supply Cable", beside(c, board.front))
+        source(helper, player, beside(beside(c, board.front), board.front), 200.0)
+        // The bottom way runs south, into a box facing it, whose bundle goes on south to a short on its red line.
+        placeSix(helper, player, "200V Heavy Supply Cable", c.south())
+        val box = part<BreakerBoxElement>(helper, player, "200V Breaker Box", c.south(2), McDirection.NORTH)
+        placeSix(helper, player, "200V Power Bundle Cable", c.south(3))
+        cable(helper, player, "Medium Voltage Cable", c.south(4), RED)
+        placeSix(helper, player, "Ground Cable", c.south(5))
+        helper.assertTrue(beside(c, board.sideOf(1)) == c.south(), "the bottom way does not run south")
+        board.sixNode!!.reconnect()
+        box.sixNode!!.reconnect()
+        helper.startSequence()
+            .thenWaitUntil { helper.assertTrue(box.logic.state[RED] == BreakerBoxLogic.State.TRIPPED, "the box's red breaker is ${box.logic.state[RED]}") }
+            .thenIdle(20)
+            .thenExecute {
+                helper.assertTrue(board.core.logic.state[1] == mods.eln.sixnode.breakerbox.BreakerBoxLogic.State.ON,
+                    "the board's way tripped too: ${board.core.logic.state[1]}")
+                helper.assertTrue(box.logic.state.withIndex().all { it.index == RED || it.value == BreakerBoxLogic.State.ON },
+                    "other breakers tripped: ${box.logic.state.toList()}")
+            }
+            .thenSucceed()
+    }
+
+    /**
+     * The sub-main cabinet: fed on top (a source on the wall above it, as a feeder coming down the wall), it carries its
+     * left way's load at its foot, and a plain cable at its foot joins nothing.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    @JvmStatic
+    fun subMainCabinetIsFedOnTopAndFeedsItsFoot(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val cabinet = placeTransparent(helper, player, "200V Sub-Main Cabinet", pos).element
+            as mods.eln.sixnode.breakerbox.SubMainCabinetElement
+        val back = cabinet.front.inverse.toForge()
+        val above = pos.above(2)
+        for (p in listOf(pos, pos.above(), above)) helper.setBlock(p.relative(back), Blocks.STONE)
+        val a = helper.absolutePos(above)
+        helper.assertTrue(Eln.sixNodeItem.placeBlockAt(Eln.findItemStack("Electrical Source", 1), player, helper.level, a.x, a.y, a.z,
+            back.opposite.get3DDataValue()), "no source on the wall above")
+        val feeder = (NodeManager.instance!!.getNodeFromCoordonate(Coordinate(a.x, a.y, a.z, helper.level)) as SixNode)
+            .getElement(Direction.from(back)) as ElectricalSourceElement
+        feeder.voltageSource.setVoltage(200.0)
+        val left = placeSix(helper, player, "200V Heavy Supply Cable", pos.relative(cabinet.sideOf(0).toForge()))
+            .getElement(Direction.YN) as ElectricalCableElement
+        val plain = placeSix(helper, player, "Medium Voltage Cable", pos.relative(cabinet.sideOf(2).toForge()))
+            .getElement(Direction.YN) as ElectricalCableElement
+        cabinet.node!!.reconnect()
+        Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(left.electricalLoad, null).setResistance(200.0 / 30))
+        helper.startSequence()
+            .thenWaitUntil {
+                helper.assertTrue(abs(cabinet.core.inLoad.voltage - 200) < 5, "the feeder on top is at ${cabinet.core.inLoad.voltage} V")
+                helper.assertTrue(cabinet.core.wayCurrent(0) > 25, "the left way carries ${cabinet.core.wayCurrent(0)} A")
+                helper.assertTrue(abs(plain.electricalLoad.voltage) < 1, "a plain cable joined the cabinet: ${plain.electricalLoad.voltage} V")
+            }
+            .thenSucceed()
+    }
+
+    /** Each sub-main board, crafted alone, becomes the cabinet of its voltage, and back. */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    @JvmStatic
+    fun subMainBoardsCraftIntoEachOther(helper: GameTestHelper) {
+        val access = helper.level.registryAccess()
+        val recipes = helper.level.recipeManager.recipes.map { it.value() }
+        fun turns(from: String, to: String) = recipes.any { r ->
+            net.minecraft.world.item.ItemStack.isSameItem(r.getResultItem(access), Eln.findItemStack(to, 1)) &&
+                r.ingredients.size == 1 && r.ingredients[0].test(Eln.findItemStack(from, 1))
+        }
+        for (v in listOf("50V", "200V", "800V")) {
+            helper.assertTrue(turns("$v Sub-Main Board", "$v Sub-Main Cabinet"), "no $v board to cabinet")
+            helper.assertTrue(turns("$v Sub-Main Cabinet", "$v Sub-Main Board"), "no $v cabinet to board")
+        }
+        helper.succeed()
+    }
+
+    /**
+     * A 200 V main board fed by a busway, its feeder conduit running past two sub-main boards, one on line 1 and one on
+     * line 2: each line carries its own board's load, the others nothing; a conduit beside a live supply cable joins
+     * nothing. Then line 1, set too low, trips on the overload, and the main breaker and the sub-main board hold.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 800)
+    @JvmStatic
+    fun mainBoardFeedsSubMainBoardsByLine(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(5, 1, 5)
+        val mdb = placeTransparent(helper, player, "200V Main Distribution Board", pos).element
+            as mods.eln.sixnode.breakerbox.MainBoardElement
+        val toBusway = mdb.buswaySide.toForge()
+        placeSix(helper, player, "200V Busway", pos.relative(toBusway))
+        source(helper, player, pos.relative(toBusway, 2), 200.0)
+        // The conduit: four lengths straight out of its right, then the boards beside the 2nd and 4th lengths.
+        val along = mdb.conduitSide
+        val cells = (1..4).map { pos.relative(along.toForge(), it) }
+        for (c in cells) placeSix(helper, player, "200V Feeder Conduit", c)
+        val aside = along.left()
+        fun board(cell: BlockPos, line: Int): Pair<mods.eln.sixnode.breakerbox.SubMainBoardElement, ElectricalCableElement> {
+            val at = cell.relative(aside.toForge())
+            val b = part<mods.eln.sixnode.breakerbox.SubMainBoardElement>(helper, player, "200V Sub-Main Board", at, aside.inverse.toForge())
+            repeat(line) { b.core.handle(mods.eln.sixnode.breakerbox.SubMainBoardSpec.NEXT_LINE, 0) }
+            val way = placeSix(helper, player, "200V Heavy Supply Cable", beside(at, b.sideOf(1))).getElement(Direction.YN) as ElectricalCableElement
+            b.sixNode!!.reconnect()
+            return b to way
+        }
+        val (first, firstWay) = board(cells[1], 0)
+        val (second, secondWay) = board(cells[3], 1)
+        // A supply cable at 200 V on the other side of the conduit: it must not join it.
+        placeSix(helper, player, "200V Supply Cable", cells[0].relative(aside.inverse.toForge()))
+        source(helper, player, cells[0].relative(aside.inverse.toForge(), 2), 150.0)
+        mdb.node!!.reconnect()
+        // 30 A on each board's bottom way.
+        for (w in listOf(firstWay, secondWay))
+            Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(w.electricalLoad, null).setResistance(200.0 / 30))
+        helper.startSequence()
+            .thenWaitUntil {
+                val conduit = (NodeManager.instance!!.getNodeFromCoordonate(Coordinate(helper.absolutePos(cells[1]).x, helper.absolutePos(cells[1]).y,
+                    helper.absolutePos(cells[1]).z, helper.level)) as SixNode).getElement(Direction.YN) as mods.eln.sixnode.electricalcable.FeederConduitElement
+                helper.assertTrue(first.core.wayCurrent(1) > 25, "the board on line 1 carries ${first.core.wayCurrent(1)} A; " +
+                    "mdb in ${mdb.core.inLoad.voltage} V, line 1 ${mdb.core.wayLoads[0].voltage} V, conduit ${conduit.feederLines.map { it.voltage }}, " +
+                    "board in ${first.core.inLoad.voltage} V, its way ${firstWay.electricalLoad.voltage} V")
+                helper.assertTrue(second.core.wayCurrent(1) > 25, "the board on line 2 carries ${second.core.wayCurrent(1)} A")
+                helper.assertTrue(mdb.core.wayCurrent(0) in 25.0..35.0, "line 1 carries ${mdb.core.wayCurrent(0)} A")
+                helper.assertTrue(mdb.core.wayCurrent(1) in 25.0..35.0, "line 2 carries ${mdb.core.wayCurrent(1)} A")
+                helper.assertTrue(mdb.core.wayCurrent(2) < 1 && mdb.core.wayCurrent(3) < 1,
+                    "lines 3 and 4 carry ${mdb.core.wayCurrent(2)} and ${mdb.core.wayCurrent(3)} A")
+            }
+            .thenExecute { mdb.computerCall("setRating", listOf(1.0, 10.0)) }
+            .thenWaitUntil {
+                helper.assertTrue(mdb.core.logic.state[0] == mods.eln.sixnode.breakerbox.BreakerBoxLogic.State.TRIPPED,
+                    "line 1 is ${mdb.core.logic.state[0]} at ${mdb.core.wayCurrent(0)} A")
+            }
+            .thenExecute {
+                helper.assertTrue(mdb.core.incomer.closed(0), "the main breaker tripped too")
+                helper.assertTrue(mdb.core.logic.closed(1), "line 2 tripped too")
+                helper.assertTrue(first.core.logic.closed(1) && first.core.incomer.closed(0), "the board on line 1 tripped instead")
+            }
+            .thenSucceed()
+    }
+
+    /**
+     * The 800 V unit substation, fed 3.2 kV on a supply cable: 800 V out on its busway to a 40 kW load, through its
+     * transformer and main board, and on all four lines of a feeder conduit. With the 3.2 kV side sagging to 3 kV, its
+     * tap changer brings the low side back to 800 V.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 1400)
+    @JvmStatic
+    fun unitSubstationStepsDownAndRegulates(helper: GameTestHelper) =
+        unitSubstation(helper, "800V", "3200V Supply Cable", 3200.0, 800.0, 40e3)
+
+    /** The 200 V one, fed 800 V on a busway: 200 V out to a 16 kW load, and on its conduit, regulated as well. */
+    @GameTest(template = EMPTY, timeoutTicks = 1400)
+    @JvmStatic
+    fun unitSubstation200StepsDownAndRegulates(helper: GameTestHelper) =
+        unitSubstation(helper, "200V", "800V Busway", 800.0, 200.0, 16e3)
+
+    private fun unitSubstation(helper: GameTestHelper, low: String, feeder: String, high: Double, nominal: Double, load: Double) {
+        val player = player(helper)
+        floor(helper)
+        val pos = BlockPos(4, 1, 4)
+        val unit = placeTransparent(helper, player, "$low Unit Substation", pos).element
+            as mods.eln.sixnode.breakerbox.UnitSubstationElement
+        placeSix(helper, player, feeder, pos.relative(unit.highSide.toForge()))
+        val hv = source(helper, player, pos.relative(unit.highSide.toForge(), 2), high)
+        val out = placeSix(helper, player, "$low Busway", pos.relative(unit.buswaySide.toForge())).getElement(Direction.YN) as ElectricalCableElement
+        val right = unit.front.right().toForge()
+        val conduit = placeSix(helper, player, "$low Feeder Conduit", pos.relative(right, 2)).getElement(Direction.YN)
+            as mods.eln.sixnode.electricalcable.FeederConduitElement
+        unit.node!!.reconnect()
+        Eln.simulator.addElectricalComponent(mods.eln.sim.mna.component.Resistor(out.electricalLoad, null).setResistance(nominal * nominal / load))
+        helper.startSequence()
+            .thenWaitUntil {
+                helper.assertTrue(abs(out.electricalLoad.voltage - nominal) < nominal * 0.05, "the busway out is at ${out.electricalLoad.voltage} V")
+                helper.assertTrue(abs(out.electricalLoad.current) > load / nominal * 0.9, "the load takes ${out.electricalLoad.current} A")
+                helper.assertTrue(conduit.feederLines.all { abs(it.voltage - nominal) < nominal * 0.05 }, "the conduit's lines: ${conduit.feederLines.map { it.voltage }}")
+                helper.assertTrue(abs(unit.hvLoad.voltage - high) < high * 0.03, "the high side is at ${unit.hvLoad.voltage} V")
+            }
+            .thenExecute { hv.voltageSource.setVoltage(high * 0.9375) }
+            .thenWaitUntil {
+                helper.assertTrue(unit.tap > 0, "the tap changer did not move: tap ${unit.tap}")
+                helper.assertTrue(abs(out.electricalLoad.voltage - nominal) < nominal * 0.02, "the busway out is at ${out.electricalLoad.voltage} V, tap ${unit.tap}")
+            }
+            .thenSucceed()
     }
 
     /** A power cable on the floor at [pos], painted [color] (a brush color; 0, black, is unpainted). */
@@ -888,6 +1256,52 @@ object ElnExpansionTests {
             .thenSucceed()
     }
 
+    /**
+     * An 800 V hybrid inverter (40 kW) with a small diesel set (10 kW) on its grid side and a half charged battery,
+     * keeping it full: it charges the battery with what the set can give, without taking the set's voltage down, so
+     * the set does not trip on overload and the inverter does not lose its grid.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 1200)
+    @JvmStatic
+    fun hybridInverterChargesFromASmallerGenerator(helper: GameTestHelper) {
+        val player = player(helper)
+        floor(helper)
+        player.yRot = 0f
+        val g = BlockPos(5, 1, 8)
+        val genset = placeTransparent(helper, player, "Small Diesel Generator", g).element
+            as mods.eln.transparentnode.genset.GeneratorSetElement
+        val f = genset.front.toForge()
+        val p = g.relative(f, 3)
+        placeSix(helper, player, "800V Supply Cable", g.relative(f))
+        placeSix(helper, player, "800V Supply Cable", g.relative(f, 2))
+        val inverter = placeTransparent(helper, player, "800V Hybrid Inverter", p).element
+            as mods.eln.transparentnode.inverter.PowerInverterElement
+        helper.assertTrue(inverter.front == genset.front, "the inverter faces ${inverter.front}, the set ${genset.front}")
+        source(helper, player, p.relative(inverter.front.right().toForge()), 760.0)
+        genset.node!!.reconnect()
+        inverter.node!!.reconnect()
+        val coal = net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 16)
+        repeat(16) { genset.feed(coal) }
+        var least = Double.MAX_VALUE
+        helper.startSequence()
+            .thenExecute { helper.assertTrue(genset.start(), "it did not start") }
+            .thenWaitUntil { helper.assertTrue(genset.running, "the set is ${genset.state}") }
+            // Past the set's peak of a few seconds, and the inverter's reconnection.
+            .thenIdle(400)
+            .thenExecute { least = Double.MAX_VALUE }
+            .thenExecuteFor(200) {
+                helper.assertTrue(genset.running, "the set ${genset.state}: ${genset.fault}")
+                helper.assertTrue(inverter.gridOk && !inverter.islanded, "the inverter lost the set: ${inverter.state()} at ${inverter.gridLoad.voltage} V")
+                least = min(least, inverter.chargePower)
+            }
+            .thenExecute {
+                helper.assertTrue(least > 5e3, "charges with only ${least} W")
+                // Within the set's short-term peak (130 %), which it gives now and then as it recovers.
+                helper.assertTrue(genset.power < 10e3 * 1.3 * 1.02, "the set gives ${genset.power} W, past its peak")
+            }
+            .thenSucceed()
+    }
+
     /** With no grid and a low battery, it asks for a generator on its wireless channel, until the battery is full. */
     @GameTest(template = EMPTY, timeoutTicks = 400)
     @JvmStatic
@@ -1249,7 +1663,10 @@ object ElnExpansionTests {
             "800V" to "High Voltage Cable", "3200V" to "Very High Voltage Cable")) {
             val standard = cable(name)
             val sizes = mutableListOf("Light $name" to 0.5, "Heavy $name" to 2.0, "$voltage Supply Cable" to 4.0)
-            if (voltage != "50V") sizes.add("$voltage Busway" to 32.0)
+            sizes.add("$voltage Busway" to 32.0)
+            if (voltage != "3200V") sizes.add("$voltage Heavy Supply Cable" to 8.0)
+            // Each of a feeder conduit's four lines.
+            if (voltage != "3200V") sizes.add("$voltage Feeder Conduit" to 8.0)
             for ((other, factor) in sizes) {
                 val d = cable(other)
                 val power = d.electricalNominalPower / standard.electricalNominalPower
@@ -1281,8 +1698,12 @@ object ElnExpansionTests {
             helper.assertTrue(cost("$voltage Supply Cable", name) == (4 to 1), "$voltage supply cable: ${cost("$voltage Supply Cable", name)}")
             helper.assertTrue(cost("Heavy $name", name) == (2 to 1), "heavy $name: ${cost("Heavy $name", name)}")
             helper.assertTrue(cost("Light $name", name) == (1 to 2), "light $name: ${cost("Light $name", name)}")
-            if (voltage != "50V") helper.assertTrue(cost("$voltage Busway", "$voltage Supply Cable") == (8 to 1),
+            helper.assertTrue(cost("$voltage Busway", "$voltage Supply Cable") == (8 to 1),
                 "$voltage busway: ${cost("$voltage Busway", "$voltage Supply Cable")}")
+            if (voltage != "3200V") helper.assertTrue(cost("$voltage Feeder Conduit", "$voltage Supply Cable") == (8 to 1),
+                "$voltage feeder conduit: ${cost("$voltage Feeder Conduit", "$voltage Supply Cable")}")
+            if (voltage != "3200V") helper.assertTrue(cost("$voltage Heavy Supply Cable", "$voltage Supply Cable") == (2 to 1),
+                "$voltage heavy supply cable: ${cost("$voltage Heavy Supply Cable", "$voltage Supply Cable")}")
         }
         helper.succeed()
     }

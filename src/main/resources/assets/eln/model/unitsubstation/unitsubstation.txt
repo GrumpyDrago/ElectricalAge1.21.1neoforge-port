@@ -1,0 +1,25 @@
+# Pivots of the unit substation parts, made by the Blender build of the model
+o handle0
+f originX -0.4300
+f originY 0.2500
+f originZ 0.6400
+o handle1
+f originX -0.4300
+f originY 0.2500
+f originZ 0.8800
+o handle2
+f originX -0.4300
+f originY 0.2500
+f originZ 1.1200
+o handle3
+f originX -0.4300
+f originY 0.2500
+f originZ 1.3600
+o isolator
+f originX -0.4300
+f originY 0.8000
+f originZ 1.0000
+o hvhandle
+f originX -0.4000
+f originY 0.3000
+f originZ 0.0000

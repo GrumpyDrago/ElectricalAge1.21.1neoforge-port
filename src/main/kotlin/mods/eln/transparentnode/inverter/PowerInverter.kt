@@ -200,6 +200,14 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
     private var batteryLow = false
     private var batteryFull = false
     private var fullTimer = 0.0
+    /**
+     * What it may draw from the grid to charge the battery: from nothing when it joins the grid, up to its rating over
+     * [GRID_RAMP_TIME], and cut back whenever the grid's voltage sags under [GRID_SAG]. So a generator smaller than
+     * the inverter on its grid side gives what it can, instead of being pulled down until it trips and the inverter
+     * drops it as a dead grid, over and over.
+     */
+    var gridChargeLimit = 0.0
+        private set
 
     var energyTotal = 0.0
         private set
@@ -261,6 +269,12 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
             }
         }
         gridOk = gridSeen && (!desc.hybrid || contact.state)
+        if (!gridOk) gridChargeLimit = 0.0
+        else {
+            val sag = loadLoad.voltage / v
+            if (sag < GRID_SAG) gridChargeLimit = max(0.0, gridChargeLimit - rated * dt / GRID_BACKOFF_TIME)
+            else if (sag > GRID_SAG_CLEAR) gridChargeLimit = min(rated, gridChargeLimit + rated * dt / GRID_RAMP_TIME)
+        }
         voltWatt = if (gridOk) ((VOLT_WATT_END - outSource.restVoltage / v) / (VOLT_WATT_END - VOLT_WATT_START)).coerceIn(0.0, 1.0)
             else 1.0
 
@@ -298,7 +312,7 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
             val keepFull = mode == Mode.BACKUP || generatorWanted
             when {
                 keepFull -> {
-                    charge = chargeMax
+                    charge = min(chargeMax, pv + gridChargeLimit)
                     val fromSun = min(pv, charge)
                     fromGrid = charge - fromSun
                     out = min(pv - fromSun, load + exportCap)
@@ -489,6 +503,7 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
             info[tr("Battery")] = if (batteryVoltage > 0) Utils.plotVolt("", batteryVoltage) +
                 Utils.plotPower(" ", chargePower - dischargePower) else tr("None")
             if (generatorWanted) info[tr("Generator")] = tr("Asked for on channel %1$", generatorChannel)
+            if (gridDrawPower > 1) info[tr("Charging from the grid")] = Utils.plotPower("", gridDrawPower)
         }
         if (exportLimit < 1) info[tr("Export limit")] = Utils.plotPercent("", exportLimit).trim()
         info[tr("Produced today")] = Utils.plotEnergy("", energyToday)
@@ -643,6 +658,14 @@ class PowerInverterElement(node: TransparentNode, descriptor: TransparentNodeDes
         const val PUSH = 1.04
         /** Seconds the grid must be steady before it joins it again. */
         const val RECONNECT_TIME = 5.0
+        /** Under this fraction of its voltage the grid is sagging: it charges less from it, at once. */
+        const val GRID_SAG = 0.94
+        /** Over this, it may charge more. */
+        const val GRID_SAG_CLEAR = 0.96
+        /** Seconds to cut its charging from the grid from its rating to nothing, while the grid sags. */
+        const val GRID_BACKOFF_TIME = 1.0
+        /** Seconds to bring its charging from the grid up to its rating. */
+        const val GRID_RAMP_TIME = 10.0
         /** Volt-watt: from this grid voltage (of nominal) it gives less, down to nothing at the end. */
         const val VOLT_WATT_START = 1.02
         const val VOLT_WATT_END = 1.08

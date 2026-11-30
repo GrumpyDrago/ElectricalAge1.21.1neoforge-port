@@ -307,12 +307,34 @@ Models remade this way so far:
   straight run, a box with a hub per side anywhere else, the collar tinted in the line's colour on a side joining a
   machine. Without the model a conduit is drawn as a cable from its sprite, as before. The smoke test runs one along
   the wall under the 200 V box (`exp_power_conduit_wall`).
-- **Busways** (`busway200`, `busway800`, `busway3200`): parts built by `script/blender_models/busway.py` (duct with a
+- **Busways** (`busway50`, `busway200`, `busway800`, `busway3200`): parts built by `script/blender_models/busway.py` (duct with a
   stripe in the voltage's colour, joint pack, junction box and its voltage plate), placed by `BuswayRender` in
   `sixnode/electricalcable/Busway.kt`: the duct along each connected side, a joint pack at the end of each arm (two
   busways meeting make one; a machine's end gets a flange), and a box with its plate anywhere but a straight run.
   `CableArms` works out how far each arm reaches, for conduits and busways alike. Without the model a busway is drawn
   as a cable from its sprite. The smoke test lays busway runs on the floor before the wall (`exp_busways`).
+
+- **Sub-main boards** (`smdb`, `smdb50`, `smdb800`, and the cabinets `smdbtall`, `smdbtall50`, `smdbtall800`): built by `script/blender_models/smdb.py` with the breaker box
+  builder's helpers, laid out on a wall as the breaker boxes are: the `case` (a deep enclosure, the name and voltage
+  plates, three moulded-case breakers, the glands: the feeder in at the top, the ways out left, bottom and right), the
+  `isolator` lever (the incoming breaker) and `handle0..2`, turned about y at the pivots in the `.txt` (up is on), and
+  `led0..2`. The cabinets (`build_tall`) have the same parts, built on the wall and turned into the frame of a machine
+  on the floor (front -x, the wall at x = 0.5), so their handles turn about z; they wear their boards' textures.
+- **Main boards** (`mdb`, `mdb50`, `mdb800`): `build_mdb` in the same script, a cabinet two blocks tall like the
+  sub-main cabinet with an "MDB" plate, a big main breaker (its handle is the `isolator` part), and four lines'
+  breakers (`handle0..3`, `led0..3`) with the conduit's line colours under them.
+- **Feeder conduits** (`feederconduit`, `feederconduit50`, `feederconduit800`): built by
+  `script/blender_models/feederconduit.py` with the busway builder's helpers, the parts of a busway (duct, joint, box,
+  boxlabel): a flat wide trunking with its four lines' colours on the lid and its voltage's along the sides.
+- **Feeder crossover** (`feedercrossover`): built by `script/blender_models/feedercrossover.py` with the busway
+  builder's helpers: the `housing` where the lines cross, a square box over the busway's duct with a raised bridge across
+  its top carrying the down-up line over the left-right one (hazard stripes on its ends), and the `plate` on the bridge
+  with the crossover symbol of a wiring diagram. `FeederCrossoverRender` draws the lines' ducts or cables out to their
+  sides and the housing in the middle, smaller when only supply cables cross.
+- **Unit substations** (`unitsubstation`, `unitsubstation200`, `unitsubstation50`): `build_unit` in
+  script/blender_models/smdb.py, a kiosk two blocks wide and two tall, closed all round, its plates in the colours of its
+  two voltages: the high voltage door (3200V plate, louvres, the switch's lever `hvhandle`) and the low voltage door (the
+  main board's parts, and the `lamp` lit while its low side is live).
 
 - **Generator sets** (`gensetsmall`, `gensetlarge`): built by `script/blender_models/genset.py`: a skid with the fuel
   tank, a canopy with doors and louvres, the radiator at the back, the exhaust on the roof (two stacks on the large

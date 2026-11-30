@@ -4,6 +4,7 @@ import mods.eln.cable.CableRenderDescriptor
 import mods.eln.compat.client.GL11
 import mods.eln.misc.LRDU
 import mods.eln.misc.Obj3D
+import mods.eln.misc.Utils
 import mods.eln.node.six.SixNodeDescriptor
 import mods.eln.node.six.SixNodeEntity
 import mods.eln.misc.Direction
@@ -12,7 +13,7 @@ import mods.eln.misc.Direction
  * A busway (bus duct): a cable like any other, drawn from its model (script/blender_models/busway.py) when it has
  * one, as a plain cable from its sprite when not.
  */
-class BuswayDescriptor(name: String, render: CableRenderDescriptor, description: String, obj: Obj3D? = null) :
+open class BuswayDescriptor(name: String, render: CableRenderDescriptor, description: String, obj: Obj3D? = null) :
     ElectricalCableDescriptor(name, render, description, false) {
     init {
         RenderClass = BuswayRender::class.java
@@ -63,14 +64,24 @@ class BuswayRender(entity: SixNodeEntity, side: Direction, descriptor: SixNodeDe
             GL11.glScalef(1f, 1f, length)
             f.duct.draw()
             GL11.glPopMatrix()
-            // A joint pack at the end of the arm: two busways meeting make one, a machine's gets a flange.
+            // A joint pack at the end of the arm: two busways meeting make one, a machine's gets a flange. Painted in
+            // the busway's colour, so runs side by side that do not join can be told apart.
             GL11.glTranslatef(0f, 0f, length)
+            paint()
             f.joint?.draw()
+            GL11.glColor3f(1f, 1f, 1f)
             GL11.glPopMatrix()
         }
         if (!CableArms.straight(arms)) {
+            paint()
             f.box?.draw()
+            GL11.glColor3f(1f, 1f, 1f)
             f.boxLabel?.draw()
         }
+    }
+
+    /** Tints what follows in the busway's paint; unpainted (0, which joins only unpainted) stays bare steel. */
+    private fun paint() {
+        if (color != 0) Utils.setGlColorFromDye(color, 0.8f, 0.2f) else GL11.glColor3f(1f, 1f, 1f)
     }
 }

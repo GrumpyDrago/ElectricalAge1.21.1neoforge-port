@@ -49,16 +49,27 @@ import kotlin.math.max
 class BreakerBoxLogic(
     /** The ratings it can be set to, in amps: up to what the lines of its voltage are made for. */
     val ratings: DoubleArray = DEFAULT_RATINGS,
-    defaultRating: Double = 16.0
+    defaultRating: Double = 16.0,
+    /** How many breakers. */
+    val lines: Int = LINES,
+    /**
+     * Seconds a short circuit must last before the instant trip acts: 0 for a breaker box's, a little more for the
+     * boards upstream of it, so that the breaker nearest a fault trips first and the others hold (discrimination).
+     */
+    val instantDelay: Double = 0.0,
+    /** Stretches the overload curve: above 1 it trips later than a breaker box's on the same overload. */
+    val tripTimeScale: Double = 1.0
 ) {
     enum class State { ON, OFF, TRIPPED }
 
-    val state = Array(LINES) { State.ON }
-    val rating = IntArray(LINES) { ratings.indices.minBy { abs(ratings[it] - defaultRating) } }
+    val state = Array(lines) { State.ON }
+    val rating = IntArray(lines) { ratings.indices.minBy { abs(ratings[it] - defaultRating) } }
     /** How far each thermal element is towards tripping, 0 to 1. */
-    val heat = DoubleArray(LINES)
+    val heat = DoubleArray(lines)
     /** The current each last tripped at. */
-    val tripCurrent = DoubleArray(LINES)
+    val tripCurrent = DoubleArray(lines)
+    /** Seconds each has seen a short circuit, against [instantDelay]. */
+    private val shortTime = DoubleArray(lines)
 
     fun ratedCurrent(line: Int) = ratings[rating[line]]
 
@@ -71,13 +82,19 @@ class BreakerBoxLogic(
             heat[line] = max(0.0, heat[line] - dt / COOL_TIME)
             return false
         }
-        if (ratio >= MAGNETIC_TRIP) return trip(line, current)
+        if (ratio >= MAGNETIC_TRIP) {
+            shortTime[line] += dt
+            // Waiting out its delay, it is the instant trip that decides, not the thermal element.
+            return if (shortTime[line] >= instantDelay) trip(line, current) else false
+        }
+        shortTime[line] = 0.0
         heat[line] = if (ratio > THERMAL_PICKUP) heat[line] + dt / tripTime(ratio)
         else max(0.0, heat[line] - dt / COOL_TIME)
         return if (heat[line] >= 1) trip(line, current) else false
     }
 
     private fun trip(line: Int, current: Double): Boolean {
+        shortTime[line] = 0.0
         state[line] = State.TRIPPED
         tripCurrent[line] = abs(current)
         return true
@@ -97,22 +114,23 @@ class BreakerBoxLogic(
         ratio >= MAGNETIC_TRIP -> 0.0
         ratio <= THERMAL_PICKUP -> Double.POSITIVE_INFINITY
         // From MAX_TRIP_TIME just above the pickup down to nothing at the magnetic trip.
-        else -> MAX_TRIP_TIME * Math.pow((MAGNETIC_TRIP - ratio) / (MAGNETIC_TRIP - THERMAL_PICKUP), 1.5)
+        else -> tripTimeScale * MAX_TRIP_TIME * Math.pow((MAGNETIC_TRIP - ratio) / (MAGNETIC_TRIP - THERMAL_PICKUP), 1.5)
     }
 
-    fun writeToNBT(nbt: CompoundTag) {
-        nbt.putByteArray("states", ByteArray(LINES) { state[it].ordinal.toByte() })
-        nbt.putByteArray("ratings", ByteArray(LINES) { rating[it].toByte() })
-        for (i in 0 until LINES) nbt.putDouble("heat$i", heat[i])
+    /** [prefix] keeps the keys of two sets of breakers in one part apart. */
+    fun writeToNBT(nbt: CompoundTag, prefix: String = "") {
+        nbt.putByteArray(prefix + "states", ByteArray(lines) { state[it].ordinal.toByte() })
+        nbt.putByteArray(prefix + "ratings", ByteArray(lines) { rating[it].toByte() })
+        for (i in 0 until lines) nbt.putDouble(prefix + "heat$i", heat[i])
     }
 
-    fun readFromNBT(nbt: CompoundTag) {
-        val s = nbt.getByteArray("states")
-        val r = nbt.getByteArray("ratings")
-        for (i in 0 until LINES) {
+    fun readFromNBT(nbt: CompoundTag, prefix: String = "") {
+        val s = nbt.getByteArray(prefix + "states")
+        val r = nbt.getByteArray(prefix + "ratings")
+        for (i in 0 until lines) {
             if (i < s.size) state[i] = State.entries.getOrElse(s[i].toInt()) { State.OFF }
             if (i < r.size) rating[i] = r[i].toInt().coerceIn(0, ratings.size - 1)
-            heat[i] = nbt.getDouble("heat$i")
+            heat[i] = nbt.getDouble(prefix + "heat$i")
         }
     }
 

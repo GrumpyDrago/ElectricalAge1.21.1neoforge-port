@@ -73,6 +73,7 @@ public class HubDescriptor extends SixNodeDescriptor {
     public void addInformation(ItemStack itemStack, Player entityPlayer, List list, boolean par4) {
         super.addInformation(itemStack, entityPlayer, list, par4);
         Collections.addAll(list, tr("Allows crossing cables\non one single block.").split("\n"));
+        Collections.addAll(list, tr("Plain cables only: supply cables and\nbusways cross on a Feeder Crossover.").split("\n"));
     }
 
     @Override

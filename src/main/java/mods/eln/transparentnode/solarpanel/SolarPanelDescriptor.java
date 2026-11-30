@@ -95,23 +95,41 @@ public class SolarPanelDescriptor extends TransparentNodeDescriptor {
         return alpha;
     }
 
-    @Override
-    public Direction getFrontFromPlace(Direction side, LivingEntity entityLiving) {
-        if (canRotate && groundCoordinate != null) {
-            // That is, if this isn't a 1x1 panel.
-            return Direction.ZN;
-        } else {
-            return super.getFrontFromPlace(side, entityLiving);
-        }
+    // Panels used to be drawn tilting about the world's north-south axis whatever their front, so a 2x3 panel facing
+    // east or west lay across its own footprint, and the rotating one was always placed facing north to hide it. Now
+    // the panel turns with its front, and the tracker still swings it about north-south (see draw), so any front works.
+
+    /**
+     * Where the sky is looked at from, from the panel's block, for [front]: the offsets are given for a panel facing
+     * north (ZN), as the rotating 2x3 panel always was, and turned with the panel.
+     */
+    public int[] solarOffset(Direction front) {
+        // From the north-facing frame to the XN one rotateFromXN starts from: the inverse of ZN's (x, z) -> (-z, x).
+        int[] p = new int[]{solarOffsetZ, solarOffsetY, -solarOffsetX};
+        front.rotateFromXN(p);
+        return p;
     }
 
     void draw(float alpha, Direction front) {
         front.glRotateZnRef();
-        GL11.glTranslatef(0, 0, main.getFloat("offZ"));
-        if (main != null) main.draw();
+        if (main != null) {
+            GL11.glTranslatef(0, 0, main.getFloat("offZ"));
+            main.draw();
+        }
         if (panel != null) {
-            front.glRotateZnRefInv();
-            panel.draw(alpha, 0f, 0f, 1f);
+            // The panel lies along its body, and turns about the world's north-south axis, across the sun's path from
+            // east to west, which is the axis the tracker follows the sun on (SolarPannelSlowProcess). In the body's
+            // frame that axis is:
+            switch (front) {
+                case ZN -> panel.draw(alpha, 0f, 0f, 1f);
+                case ZP -> panel.draw(alpha, 0f, 0f, -1f);
+                case XN -> panel.draw(alpha, -1f, 0f, 0f);
+                case XP -> panel.draw(alpha, 1f, 0f, 0f);
+                default -> {
+                    front.glRotateZnRefInv();
+                    panel.draw(alpha, 0f, 0f, 1f);
+                }
+            }
         }
     }
 

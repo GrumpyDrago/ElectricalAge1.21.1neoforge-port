@@ -451,6 +451,11 @@ object ClientSmokeTest {
                     if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, wallX[k], GROUND + 1, wallZ + 1, 3))
                         Eln.logger.error("SMOKE could not place {} on the wall", name)
                 }
+                // Sub-main boards at either end of the same wall.
+                for ((x, name) in listOf(x0 - 17 to "50V Sub-Main Board", x0 - 16 to "800V Sub-Main Board", x0 - 5 to "200V Sub-Main Board")) {
+                    if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND + 1, wallZ + 1, 3))
+                        Eln.logger.error("SMOKE could not place {} on the wall", name)
+                }
                 // A second wall with every other wall-mountable part on it, placed as a player would, to see each
                 // hangs the right way up (the breaker box did not, until it was turned).
                 for (x in wall2X.first() - 2..wall2X.last() + 2) {
@@ -461,15 +466,69 @@ object ClientSmokeTest {
                     if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, wall2X[k], GROUND + 1, wall2Z + 1, 3))
                         Eln.logger.error("SMOKE could not place {} on the wall", name)
                 }
-                // Busways on the floor in front of the wall: an 800 V run with a tee, and 200 V and 3200 V runs, apart.
-                fun floor(name: String, x: Int, zz: Int) {
-                    if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack(name, 1), player, level, x, GROUND, zz, 1))
+                // Busways on the floor in front of the wall: an 800 V run with a tee, and 200 V and 3200 V runs, apart,
+                // painted red and yellow: the paint shows on their joints.
+                fun floor(name: String, x: Int, zz: Int, colour: Int = 0) {
+                    val stack = Eln.findItemStack(name, 1)
+                    if (colour != 0) mods.eln.item.CableColour.set(stack, colour)
+                    if (!Eln.sixNodeItem.placeBlockAt(stack, player, level, x, GROUND, zz, 1))
                         Eln.logger.error("SMOKE could not place {} on the floor", name)
                 }
                 for (x in x0 - 16..x0 - 13) floor("800V Busway", x, wallZ + 3)
                 floor("800V Busway", x0 - 14, wallZ + 2)
-                for (x in x0 - 11..x0 - 10) floor("200V Busway", x, wallZ + 3)
-                for (x in x0 - 8..x0 - 7) floor("3200V Busway", x, wallZ + 3)
+                for (x in x0 - 11..x0 - 10) floor("200V Busway", x, wallZ + 3, 1)
+                for (x in x0 - 8..x0 - 7) floor("3200V Busway", x, wallZ + 3, 11)
+                // A feeder crossover: an 800 V busway running north-south over an 800 V supply cable running east-west.
+                run {
+                    val cx = x0 - 5
+                    val cz = wallZ + 2
+                    floor("800V Busway", cx, cz - 1)
+                    floor("800V Busway", cx, cz + 1)
+                    floor("800V Supply Cable", cx - 1, cz)
+                    floor("800V Supply Cable", cx + 1, cz)
+                    floor("Feeder Crossover", cx, cz)
+                    val six = NodeManager.instance!!.getNodeFromCoordonate(mods.eln.misc.Coordinate(cx, GROUND, cz, level)) as? mods.eln.node.six.SixNode
+                    val crossover = six?.getElement(Direction.YN) as? mods.eln.sixnode.electricalcable.FeederCrossoverElement
+                    if (crossover == null) Eln.logger.error("SMOKE no feeder crossover")
+                    else {
+                        val leftAlongZ = Direction.YN.applyLRDU(mods.eln.misc.LRDU.Left).let { it == Direction.ZN || it == Direction.ZP }
+                        crossover.inventory.setItem(if (leftAlongZ) 0 else 1, Eln.findItemStack("800V Busway", 1))
+                        crossover.inventory.setItem(if (leftAlongZ) 1 else 0, Eln.findItemStack("800V Supply Cable", 1))
+                        crossover.inventoryChanged()
+                    }
+                }
+                // Rotating 2x3 solar panels facing north, east and west: each lies along its own footprint.
+                for (x in x0 - 19..x0 - 3) for (zz in wallZ + 7..wallZ + 11) {
+                    level.setBlock(BlockPos(x, GROUND - 1, zz), Blocks.SMOOTH_STONE.defaultBlockState(), 2)
+                    for (y in GROUND..GROUND + 3) level.setBlock(BlockPos(x, y, zz), Blocks.AIR.defaultBlockState(), 2)
+                }
+                val yaw = player.yRot
+                for ((x, y) in listOf(x0 - 16 to 0f, x0 - 11 to 90f, x0 - 6 to 270f)) {
+                    player.yRot = y
+                    if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("2x3 Rotating Solar Panel", 1), player, level, x, GROUND, wallZ + 9, 1))
+                        Eln.logger.error("SMOKE could not place a rotating solar panel facing {}", y)
+                    // With a tracker, to see them all turn the same way, to the sun.
+                    val node = NodeManager.instance!!.getNodeFromCoordonate(mods.eln.misc.Coordinate(x, GROUND, wallZ + 9, level)) as? TransparentNode
+                    node?.element?.inventory?.setItem(0, Eln.findItemStack("Solar Tracker", 1))
+                    node?.element?.needPublish()
+                }
+                // The sub-main boards as cabinets, standing on the floor behind the panels, facing south.
+                player.yRot = 180f
+                for ((x, v) in listOf(x0 - 15 to "50V", x0 - 13 to "200V", x0 - 11 to "800V")) {
+                    if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("$v Sub-Main Cabinet", 1), player, level, x, GROUND, wallZ + 7, 1))
+                        Eln.logger.error("SMOKE could not place the {} sub-main cabinet", v)
+                }
+                // A unit substation at the west end of the row, facing south (its right block to the east).
+                if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("800V Unit Substation", 1), player, level, x0 - 18, GROUND, wallZ + 7, 1))
+                    Eln.logger.error("SMOKE could not place the unit substation")
+                // A main board beside them, facing south, its feeder conduit out of its right (east) along the floor.
+                if (!Eln.transparentNodeItem.placeBlockAt(Eln.findItemStack("200V Main Distribution Board", 1), player, level, x0 - 9, GROUND, wallZ + 7, 1))
+                    Eln.logger.error("SMOKE could not place the main board")
+                for (x in x0 - 8..x0 - 5) {
+                    if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack("200V Feeder Conduit", 1), player, level, x, GROUND, wallZ + 7, 1))
+                        Eln.logger.error("SMOKE could not place a feeder conduit")
+                }
+                player.yRot = yaw
                 // A conduit run on the wall out of the bottom of the 200 V box: a bend, a straight length, an end.
                 for (dx in 0..2) {
                     if (!Eln.sixNodeItem.placeBlockAt(Eln.findItemStack("200V Power Conduit", 1), player, level, wallX[1] + dx, GROUND, wallZ + 1, 3))
@@ -494,6 +553,21 @@ object ClientSmokeTest {
         later(10) { shot("exp_power_conduit_wall") }
         later(5) { look(x0 - 11.5, GROUND + 1.2, wallZ + 6.8, 180f, 40f) }
         later(10) { shot("exp_busways") }
+        later(5) { look(x0 - 4.5, GROUND + 0.6, wallZ + 4.4, 180f, 45f) }
+        later(10) { shot("exp_feeder_crossover") }
+        later(5) { look(x0 - 16.0, GROUND - 0.12, wallZ + 3.0, 180f, 0f) }
+        later(10) { shot("exp_sub_main_boards") }
+        later(5) { look(x0 - 12.5, GROUND + 0.2, wallZ + 10.5, 180f, 10f) }
+        later(10) { shot("exp_sub_main_cabinets") }
+        later(5) { look(x0 - 7.0, GROUND + 0.6, wallZ + 10.0, 180f, 20f) }
+        later(10) { shot("exp_main_board_conduit") }
+        later(5) { look(x0 - 17.0, GROUND + 0.4, wallZ + 10.5, 180f, 10f) }
+        later(10) { shot("exp_unit_substation") }
+        // In the morning, the sun in the east: from the south, low down, all three should face east.
+        later(5) { onServer { level, _ -> level.setDayTime(2000) } }
+        later(5) { look(x0 - 11.5, GROUND + 0.5, wallZ + 17.5, 180f, 8f) }
+        later(60) { shot("exp_solar_panels_turned") }
+        later(5) { onServer { level, _ -> level.setDayTime(6000) } }
         // The second wall, four parts a shot, from eye level in front of it.
         for (g in 0 until 3) {
             val mid = (wall2X[4 * g] + wall2X[4 * g + 3]) / 2.0 + 0.5

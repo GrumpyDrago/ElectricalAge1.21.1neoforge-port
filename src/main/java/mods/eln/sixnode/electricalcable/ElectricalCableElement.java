@@ -133,6 +133,8 @@ public class ElectricalCableElement extends SixNodeElement {
                 info.put(I18N.tr("Voltage"), Utils.plotVolt("", electricalLoad.getVoltage()));
             }
         }
+        // Painted cables only join cables of their colour: say which, as a busway's colour is only on its joints.
+        if (color != 0) info.put(I18N.tr("Colour"), mods.eln.item.CableColour.INSTANCE.name(color));
         info.put(I18N.tr("Subsystem Matrix Size"), Utils.renderSubSystemWaila(electricalLoad.getSubSystem()));
         return info;
     }

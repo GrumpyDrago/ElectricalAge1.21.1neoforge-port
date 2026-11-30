@@ -82,12 +82,24 @@ public class HubElement extends SixNodeElement {
         return null;
     }
 
+    /**
+     * A side with a plain cable refuses feeders, as the plain cable does; one with a supply cable (from a world made
+     * before the Hub stopped taking them) is a feeder's side, joining no machine. So no feeder reaches a machine
+     * through a Hub.
+     */
     @Override
     public int getConnectionMask(LRDU lrdu) {
-        if (getElectricalLoad(lrdu, 0) != null)
-            return NodeBase.maskElectricalAll;
+        if (getElectricalLoad(lrdu, 0) == null) return 0;
+        ElectricalCableDescriptor d = getCableDescriptorFromLrdu(lrdu);
+        boolean feeder = d != null && d.heavyFeeder;
+        return NodeBase.maskElectricalAll | (feeder ? NodeBase.maskHeavyFeeder : NodeBase.maskRefusesFeeder);
+    }
 
-        return 0;
+    /** Whether [stack] is a feeder (a supply cable or a busway), which a Hub does not take. */
+    public static boolean isFeeder(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !Eln.sixNodeItem.owns(stack.getItem())) return false;
+        SixNodeDescriptor d = Eln.sixNodeItem.getDescriptor(stack);
+        return d instanceof ElectricalCableDescriptor && ((ElectricalCableDescriptor) d).heavyFeeder;
     }
 
     @NotNull
@@ -161,7 +173,9 @@ public class HubElement extends SixNodeElement {
             if (connectionGrid[idx]) {
                 LRDU[] lrdu = connectionIdToSide(idx);
 
-                if (inventory.getStackInSlot(HubContainer.cableSlotId + lrdu[0].toInt()) != null && inventory.getStackInSlot(HubContainer.cableSlotId + lrdu[1].toInt()) != null) {
+                if (inventory.getStackInSlot(HubContainer.cableSlotId + lrdu[0].toInt()) != null && inventory.getStackInSlot(HubContainer.cableSlotId + lrdu[1].toInt()) != null
+                    // A feeder and a plain cable are not joined: that would feed machines off the feeder.
+                    && getCableDescriptorFromLrdu(lrdu[0]).heavyFeeder == getCableDescriptorFromLrdu(lrdu[1]).heavyFeeder) {
                     Resistor r = new Resistor(electricalLoad[lrdu[0].toInt()], electricalLoad[lrdu[1].toInt()]);
                     r.setResistance(getCableDescriptorFromLrdu(lrdu[0]).electricalRs + getCableDescriptorFromLrdu(lrdu[1]).electricalRs);
                     electricalComponentList.add(r);

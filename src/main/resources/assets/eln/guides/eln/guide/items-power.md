@@ -59,6 +59,17 @@ item_ids:
   - eln:weak_50v_battery_charger
   - eln:50v_battery_charger
   - eln:200v_battery_charger
+  - eln:50v_sub_main_board
+  - eln:200v_sub_main_board
+  - eln:800v_sub_main_board
+  - eln:50v_busway
+  - eln:50v_heavy_supply_cable
+  - eln:200v_heavy_supply_cable
+  - eln:800v_heavy_supply_cable
+  - eln:50v_feeder_conduit
+  - eln:200v_feeder_conduit
+  - eln:800v_feeder_conduit
+  - eln:feeder_crossover
   - eln:variable_dc_dc_converter
   - eln:dc_dc_converter
   - eln:50v_turbine
@@ -105,6 +116,15 @@ item_ids:
   - eln:200v_active_thermal_dissipator
   - eln:50v_fuel_generator
   - eln:200v_fuel_generator
+  - eln:50v_sub_main_cabinet
+  - eln:200v_sub_main_cabinet
+  - eln:800v_sub_main_cabinet
+  - eln:800v_unit_substation
+  - eln:200v_unit_substation
+  - eln:50v_unit_substation
+  - eln:50v_main_distribution_board
+  - eln:200v_main_distribution_board
+  - eln:800v_main_distribution_board
   - eln:overhead_lines
   - eln:large_rheostat
   - eln:grid_dc_dc_converter
@@ -160,6 +180,8 @@ Produced heat power: 25.0kW
 
 Allows crossing cables  
 on one single block.  
+Plain cables only: supply cables and  
+busways cross on a Feeder Crossover.  
 
 Routes cables: in its screen, click the paths between its sides on or off, to cross cables, or make a T or Y. Each of its four sides has its own cable slot, and a side connects only with a cable in it. That cable sets the side's limits, whatever cable meets it, so mind the voltages: a low voltage cable in a side on a high voltage line burns.
 
@@ -784,6 +806,57 @@ Breaking a short circuit can make an arc flash.
 
 More: [breaker boxes](breaker-boxes.md).
 
+## 50V Sub-Main Board
+
+<ItemImage id="eln:50v_sub_main_board" />
+
+A sub-main board: one feeder in through its  
+incoming breaker, three ways out, each  
+with its own breaker.  
+Nominal voltage: 50.0V  
+Ways from 20.0 to 160 A, the incomer from 80.0 to 640 A.  
+Takes supply cables, heavy supply cables  
+and busways; a heavy supply cable feeds a  
+breaker box at its full output.  
+Trips after the breaker boxes it feeds.  
+Fed by a feeder conduit, it takes the line picked in its screen.  
+Craft it alone to hang it on a wall or stand it on the floor.  
+Hung on a wall. Top: feeder in. Left, bottom and right: ways out.  
+
+## 200V Sub-Main Board
+
+<ItemImage id="eln:200v_sub_main_board" />
+
+A sub-main board: one feeder in through its  
+incoming breaker, three ways out, each  
+with its own breaker.  
+Nominal voltage: 200V  
+Ways from 10.0 to 80.0 A, the incomer from 40.0 to 320 A.  
+Takes supply cables, heavy supply cables  
+and busways; a heavy supply cable feeds a  
+breaker box at its full output.  
+Trips after the breaker boxes it feeds.  
+Fed by a feeder conduit, it takes the line picked in its screen.  
+Craft it alone to hang it on a wall or stand it on the floor.  
+Hung on a wall. Top: feeder in. Left, bottom and right: ways out.  
+
+## 800V Sub-Main Board
+
+<ItemImage id="eln:800v_sub_main_board" />
+
+A sub-main board: one feeder in through its  
+incoming breaker, three ways out, each  
+with its own breaker.  
+Nominal voltage: 800V  
+Ways from 6.00 to 50.0 A, the incomer from 25.0 to 200 A.  
+Takes supply cables, heavy supply cables  
+and busways; a heavy supply cable feeds a  
+breaker box at its full output.  
+Trips after the breaker boxes it feeds.  
+Fed by a feeder conduit, it takes the line picked in its screen.  
+Craft it alone to hang it on a wall or stand it on the floor.  
+Hung on a wall. Top: feeder in. Left, bottom and right: ways out.  
+
 ## MPPT Charge Controller
 
 <ItemImage id="eln:mppt_charge_controller" />
@@ -979,6 +1052,108 @@ Nominal Ratings:
 - Conductor: 37.5 mm²
 
 More: [breaker boxes](breaker-boxes.md).
+
+## 50V Busway
+
+<ItemImage id="eln:50v_busway" />
+
+Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
+Nominal Ratings:  
+- Voltage: 50.0V
+- Current: 640A
+- Power: 32.0kW
+- Serial resistance: 7.81µΩ
+- Conductor: 160.0 mm²
+
+## 50V Heavy Supply Cable
+
+<ItemImage id="eln:50v_heavy_supply_cable" />
+
+Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
+Nominal Ratings:  
+- Voltage: 50.0V
+- Current: 160A
+- Power: 8.00kW
+- Serial resistance: 3.13mΩ
+- Conductor: 40.0 mm²
+
+## 200V Heavy Supply Cable
+
+<ItemImage id="eln:200v_heavy_supply_cable" />
+
+Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
+Nominal Ratings:  
+- Voltage: 200V
+- Current: 80.0A
+- Power: 16.0kW
+- Serial resistance: 12.5mΩ
+- Conductor: 20.0 mm²
+
+## 800V Heavy Supply Cable
+
+<ItemImage id="eln:800v_heavy_supply_cable" />
+
+Sneak and scroll to pick its colour.  
+A feeder: joins batteries, generators, inverters,  
+breaker boxes, switchgear and other feeders,  
+not plain cables or machines that only use power.  
+Nominal Ratings:  
+- Voltage: 800V
+- Current: 50.0A
+- Power: 40.0kW
+- Serial resistance: 25.0mΩ
+- Conductor: 12.5 mm²
+
+## 50V Feeder Conduit
+
+<ItemImage id="eln:50v_feeder_conduit" />
+
+Four feeders in one trunking, from a main  
+board to its sub-main boards.  
+It joins only feeder conduits, main boards  
+and sub-main boards; each sub-main board  
+takes the line picked in its screen.  
+Each line: 50.0 V, 160 A.  
+
+## 200V Feeder Conduit
+
+<ItemImage id="eln:200v_feeder_conduit" />
+
+Four feeders in one trunking, from a main  
+board to its sub-main boards.  
+It joins only feeder conduits, main boards  
+and sub-main boards; each sub-main board  
+takes the line picked in its screen.  
+Each line: 200 V, 80.0 A.  
+
+## 800V Feeder Conduit
+
+<ItemImage id="eln:800v_feeder_conduit" />
+
+Four feeders in one trunking, from a main  
+board to its sub-main boards.  
+It joins only feeder conduits, main boards  
+and sub-main boards; each sub-main board  
+takes the line picked in its screen.  
+Each line: 800 V, 50.0 A.  
+
+## Feeder Crossover
+
+<ItemImage id="eln:feeder_crossover" />
+
+Two supply cables or busways crossing  
+on one block without touching.  
+Put a feeder in each slot. In its screen,  
+send them straight across or turn them.  
 
 ## 3200V Supply Cable
 
@@ -2245,6 +2420,132 @@ left block: out.
 Each input:  24.0A  
 
 More: [renewables](renewables.md).
+
+## 50V Sub-Main Cabinet
+
+<ItemImage id="eln:50v_sub_main_cabinet" />
+
+A sub-main board: one feeder in through its  
+incoming breaker, three ways out, each  
+with its own breaker.  
+Nominal voltage: 50.0V  
+Ways from 20.0 to 160 A, the incomer from 80.0 to 640 A.  
+Takes supply cables, heavy supply cables  
+and busways; a heavy supply cable feeds a  
+breaker box at its full output.  
+Trips after the breaker boxes it feeds.  
+Fed by a feeder conduit, it takes the line picked in its screen.  
+Craft it alone to hang it on a wall or stand it on the floor.  
+Stands on the floor with its back to a wall, two blocks tall.  
+Top: feeder in. At its foot, left, front and right: ways out.  
+
+## 200V Sub-Main Cabinet
+
+<ItemImage id="eln:200v_sub_main_cabinet" />
+
+A sub-main board: one feeder in through its  
+incoming breaker, three ways out, each  
+with its own breaker.  
+Nominal voltage: 200V  
+Ways from 10.0 to 80.0 A, the incomer from 40.0 to 320 A.  
+Takes supply cables, heavy supply cables  
+and busways; a heavy supply cable feeds a  
+breaker box at its full output.  
+Trips after the breaker boxes it feeds.  
+Fed by a feeder conduit, it takes the line picked in its screen.  
+Craft it alone to hang it on a wall or stand it on the floor.  
+Stands on the floor with its back to a wall, two blocks tall.  
+Top: feeder in. At its foot, left, front and right: ways out.  
+
+## 800V Sub-Main Cabinet
+
+<ItemImage id="eln:800v_sub_main_cabinet" />
+
+A sub-main board: one feeder in through its  
+incoming breaker, three ways out, each  
+with its own breaker.  
+Nominal voltage: 800V  
+Ways from 6.00 to 50.0 A, the incomer from 25.0 to 200 A.  
+Takes supply cables, heavy supply cables  
+and busways; a heavy supply cable feeds a  
+breaker box at its full output.  
+Trips after the breaker boxes it feeds.  
+Fed by a feeder conduit, it takes the line picked in its screen.  
+Craft it alone to hang it on a wall or stand it on the floor.  
+Stands on the floor with its back to a wall, two blocks tall.  
+Top: feeder in. At its foot, left, front and right: ways out.  
+
+## 800V Unit Substation
+
+<ItemImage id="eln:800v_unit_substation" />
+
+A unit substation: a high voltage breaker,  
+a transformer and a main board in one,  
+3.20k V to 800 V, up to 160 kW.  
+Two blocks wide and two tall, on the floor.  
+At its foot: 3.20k V in on the left, a busway out in front, a feeder conduit out on the right.  
+Its tap changer holds the low side at 800 V.  
+
+## 200V Unit Substation
+
+<ItemImage id="eln:200v_unit_substation" />
+
+A unit substation: a high voltage breaker,  
+a transformer and a main board in one,  
+800 V to 200 V, up to 64.0 kW.  
+Two blocks wide and two tall, on the floor.  
+At its foot: 800 V in on the left, a busway out in front, a feeder conduit out on the right.  
+Its tap changer holds the low side at 200 V.  
+
+## 50V Unit Substation
+
+<ItemImage id="eln:50v_unit_substation" />
+
+A unit substation: a high voltage breaker,  
+a transformer and a main board in one,  
+200 V to 50.0 V, up to 32.0 kW.  
+Two blocks wide and two tall, on the floor.  
+At its foot: 200 V in on the left, a busway out in front, a feeder conduit out on the right.  
+Its tap changer holds the low side at 50.0 V.  
+
+## 50V Main Distribution Board
+
+<ItemImage id="eln:50v_main_distribution_board" />
+
+A main board: a busway in through its main  
+breaker, four breakers out on the four lines  
+of a feeder conduit, a sub-main board each.  
+Nominal voltage: 50.0V  
+Lines from 20.0 to 160 A, the main breaker from 80.0 to 640 A.  
+Stands on the floor with its back to a wall, two blocks tall.  
+At its foot: busway in on the left, feeder conduit out on the right.  
+Trips after the boards it feeds.  
+
+## 200V Main Distribution Board
+
+<ItemImage id="eln:200v_main_distribution_board" />
+
+A main board: a busway in through its main  
+breaker, four breakers out on the four lines  
+of a feeder conduit, a sub-main board each.  
+Nominal voltage: 200V  
+Lines from 10.0 to 80.0 A, the main breaker from 40.0 to 320 A.  
+Stands on the floor with its back to a wall, two blocks tall.  
+At its foot: busway in on the left, feeder conduit out on the right.  
+Trips after the boards it feeds.  
+
+## 800V Main Distribution Board
+
+<ItemImage id="eln:800v_main_distribution_board" />
+
+A main board: a busway in through its main  
+breaker, four breakers out on the four lines  
+of a feeder conduit, a sub-main board each.  
+Nominal voltage: 800V  
+Lines from 6.00 to 50.0 A, the main breaker from 25.0 to 200 A.  
+Stands on the floor with its back to a wall, two blocks tall.  
+At its foot: busway in on the left, feeder conduit out on the right.  
+Trips after the boards it feeds.  
 
 ## Overhead Lines
 

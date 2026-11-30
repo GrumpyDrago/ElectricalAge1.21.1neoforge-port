@@ -1,0 +1,17 @@
+# Pivots of the sub-main cabinet parts, made by the Blender build of the model
+o handle0
+f originX 0.1500
+f originY 0.3000
+f originZ -0.2700
+o handle1
+f originX 0.1500
+f originY 0.3000
+f originZ 0.0000
+o handle2
+f originX 0.1500
+f originY 0.3000
+f originZ 0.2700
+o isolator
+f originX 0.2100
+f originY 1.0300
+f originZ 0.0000

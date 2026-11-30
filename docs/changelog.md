@@ -1,3 +1,38 @@
+## Unreleased (after 2.0.0-testing.14)
+
+- Solar panels keep the way they are placed: the 2x3 panels lie along their footprint facing any way (they were drawn
+  facing one way whatever their footprint), and the 2x3 rotating panel is no longer always placed facing north. With
+  a solar tracker every rotating panel follows the sun from east to west, whichever way it faces
+- Busways show their paint on their joint packs and junction boxes, and painted cables say their colour in Jade
+- Hybrid inverters charge their battery from a generator smaller than themselves: charging from the grid side starts
+  from nothing and backs off while the voltage sags, instead of pulling the generator down until it tripped and the
+  inverter dropped it as a dead grid. Jade shows what it charges from the grid
+- Feeder crossover: two supply cables or busways, of any voltages, on one block without touching, straight across or
+  each turning a corner. The Hub no longer takes supply cables or busways (feeders reached machines through it); in
+  existing worlds a Hub holding one keeps it as a feeder's side, joined to no plain cable's
+- 50V busway (32 kW), and heavy supply cables for 50, 200 and 800 V: twice a supply cable (8, 16 and 40 kW), two
+  supply cables and a rubber, enough for a breaker box at its full output
+- Sub-main boards for 50, 200 and 800 V: a feeder in through an incoming breaker (from a supply cable's current to a
+  busway's; a padlock locks it off), three ways out, each with a breaker set up to a heavy supply cable's current.
+  Their ways wait a moment on a short circuit and trip later on an overload than a breaker box's, the incomer later
+  still, so a fault trips the breaker nearest it and leaves the others closed. Each comes hung on a wall (one block:
+  the feeder in at the top, the ways out left, bottom and right) or as a cabinet two blocks tall standing against a
+  wall (the feeder in on top, the ways out at its foot, leaving its upper block's sides free); crafted alone, one
+  becomes the other
+- Feeder conduits for 50, 200 and 800 V: four lines in one trunking, each a heavy supply cable's worth, the four a
+  busway's (eight supply cables and a rubber). They join only other feeder conduits, main boards and sub-main boards;
+  a sub-main board fed by one takes the line picked in its screen (Conduit line), so several boards share one run
+- Main distribution boards for 50, 200 and 800 V: a cabinet two blocks tall against a wall, a busway in at its foot on
+  the left through its main breaker (up to a busway's current), four breakers out on the four lines of a feeder conduit
+  at its foot on the right. Its breakers are the slowest of all (lines 0.3 s on a short circuit, the main breaker 0.4 s),
+  so the sub-main boards and breaker boxes below trip first
+- Unit substations, one for each step down the ladder, named for their low side: 800V (3.2 kV to 800 V, 160 kW), 200V
+  (800 to 200 V, 64 kW) and 50V (200 to 50 V, 32 kW). Two blocks wide and two tall, each is a high voltage breaker, a
+  transformer whose tap changer holds its low voltage, and a main board of that voltage in one. At its foot, its high
+  voltage in on the left (a busway or supply cable of that voltage), a busway out in front (from its low voltage bus,
+  behind its main breaker) and a feeder conduit out on the right. Its oil heats with the load and trips the high
+  voltage breaker when too hot
+
 ## 2.0.0-testing.14
 
 - Battery containers give their energy at a rate set by their chemistry, as grid batteries are built; their energy is

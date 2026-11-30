@@ -1402,6 +1402,39 @@ object TransparentNodeRegistration {
             d.ghostGroup = g
             transparentNodeItem.addDescriptor(6 + (id shl 6), d)
         }
+        // Sub-main boards as cabinets two blocks tall, for 50, 200 and 800 V (SubMainBoard.kt): the wall boards, standing
+        // on the floor. Crafted into each other.
+        for ((sub, v, name) in listOf(Triple(7, "50V", TR_NAME(I18N.Type.NONE, "50V Sub-Main Cabinet")),
+            Triple(8, "200V", TR_NAME(I18N.Type.NONE, "200V Sub-Main Cabinet")),
+            Triple(9, "800V", TR_NAME(I18N.Type.NONE, "800V Sub-Main Cabinet")))) {
+            val d = mods.eln.sixnode.breakerbox.SubMainCabinetDescriptor(name,
+                Eln.obj.getObj(mods.eln.sixnode.breakerbox.SubMainBoards.cabinetModel(v)), mods.eln.sixnode.breakerbox.SubMainBoards.spec(v))
+            d.ghostGroup = tall()
+            transparentNodeItem.addDescriptor(sub + (id shl 6), d)
+        }
+        // The unit substation: 3.2 kV in, a transformer, an 800 V main board out; two blocks wide and two tall
+        // (UnitSubstation.kt).
+        // One for each step of the ladder, named for its low side: 3200 to 800 V, 800 to 200 V, 200 to 50 V.
+        for ((sub, v, name) in listOf(Triple(13, "800V", TR_NAME(I18N.Type.NONE, "800V Unit Substation")),
+            Triple(14, "200V", TR_NAME(I18N.Type.NONE, "200V Unit Substation")),
+            Triple(15, "50V", TR_NAME(I18N.Type.NONE, "50V Unit Substation")))) {
+            val d = mods.eln.sixnode.breakerbox.UnitSubstationDescriptor(name,
+                Eln.obj.getObj(mods.eln.sixnode.breakerbox.UnitSubstations.model(v)), mods.eln.sixnode.breakerbox.UnitSubstations.spec(v))
+            val g = GhostGroup()
+            g.addRectangle(0, 0, 0, 1, 0, 1)
+            g.removeElement(0, 0, 0)
+            d.ghostGroup = g
+            transparentNodeItem.addDescriptor(sub + (id shl 6), d)
+        }
+        // Main boards, cabinets two blocks tall: a busway in, a feeder conduit out (MainBoard.kt).
+        for ((sub, v, name) in listOf(Triple(10, "50V", TR_NAME(I18N.Type.NONE, "50V Main Distribution Board")),
+            Triple(11, "200V", TR_NAME(I18N.Type.NONE, "200V Main Distribution Board")),
+            Triple(12, "800V", TR_NAME(I18N.Type.NONE, "800V Main Distribution Board")))) {
+            val d = mods.eln.sixnode.breakerbox.MainBoardDescriptor(name, Eln.obj.getObj(mods.eln.sixnode.breakerbox.MainBoards.model(v)),
+                mods.eln.sixnode.breakerbox.MainBoards.spec(v))
+            d.ghostGroup = tall()
+            transparentNodeItem.addDescriptor(sub + (id shl 6), d)
+        }
     }
 
     private fun registerGeneratorSets(id: Int) {

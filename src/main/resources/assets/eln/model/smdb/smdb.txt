@@ -1,0 +1,17 @@
+# Pivots of the sub-main board parts, made by the Blender build of the model
+o handle0
+f originX 0.3300
+f originY 0.2700
+f originZ 0.1000
+o handle1
+f originX 0.3300
+f originY -0.0000
+f originZ 0.1000
+o handle2
+f originX 0.3300
+f originY -0.2700
+f originZ 0.1000
+o isolator
+f originX 0.2700
+f originY -0.0000
+f originZ -0.2400

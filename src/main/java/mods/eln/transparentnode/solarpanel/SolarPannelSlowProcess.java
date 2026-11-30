@@ -48,7 +48,8 @@ public class SolarPannelSlowProcess implements IProcess {
 
         Coordinate coordinate = solarPannel.node.coordinate;
         Vec3 v = Utils.getVec05(coordinate);
-        double x = Mc.xCoord(v) + solarPannel.descriptor.solarOffsetX, y = Mc.yCoord(v) + solarPannel.descriptor.solarOffsetY, z = Mc.zCoord(v) + solarPannel.descriptor.solarOffsetZ;
+        int[] offset = solarPannel.descriptor.solarOffset(solarPannel.front);
+        double x = Mc.xCoord(v) + offset[0], y = Mc.yCoord(v) + offset[1], z = Mc.zCoord(v) + offset[2];
 
 
         double lightAlpha = solarPannel.panelAlpha - solarAlpha;

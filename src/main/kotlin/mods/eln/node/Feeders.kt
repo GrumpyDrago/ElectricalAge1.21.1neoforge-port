@@ -36,6 +36,8 @@ object Feeders {
 
     private fun isPlainCable(element: mods.eln.sixnode.electricalcable.ElectricalCableElement): Boolean {
         val d = element.descriptor
+        // A feeder conduit is no plain cable: it joins only conduits and boards, through its own bit.
+        if (d is mods.eln.sixnode.electricalcable.FeederConduitDescriptor) return false
         return !d.heavyFeeder && !d.signalWire
     }
 

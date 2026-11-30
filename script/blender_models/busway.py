@@ -1,4 +1,4 @@
-"""Builds the busway fittings (200 V, 800 V and 3200 V bus duct) in Blender, with their textures.
+"""Builds the busway fittings (50 V, 200 V, 800 V and 3200 V bus duct) in Blender, with their textures.
 
 A busway is drawn by code from these parts, placed along each connected side (BuswayRender):
 
@@ -17,7 +17,7 @@ In Blender (scene 'ELN Busway', made if missing), from the root of the repositor
     save_blend()     # model/busway800/busway800.blend: the parts only
     blender --background --python script/blender_export.py -- src/main/resources/assets/eln/model/busway800/busway800.blend
     variants()       # the 200 V and 3200 V .obj and .mtl, from the 800 V one
-    python script/expansion_models.py --approve busway200 busway3200
+    python script/expansion_models.py --approve busway50 busway200 busway3200
 """
 import math
 import os
@@ -32,6 +32,7 @@ W = 0.20          # half its width
 MAIN = 'busway800'
 VARIANTS = {
     # model folder: voltage, colour
+    'busway50': ('50V', (60, 200, 70)),
     'busway200': ('200V', (55, 110, 200)),
     'busway800': ('800V', (235, 110, 20)),
     'busway3200': ('3200V', (150, 60, 200)),
@@ -94,6 +95,7 @@ class Canvas:
 FONT = {
     '0': ['111', '101', '101', '101', '111'], '1': ['010', '110', '010', '010', '111'],
     '2': ['111', '001', '111', '100', '111'], '3': ['111', '001', '011', '001', '111'],
+    '5': ['111', '100', '111', '001', '111'],
     '8': ['111', '101', '111', '101', '111'], 'V': ['10001', '10001', '01010', '01010', '00100'],
 }
 
@@ -298,14 +300,14 @@ def demo(scene, parts, mats):
             place('box', pos, 0, mat)
             place('boxlabel', pos, 0, mat)
 
-    m800, m200, m3200 = mats['busway800'], mats['busway200'], mats['busway3200']
+    m800, m200, m3200, m50 = mats['busway800'], mats['busway200'], mats['busway3200'], mats['busway50']
     # 800 V: into a machine on the left, straight, a tee, a bend down, an end.
     block((0, 0), 'LR', m800, ends={'L': 0.62})
     block((0, 1), 'LR', m800)
     block((0, 2), 'LRU', m800)
     block((0, 3), 'LD', m800)
     block((-1, 3), 'U', m800)
-    for gy, m in ((-2.0, m200), (-3.0, m3200)):
+    for gy, m in ((-2.0, m200), (-3.0, m3200), (-4.0, m50)):
         block((gy, 0), 'R', m)
         block((gy, 1), 'LR', m)
         block((gy, 2), 'L', m)

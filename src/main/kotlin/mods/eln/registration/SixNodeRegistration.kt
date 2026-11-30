@@ -250,6 +250,14 @@ object SixNodeRegistration {
                 { Eln.instance.highVoltageCableDescriptor }, { Eln.instance.highVoltagePowerBundleCableDescriptor },
                 { Eln.instance.highVoltageSupplyCableDescriptor }, doubleArrayOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0), 5.0))
         }
+        // Sub-main boards for 50, 200 and 800 V, hung on a wall (SubMainBoard.kt; the same boards stand on the floor as
+        // cabinets, among the inverters).
+        for ((sub, v, name) in listOf(Triple(6, "50V", I18N.TR_NAME(I18N.Type.NONE, "50V Sub-Main Board")),
+            Triple(7, "200V", I18N.TR_NAME(I18N.Type.NONE, "200V Sub-Main Board")),
+            Triple(8, "800V", I18N.TR_NAME(I18N.Type.NONE, "800V Sub-Main Board")))) {
+            Eln.sixNodeItem.addDescriptor(sub + (id shl 6), mods.eln.sixnode.breakerbox.SubMainBoardDescriptor(
+                name, Eln.obj.getObj(mods.eln.sixnode.breakerbox.SubMainBoards.wallModel(v)), mods.eln.sixnode.breakerbox.SubMainBoards.spec(v)))
+        }
     }
 
     /**
@@ -260,6 +268,7 @@ object SixNodeRegistration {
      */
     /** A supply cable carries this many of the cable of its voltage; a busway this many. Each costs as many. */
     const val SUPPLY_FACTOR = 4.0
+    const val HEAVY_SUPPLY_FACTOR = 8.0
     const val BUSWAY_FACTOR = 32.0
 
     private fun registerPowerBundleCable(id: Int) {
@@ -279,9 +288,11 @@ object SixNodeRegistration {
         Eln.instance.lowVoltagePowerBundleCableDescriptor = bundle(2, I18N.TR_NAME(I18N.Type.NONE, "50V Power Bundle Cable"),
             "powerbundlelv", Eln.LVU, Eln.instance.LVP(), 0.2 / 20)
 
-        fun supply(sub: Int, name: String, voltage: Double, power: Double, drop: Double): ElectricalCableDescriptor {
-            val desc = ElectricalCableDescriptor(name, CableRenderDescriptor("eln", "sprites/cable.png", 4.95f, 2.45f),
-                "A heavy cable for the supply of a breaker box.", false).power()
+        fun supply(sub: Int, name: String, voltage: Double, power: Double, drop: Double,
+                   width: Float = 4.95f, height: Float = 2.45f,
+                   description: String = "A heavy cable for the supply of a breaker box."): ElectricalCableDescriptor {
+            val desc = ElectricalCableDescriptor(name, CableRenderDescriptor("eln", "sprites/cable.png", width, height),
+                description, false).power()
             desc.heavyFeeder = true
             desc.setPhysicalConstantLikeNormalCable(
                 voltage, power, drop, voltage * 1.3, power * 1.2, 30.0, Eln.cableWarmLimit,
@@ -327,6 +338,36 @@ object SixNodeRegistration {
         busway(10, I18N.TR_NAME(I18N.Type.NONE, "200V Busway"), "busway200", Eln.MVU, Eln.instance.MVP() * BUSWAY_FACTOR, 0.10 / 20)
         busway(11, I18N.TR_NAME(I18N.Type.NONE, "800V Busway"), "busway800", Eln.HVU, Eln.instance.HVP() * BUSWAY_FACTOR, 0.025 * 5 / 4 / 20)
         busway(12, I18N.TR_NAME(I18N.Type.NONE, "3200V Busway"), "busway3200", Eln.VVU, Eln.instance.VVP() * BUSWAY_FACTOR, 0.025 * 5 / 4 / 20 / 8)
+        // A 50 V busway, for big 50 V battery banks and their sub-main boards, as the 48 V busbars of telecom sites.
+        busway(14, I18N.TR_NAME(I18N.Type.NONE, "50V Busway"), "busway50", Eln.LVU, Eln.instance.LVP() * BUSWAY_FACTOR, 0.2 / 20)
+        // Heavy supply cables: twice a supply cable, enough for a breaker box at full output, from a sub-main board.
+        // Sub-ids 15 to 17 are kept for the feeder conduits.
+        val heavySupply = "A supply cable of twice the copper: enough for a breaker box at full output."
+        supply(18, I18N.TR_NAME(I18N.Type.NONE, "50V Heavy Supply Cable"), Eln.LVU, Eln.instance.LVP() * HEAVY_SUPPLY_FACTOR,
+            0.2 / 20, 5.95f, 2.95f, heavySupply)
+        supply(19, I18N.TR_NAME(I18N.Type.NONE, "200V Heavy Supply Cable"), Eln.MVU, Eln.instance.MVP() * HEAVY_SUPPLY_FACTOR,
+            0.10 / 20, 5.95f, 2.95f, heavySupply)
+        supply(20, I18N.TR_NAME(I18N.Type.NONE, "800V Heavy Supply Cable"), Eln.HVU, Eln.instance.HVP() * HEAVY_SUPPLY_FACTOR,
+            0.025 * 5 / 4 / 20, 5.95f, 2.95f, heavySupply)
+        // Feeder conduits: four lines of a heavy supply cable each, from a main board to its sub-main boards.
+        fun feederConduit(sub: Int, name: String, model: String, sprite: String, voltage: Double, power: Double, drop: Double) {
+            val desc = mods.eln.sixnode.electricalcable.FeederConduitDescriptor(name,
+                CableRenderDescriptor("eln", "sprites/$sprite.png", 7.95f, 2.45f), Eln.obj.getObj(model)).power()
+            desc.setPhysicalConstantLikeNormalCable(
+                voltage, power, drop, voltage * 1.3, power * 1.2, 30.0, Eln.cableWarmLimit,
+                -100.0, Eln.cableHeatingTime, Eln.cableThermalConductionTao
+            )
+            Eln.sixNodeItem.addDescriptor(sub + (id shl 6), desc)
+        }
+        feederConduit(15, I18N.TR_NAME(I18N.Type.NONE, "50V Feeder Conduit"), "feederconduit50", "busway50", Eln.LVU,
+            Eln.instance.LVP() * HEAVY_SUPPLY_FACTOR, 0.2 / 20)
+        feederConduit(16, I18N.TR_NAME(I18N.Type.NONE, "200V Feeder Conduit"), "feederconduit", "busway200", Eln.MVU,
+            Eln.instance.MVP() * HEAVY_SUPPLY_FACTOR, 0.10 / 20)
+        feederConduit(17, I18N.TR_NAME(I18N.Type.NONE, "800V Feeder Conduit"), "feederconduit800", "busway800", Eln.HVU,
+            Eln.instance.HVP() * HEAVY_SUPPLY_FACTOR, 0.025 * 5 / 4 / 20)
+        // Two feeders crossing on one block, as the Hub does for plain cables (which takes no feeder).
+        Eln.sixNodeItem.addDescriptor(13 + (id shl 6), mods.eln.sixnode.electricalcable.FeederCrossoverDescriptor(
+            I18N.TR_NAME(I18N.Type.NONE, "Feeder Crossover")).power())
         // The bundles stay for the worlds that have them, but conduits replace them: no longer in the creative tab.
         for (b in listOf(Eln.instance.powerBundleCableDescriptor, Eln.instance.highVoltagePowerBundleCableDescriptor,
             Eln.instance.lowVoltagePowerBundleCableDescriptor)) b?.hideFromCreative()

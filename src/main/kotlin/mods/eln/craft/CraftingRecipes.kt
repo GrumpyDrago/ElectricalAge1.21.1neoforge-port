@@ -1372,9 +1372,11 @@ object CraftingRecipes {
             'C', medium
         )
         // Busways: eight supply cables laid together in a steel case, as they carry eight supply cables' worth.
-        for (v in listOf("200V", "800V", "3200V")) {
+        for (v in listOf("50V", "200V", "800V", "3200V")) {
             addRecipe(findItemStack("$v Busway"), "SSS", "SIS", "SSS", 'I', "plateIron", 'S', findItemStack("$v Supply Cable"))
         }
+        // The feeder crossover: a Hub in a steel housing. The feeders go in it, as cables go in a Hub.
+        addRecipe(findItemStack("Feeder Crossover"), "I I", " H ", "I I", 'I', "plateIron", 'H', findItemStack("Hub"))
         // Panel meters: a multimeter's movement in a panel case.
         addRecipe(findItemStack("Panel Voltmeter"), " G ", "IMI", " C ", 'G', ItemStack(Items.GLASS_PANE), 'I', "plateIron",
             'M', findItemStack("MultiMeter"), 'C', findItemStack("Low Voltage Cable"))
@@ -1400,6 +1402,32 @@ object CraftingRecipes {
             addShapelessRecipe(Eln.findItemStack("Light $cable", 2), findItemStack(cable))
             addShapelessRecipe(findItemStack(cable), findItemStack("Light $cable"), findItemStack("Light $cable"))
             addShapelessRecipe(findItemStack("Heavy $cable"), findItemStack(cable), findItemStack(cable), "itemRubber")
+        }
+        // Sub-main boards: a breaker box's case with three bigger breakers and a heavy feeder in.
+        for (v in listOf("50V", "200V", "800V")) {
+            addRecipe(findItemStack("$v Sub-Main Board"), "EEE", "IBI", "IHI", 'E', findItemStack("Electrical Breaker"),
+                'I', "plateIron", 'B', findItemStack("$v Breaker Box"), 'H', findItemStack("$v Heavy Supply Cable"))
+            // The same board, hung on a wall or standing on the floor: crafted alone, one becomes the other.
+            addShapelessRecipe(findItemStack("$v Sub-Main Cabinet"), findItemStack("$v Sub-Main Board"))
+            addShapelessRecipe(findItemStack("$v Sub-Main Board"), findItemStack("$v Sub-Main Cabinet"))
+        }
+        // Feeder conduits: eight supply cables (four heavy supply cables' worth) in a steel trunking, as a busway is
+        // made, with a rubber to keep its lines apart. Main boards: a sub-main board's breakers, bigger, on a busway.
+        for (v in listOf("50V", "200V", "800V")) {
+            addShapelessRecipe(findItemStack("$v Feeder Conduit"), *Array(8) { findItemStack("$v Supply Cable") }, "itemRubber")
+            addRecipe(findItemStack("$v Main Distribution Board"), "IAI", "IBI", "ICI", 'A', Eln.dictAdvancedChip,
+                'B', findItemStack("$v Sub-Main Board"), 'C', findItemStack("$v Busway"), 'I', "plateIron")
+        }
+        // The unit substation: an 800 V main board and a grid converter's transformer in an advanced machine block.
+        for ((low, high) in listOf("800V" to "3200V", "200V" to "800V", "50V" to "200V")) {
+            addRecipe(findItemStack("$low Unit Substation"), "IGI", "MBC", "IVI", 'G', findItemStack("Grid DC-DC Converter"),
+                'M', findItemStack("$low Main Distribution Board"), 'B', findItemStack("Advanced Machine Block"),
+                'C', findItemStack("$high Busway"), 'V', findItemStack("$low Busway"), 'I', "plateIron")
+        }
+        // Heavy supply cables: two supply cables laid together in rubber.
+        for (v in listOf("50V", "200V", "800V")) {
+            addShapelessRecipe(findItemStack("$v Heavy Supply Cable"), findItemStack("$v Supply Cable"),
+                findItemStack("$v Supply Cable"), "itemRubber")
         }
         addRecipe(
             findItemStack("50V Breaker Box"), "IBI", "BCB", "IBI", 'I', "plateIron", 'B', findItemStack("Electrical Breaker"),
